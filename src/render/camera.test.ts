@@ -14,8 +14,11 @@ import {
   minimapTileFromNormalized,
   pinchCenter,
   pinchZoom,
+  frameSubjectsInClearBand,
   frameWorldRectInClearBand,
   preferredHomesteadZoom,
+  readableCampZoom,
+  subjectsInClearBand,
   scrollToLayoutTip,
   scrollToWorldPointInClearBand,
   visibleWorldLeft,
@@ -344,6 +347,72 @@ describe("scrollToWorldPointInClearBand", () => {
     const screenY = top + (screenH - top - bottom) / 2;
     expect(worldXAtScreenX(next.scrollX, screenW, zoom, screenX)).toBeCloseTo(worldX, 4);
     expect(worldYAtScreenY(next.scrollY, screenH, zoom, screenY)).toBeCloseTo(worldY, 4);
+  });
+});
+
+describe("opening frame", () => {
+  it("keeps the house and the herd on screen when a camp zoom would crop them", () => {
+    const house = { x: 2400, y: 1800 };
+    const herd = { x: 3100, y: 980 };
+    const pad = 160;
+    const insets = { top: 150, bottom: 150, left: 12, right: 12 };
+    const screens = [
+      { w: 1280, h: 800 },
+      { w: 390, h: 844 },
+    ];
+    for (const screen of screens) {
+      const readable = readableCampZoom(screen.w, 64, {
+        phoneTilePx: 34,
+        desktopTilePx: 48,
+        desktopMinWidthPx: 900,
+      });
+      const framed = frameSubjectsInClearBand(
+        [house, herd],
+        pad,
+        screen.w,
+        screen.h,
+        insets,
+        0.02,
+        1.15,
+        16,
+      );
+      expect(framed).not.toBeNull();
+      expect(framed!.zoom).toBeLessThan(readable);
+      expect(
+        subjectsInClearBand(
+          [house, herd],
+          framed!.scrollX,
+          framed!.scrollY,
+          screen.w,
+          screen.h,
+          framed!.zoom,
+          insets,
+          16,
+        ),
+      ).toBe(true);
+      const bounds = boundsFromPoints([house, herd], pad)!;
+      const forced = frameWorldRectInClearBand(
+        bounds,
+        screen.w,
+        screen.h,
+        insets,
+        readable,
+        readable,
+        16,
+      );
+      expect(
+        subjectsInClearBand(
+          [house, herd],
+          forced.scrollX,
+          forced.scrollY,
+          screen.w,
+          screen.h,
+          readable,
+          insets,
+          16,
+        ),
+      ).toBe(false);
+    }
   });
 });
 

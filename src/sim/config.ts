@@ -307,6 +307,8 @@ export type GameConfig = {
     nightSeconds: number;
     catchUpCapMs: number;
     fixedSimTickMs: number;
+    /** assumption, tune by eye, not sourced. Real milliseconds between saves while only the minute is changing. */
+    clockSaveMinGapMs: number;
   };
   view: {
     tileWidth: number;
@@ -557,6 +559,8 @@ export const CONFIG: GameConfig = {
     nightSeconds: 80,
     catchUpCapMs: 8000,
     fixedSimTickMs: 50,
+    // assumption, tune by eye, not sourced. See GameConfig.time.clockSaveMinGapMs.
+    clockSaveMinGapMs: 400,
   },
 
   story: {

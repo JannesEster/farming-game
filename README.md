@@ -24,7 +24,7 @@ The game saves in this browser, in three slots. A new game replaces the highligh
 
 ## How to play
 
-Tap or click the cattle, then tap a camp to move them. Drag to pan. Pinch, or use the scroll wheel, to zoom. Pause, play, and fast are in the top bar. On a desktop keyboard, Space pauses, F is fast, and 1, 2, 3 pick pause, play, and fast.
+Tap or click the cattle, then tap a camp to move them. Drag to pan. Pinch, or use the scroll wheel, to zoom. Pause, 1x, 2x, and 3x are in the top bar. On a desktop keyboard, Space pauses. 1 pauses, 2 is 1x, 3 is 2x, and 4 is 3x.
 
 The animals on the map are a marker for the whole herd, not one picture per head. The card shows the real head count.
 

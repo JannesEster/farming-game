@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { formatClockTime, realMsPerGameHour } from "../sim/clock";
 import { createGame } from "../sim/simulation";
 import { defaultFlowMeta } from "./metaDefaults";
 import {
@@ -45,6 +46,42 @@ describe("save slots and migration", () => {
     expect(slot?.state.seed).toBe(5);
     expect(memory.has(LEGACY_SAVE_KEY)).toBe(false);
     expect(memory.get("farming-game-slot-0")).toBeTruthy();
+  });
+
+  it("loads a version 4 save and keeps the clock minute", () => {
+    const state = createGame(9);
+    state.date = { year: 2026, month: 8, day: 1, hour: 13.5 };
+    state.clock!.bankMs = 0;
+    const parsed = parseSlotPayload(
+      JSON.stringify({
+        version: 4,
+        savedAt: "2026-08-01T07:35:00.000Z",
+        slotId: 0,
+        meta: defaultFlowMeta(),
+        state,
+      }),
+    );
+    expect(parsed?.version).toBe(SAVE_FORMAT_VERSION);
+    expect(parsed?.meta.lastYearEndKey).toBeNull();
+    expect(parsed?.state.date.hour).toBe(13);
+    expect(formatClockTime(parsed!.state.date, parsed!.state.clock!.bankMs, 240)).toBe("13:30");
+  });
+
+  it("round-trips the minute that was on the clock", () => {
+    const state = createGame(3);
+    state.date = { ...state.date, hour: 11 };
+    state.clock!.bankMs = realMsPerGameHour(11, 240) * (34 / 60);
+    writeSlot(0, {
+      version: SAVE_FORMAT_VERSION,
+      savedAt: new Date().toISOString(),
+      slotId: 0,
+      meta: defaultFlowMeta(),
+      state,
+    });
+    const loaded = readSlot(0);
+    expect(formatClockTime(loaded!.state.date, loaded!.state.clock!.bankMs, 240)).toBe("11:34");
+    expect(loaded?.state.date.day).toBe(state.date.day);
+    expect(loaded?.state.date.month).toBe(state.date.month);
   });
 
   it("clears a slot", () => {

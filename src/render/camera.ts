@@ -320,6 +320,42 @@ export function frameWorldRectInClearBand(
   };
 }
 
+/**
+ * Opening frame for the homestead and the herd.
+ * This is the fit of those points in the clear band. It does not zoom in to
+ * readableCampZoom: that zoom is for a minimap jump onto one camp, and it
+ * pushes the house or the cattle off this wider frame.
+ */
+export function frameSubjectsInClearBand(
+  points: { x: number; y: number }[],
+  padPx: number,
+  screenW: number,
+  screenH: number,
+  insets: ViewInsets,
+  minZoom: number,
+  maxZoom: number,
+  margin = CAMERA_CLEAR_MARGIN_PX,
+): { zoom: number; scrollX: number; scrollY: number } | null {
+  const bounds = boundsFromPoints(points, padPx);
+  if (!bounds) return null;
+  return frameWorldRectInClearBand(bounds, screenW, screenH, insets, minZoom, maxZoom, margin);
+}
+
+export function subjectsInClearBand(
+  points: { x: number; y: number }[],
+  scrollX: number,
+  scrollY: number,
+  screenW: number,
+  screenH: number,
+  zoom: number,
+  insets: ViewInsets,
+  margin = CAMERA_CLEAR_MARGIN_PX,
+): boolean {
+  if (points.length === 0) return false;
+  const view = visibleContentBounds(scrollX, scrollY, screenW, screenH, zoom, insets, margin);
+  return points.every((point) => boundsContainsPoint(view, point.x, point.y, 2));
+}
+
 export function boundsCenter(bounds: WorldBounds): { x: number; y: number } {
   return { x: (bounds.minX + bounds.maxX) / 2, y: (bounds.minY + bounds.maxY) / 2 };
 }

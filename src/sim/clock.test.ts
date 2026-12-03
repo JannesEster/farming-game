@@ -4,7 +4,10 @@ import {
   daylightBlend,
   defaultRanchClock,
   ecologyScalePerGameDay,
+  formatClockTime,
+  normalizeSavedClock,
   realMsPerGameHour,
+  shouldPersistMovingClock,
   tickRanchClock,
 } from "./clock";
 import type { CalendarDate } from "./types";
@@ -41,5 +44,22 @@ describe("ranch clock", () => {
   it("dims at night", () => {
     expect(daylightBlend(12)).toBe(1);
     expect(daylightBlend(2)).toBeLessThan(0.2);
+  });
+
+  it("turns a fractional saved hour into minutes", () => {
+    const date = { year: 2026, month: 8, day: 1, hour: 13.5 };
+    const clock = defaultRanchClock();
+    clock.bankMs = 0;
+    normalizeSavedClock(date, clock);
+    expect(date.hour).toBe(13);
+    expect(formatClockTime(date, clock.bankMs, 240)).toBe("13:30");
+  });
+
+  it("writes a new hour at once and waits out a minute", () => {
+    expect(shouldPersistMovingClock(null, "08:00", 1_000, 0, 400)).toBe(false);
+    expect(shouldPersistMovingClock("08:00", "08:00", 2_000, 0, 400)).toBe(false);
+    expect(shouldPersistMovingClock("08:00", "08:01", 1_200, 1_000, 400)).toBe(false);
+    expect(shouldPersistMovingClock("08:00", "08:01", 1_500, 1_000, 400)).toBe(true);
+    expect(shouldPersistMovingClock("08:59", "09:00", 1_100, 1_000, 400)).toBe(true);
   });
 });

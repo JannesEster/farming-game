@@ -8,9 +8,10 @@ import { getGameFlow } from "../integration/GameFlowService";
 import { hasBlockingCard, popNextCard } from "../sim/story";
 import { droughtChoiceBody, mayForageBudget, mayForageCardBody, restWarningBody } from "../sim/yearFeel";
 import { presentStoryCard } from "./storyPresent";
-import { formatClockTime, isDaylightHour, nightOverlayAlpha, realMsPerGameHour, sceneDaylightBlend, tickRanchClock } from "../sim/clock";
+import { formatClockTime, isDaylightHour, nightOverlayAlpha, realMsPerGameHour, sceneDaylightBlend, shouldPersistMovingClock, tickRanchClock } from "../sim/clock";
 import { elementVisible, isSimBlocked as simClockBlocked, speedMultiplier, transitMayAdvance } from "./simGate";
 import { syncAlertStrip } from "../integration/notificationHub";
+import { readLetter } from "../sim/notifications";
 import { bfsCampRoute, campGateBetween } from "../sim/path";
 import { campIdAt, moveHerd, stepDay } from "../sim/simulation";
 import { defaultWorkGrid, setWorkPriority, tickFarmhandWorld, WORK_JOB_LABELS } from "../sim/workGrid";
@@ -43,6 +44,7 @@ import {
   boundsFromPoints,
   clampCameraScrollWithInsets,
   frameWorldRectInClearBand,
+  frameSubjectsInClearBand,
   homesteadBoundsPad,
   openingFrameBounds,
   scrollToLayoutTip,
@@ -60,6 +62,7 @@ import {
   pinchZoom,
   boundsContainsPoint,
   readableCampZoom,
+  subjectsInClearBand,
   visibleContentBounds,
   zoomScrollDelta,
   type ZoomTargets,
@@ -354,9 +357,12 @@ export class FarmScene extends Phaser.Scene {
   private campLabels = new Map<number, Phaser.GameObjects.Text>();
   private hiddenSinceMs = 0;
   private visibilityCatchMs = 0;
+  private savedClockStamp: string | null = null;
+  private lastClockWriteMs = 0;
   private onVisibilityChange = (): void => {
     if (document.hidden) {
       this.hiddenSinceMs = performance.now();
+      this.noteClockSave(true);
       return;
     }
     if (this.hiddenSinceMs <= 0) return;
@@ -386,11 +392,24 @@ export class FarmScene extends Phaser.Scene {
     this.pointers = new Map();
     this.blades = undefined;
     this.herdLabel = undefined;
+    // A scene restart destroys these images. Drop the handles before the
+    // vegetation pass tries to retarget them.
+    this.vegSprites = [];
+    this.vegKey = "";
+    this.vegCover = null;
+    this.vegDots = null;
+    this.vegLodImage = null;
     const flow = getGameFlow();
     const data = this.sys.settings.data as { flowState?: GameState } | undefined;
     const loaded = data?.flowState ?? flow.consumeGameStateForScene();
+    if (data?.flowState) flow.consumeGameStateForScene();
     if (!loaded) throw new Error("FarmScene requires flow state after farm purchase.");
     this.state = loaded;
+    this.savedClockStamp = formatClockTime(
+      this.state.date,
+      this.state.clock?.bankMs ?? 0,
+      this.state.clock?.settings.dayLengthSeconds,
+    );
     this.reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     this.metre = usesMetreCoords(this.state);
     this.groundTileW = this.metre ? PIXELS_PER_METRE : CONFIG.view.tileWidth;
@@ -470,6 +489,15 @@ export class FarmScene extends Phaser.Scene {
         if (expanded) getGameFlow().notifySim("grassChecked");
       },
       onHerdLocator: () => this.focusOnHerd(),
+      onDismissLetter: (id) => {
+        if (this.state.notifications) readLetter(this.state.notifications, id);
+        this.persist();
+      },
+      onWaterCheckSeen: () => {
+        if (!this.state.story) return;
+        this.state.story.waterCheckExplained = true;
+        this.persist();
+      },
       onToggleAnimal: (id) => this.toggleAnimal(id),
       onAnimalFilter: (filter) => this.applyAnimalFilter(filter),
       onCutToCamp: () => this.orderCutToPendingCamp(),
@@ -561,9 +589,12 @@ export class FarmScene extends Phaser.Scene {
       if (!this.sys?.isActive()) return;
       this.layoutCamera(true);
     });
+    const onPageHide = () => this.noteClockSave(true);
+    window.addEventListener("pagehide", onPageHide);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       cancelAnimationFrame(refit);
       this.scale.off("resize", onResize);
+      window.removeEventListener("pagehide", onPageHide);
       document.removeEventListener("visibilitychange", this.onVisibilityChange);
       this.hud?.destroy();
       this.market?.destroy();
@@ -1695,6 +1726,33 @@ export class FarmScene extends Phaser.Scene {
         this.setSpeed("x3");
         return { started: Boolean(target), targetId: target ? target.id : null };
       },
+      setPlayDate: (year: number, month: number, day: number, hour: number) => {
+        this.state.date = { ...this.state.date, year, month, day, hour };
+        if (this.state.clock) {
+          this.state.clock.bankMs = 0;
+          this.state.clock.settings.dayLengthSeconds = 180;
+        }
+        this.savedClockStamp = formatClockTime(
+          this.state.date,
+          this.state.clock?.bankMs ?? 0,
+          this.state.clock?.settings.dayLengthSeconds,
+        );
+        this.syncHud();
+        return { ...this.state.date };
+      },
+      queueLetters: (cards: { title: string; body: string }[]) => {
+        if (!this.state.story) return 0;
+        cards.forEach((card, index) => {
+          this.state.story?.pendingCards.push({
+            id: `playtest-letter-${index}-${card.title}`,
+            kind: "summary",
+            title: card.title,
+            body: card.body,
+            priority: 3,
+          });
+        });
+        return this.state.story.pendingCards.length;
+      },
       openNotificationsDemo: () => {
         this.hud.pushLetter({
           id: "demo-letter",
@@ -1792,6 +1850,11 @@ export class FarmScene extends Phaser.Scene {
 
   update(time: number, delta: number): void {
     if (this.capturePin) this.applyCapturePin();
+    const phase = getGameFlow().getPhase();
+    if (phase === "yearEndReview" || phase === "gameOver") {
+      this.syncHerdLocator();
+      return;
+    }
     this.presentQueuedCard();
     const blocked = this.clockBlocked();
     const driveOn = driveSlowsClock(this.state.herd) || Boolean(this.state.story?.returnWalk) || Boolean(this.state.story?.cutOut && this.state.story.cutOut.phase !== "done" && this.state.story.cutOut.phase !== "queued");
@@ -1832,6 +1895,7 @@ export class FarmScene extends Phaser.Scene {
         const dayLength = this.state.clock?.settings.dayLengthSeconds;
         timeEl.textContent = formatClockTime(this.state.date, this.bank, dayLength);
       }
+      this.noteClockSave();
       for (let i = 0; i < tick.daySteps && i < CONFIG.view.maxDaysPerFrame; i += 1) {
         stepDay(this.state);
         steps += 1;
@@ -5748,22 +5812,70 @@ export class FarmScene extends Phaser.Scene {
     this.persist();
   }
 
+  /** Write the clock when the hour or the minute on screen has moved. */
+  private noteClockSave(force = false): void {
+    const clock = this.state?.clock;
+    if (!clock) return;
+    const stamp = formatClockTime(this.state.date, clock.bankMs, clock.settings.dayLengthSeconds);
+    if (this.savedClockStamp === null) {
+      this.savedClockStamp = stamp;
+      return;
+    }
+    if (stamp === this.savedClockStamp) return;
+    const now = performance.now();
+    const due =
+      force ||
+      shouldPersistMovingClock(
+        this.savedClockStamp,
+        stamp,
+        now,
+        this.lastClockWriteMs,
+        CONFIG.time.clockSaveMinGapMs,
+      );
+    if (!due) return;
+    this.savedClockStamp = stamp;
+    this.lastClockWriteMs = now;
+    this.persist();
+  }
+
+  private openingInsets(): { top: number; bottom: number; left: number; right: number } {
+    const insets = viewportCameraInsets();
+    let top = insets.top;
+    for (const id of ["year-line", "daily-goal-strip"]) {
+      const el = document.getElementById(id);
+      if (!el || el.hasAttribute("hidden")) continue;
+      const bottom = el.getBoundingClientRect().bottom;
+      if (Number.isFinite(bottom) && bottom > top) top = bottom;
+    }
+    return { ...insets, top: top + 8 };
+  }
+
+  private openingAnchorPoints(): { x: number; y: number }[] {
+    const points: { x: number; y: number }[] = [];
+    const house = this.state.features.find((feature) => feature.kind === "house");
+    if (house) {
+      points.push(tileCenter(house.x, house.y, this.layout, this.groundTileW, this.groundTileH));
+    }
+    points.push({ x: this.herdVisual.x, y: this.herdVisual.y });
+    return points;
+  }
+
   private openingViewBounds(): { minX: number; minY: number; maxX: number; maxY: number } {
-    const tileW = CONFIG.view.tileWidth;
-    const tileH = CONFIG.view.tileHeight;
+    const tileW = this.groundTileW;
+    const tileH = this.groundTileH;
     const pad = homesteadBoundsPad(tileW, tileH);
     const yardKinds = new Set(["house", "windmill", "shed", "kraal", "reservoir", "worker_house"]);
     const house = this.state.features.find((feature) => feature.kind === "house");
     const points: { x: number; y: number }[] = [];
+    const rise = this.metre ? WINDMILL_HEIGHT_METRES * PIXELS_PER_METRE : tileH * 2.4;
+    const span = this.metre ? FARMHOUSE_WIDTH_METRES * PIXELS_PER_METRE * 0.55 : tileW * 1.4;
     for (const feature of this.state.features) {
       if (!yardKinds.has(feature.kind)) continue;
       if (house && Math.hypot(feature.x - house.x, feature.y - house.y) > 16) continue;
       const pt = tileCenter(feature.x + 0.5, feature.y + 0.5, this.layout, this.groundTileW, this.groundTileH);
-      const spritePad =
-        feature.kind === "windmill" ? tileW * 2.2 : feature.kind === "shed" ? tileW * 1.9 : tileW * 1.15;
       points.push(
-        { x: pt.x - spritePad, y: pt.y - tileH * 2.4 },
-        { x: pt.x + spritePad, y: pt.y + tileH * 1.6 },
+        { x: pt.x - span, y: pt.y - rise },
+        { x: pt.x + span, y: pt.y + tileH * 1.6 },
       );
     }
     const cowPad = tileW * 0.65;
@@ -5799,24 +5911,64 @@ export class FarmScene extends Phaser.Scene {
     const camera = this.cameras.main;
     this.refreshZoomLimits();
     if (resetView) {
+      const insets = this.openingInsets();
       const bounds = this.openingViewBounds();
       const framed = frameWorldRectInClearBand(
         bounds,
         camera.width,
         camera.height,
-        viewportCameraInsets(),
+        insets,
         this.minZoom,
         Math.min(this.maxZoom, 1.15),
         16,
       );
-      const readable = readableCampZoom(camera.width, CONFIG.view.tileWidth, this.zoomTargets());
-      const zoom = Math.max(framed.zoom, Math.min(readable, Math.min(this.maxZoom, 1.15)));
-      camera.setZoom(zoom);
-      camera.centerOn((bounds.minX + bounds.maxX) / 2, (bounds.minY + bounds.maxY) / 2);
-    } else {
-      camera.setZoom(clampZoom(camera.zoom, this.minZoom, this.maxZoom));
+      camera.setZoom(framed.zoom);
+      camera.scrollX = framed.scrollX;
+      camera.scrollY = framed.scrollY;
+      this.clampScroll();
+      this.keepOpeningSubjectsInView(insets);
+      return;
     }
+    camera.setZoom(clampZoom(camera.zoom, this.minZoom, this.maxZoom));
     this.clampScroll();
+  }
+
+  /** Zoom out until the house and the herd sit in the clear band, under the banners. */
+  private keepOpeningSubjectsInView(insets: { top: number; bottom: number; left: number; right: number }): void {
+    const camera = this.cameras.main;
+    const points = this.openingAnchorPoints();
+    const pad = Math.max(WINDMILL_HEIGHT_METRES * PIXELS_PER_METRE, this.groundTileW * 4);
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      if (
+        subjectsInClearBand(
+          points,
+          camera.scrollX,
+          camera.scrollY,
+          camera.width,
+          camera.height,
+          camera.zoom,
+          insets,
+          16,
+        )
+      ) {
+        return;
+      }
+      const framed = frameSubjectsInClearBand(
+        points,
+        pad * (attempt + 1),
+        camera.width,
+        camera.height,
+        insets,
+        this.minZoom,
+        camera.zoom,
+        16,
+      );
+      if (!framed || framed.zoom >= camera.zoom - 0.0001) return;
+      camera.setZoom(framed.zoom);
+      camera.scrollX = framed.scrollX;
+      camera.scrollY = framed.scrollY;
+      this.clampScroll();
+    }
   }
 
   private zoomAt(screenX: number, screenY: number, zoom: number): void {

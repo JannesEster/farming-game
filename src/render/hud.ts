@@ -22,6 +22,7 @@ import { formatClockTime, type DayLengthSeconds } from "../sim/clock";
 import { CONFIG } from "../sim/config";
 import type { NotificationItem } from "../sim/notifications";
 import { herdMoveStatusLine } from "../sim/herding";
+import { dailyGoalKey, dailyGoalLine } from "../sim/workGrid";
 import { DEFAULT_PLAYER_DISPLAY_NAME } from "../sim/playerName";
 import { grazeableFraction, grazingDaysLeft } from "../sim/pasture";
 import { isRainyMonth } from "../sim/calendar";
@@ -94,6 +95,8 @@ export function mountHud(options: {
   onCutToKraal?: () => void;
   onRoundUp?: () => void;
   onClearAnimalFocus?: () => void;
+  onDismissLetter?: (id: string) => void;
+  onWaterCheckSeen?: () => void;
 }): Hud {
   const root = document.getElementById("hud-root");
   if (!root) throw new Error("Missing the HUD root.");
@@ -157,8 +160,20 @@ export function mountHud(options: {
       <p id="reading-body"></p>
       <button type="button" class="pill-btn ghost" id="reading-dismiss">Close</button>
     </aside>
-    <p class="daily-goal-strip" id="daily-goal-strip" hidden></p>
+    <div class="daily-goal-strip" id="daily-goal-strip" hidden>
+      <span id="daily-goal-text"></span>
+      <button type="button" class="icon-btn" id="daily-goal-close" aria-label="Close today's note">×</button>
+    </div>
     <aside class="news-rail" id="news-rail" aria-label="News">
+      <button type="button" class="chip letter-inbox" id="letter-inbox" hidden>Letters</button>
+      <aside class="letter-inbox-panel" id="letter-inbox-panel" hidden>
+        <header>
+          <strong>Letters</strong>
+          <button type="button" id="letter-dismiss-all">Dismiss all</button>
+          <button type="button" class="icon-btn" id="letter-inbox-close" aria-label="Close letters">×</button>
+        </header>
+        <ul id="letter-inbox-list"></ul>
+      </aside>
       <div class="letter-stack" id="letter-stack" hidden></div>
       <ul class="alert-strip" id="alert-strip" hidden></ul>
     </aside>
@@ -255,6 +270,8 @@ export function mountHud(options: {
   const ranchBtn = requiredButton(root, "ranch-open");
   const ranchBadge = required(root, "ranch-badge");
   const dailyGoalStrip = required(root, "daily-goal-strip");
+  const dailyGoalText = required(root, "daily-goal-text");
+  const dailyGoalClose = requiredButton(root, "daily-goal-close");
   const yearLine = requiredButton(root, "year-line");
   const rainBook = required(root, "rain-book");
   const rainBookYesterday = required(root, "rain-book-yesterday");
@@ -308,6 +325,64 @@ export function mountHud(options: {
   herdLocator.addEventListener("click", () => options.onHerdLocator?.());
 
   const letterStack = required(root, "letter-stack");
+  const letterInbox = requiredButton(root, "letter-inbox");
+  const letterPanel = required(root, "letter-inbox-panel");
+  const letterList = required(root, "letter-inbox-list");
+  const letterInboxClose = requiredButton(root, "letter-inbox-close");
+  const letterDismissAll = requiredButton(root, "letter-dismiss-all");
+  const inbox: NotificationItem[] = [];
+  let dismissedGoalKey = "";
+  const renderInbox = (): void => {
+    letterStack.replaceChildren();
+    letterStack.hidden = true;
+    const count = inbox.length;
+    letterInbox.hidden = count === 0;
+    letterInbox.textContent = count === 1 ? "1 letter" : `Letters (${count})`;
+    letterInbox.setAttribute("aria-expanded", letterPanel.hidden ? "false" : "true");
+    if (count === 0) letterPanel.hidden = true;
+    letterList.replaceChildren();
+    for (const item of inbox) {
+      const row = document.createElement("li");
+      const title = document.createElement("button");
+      title.type = "button";
+      title.className = "letter-title";
+      title.textContent = item.title;
+      const body = document.createElement("p");
+      body.className = "letter-body";
+      body.hidden = true;
+      body.textContent = item.body;
+      const dismiss = document.createElement("button");
+      dismiss.type = "button";
+      dismiss.className = "letter-dismiss";
+      dismiss.textContent = "Dismiss";
+      title.addEventListener("click", () => {
+        body.hidden = !body.hidden;
+      });
+      dismiss.addEventListener("click", () => {
+        const index = inbox.findIndex((letter) => letter.id === item.id);
+        if (index >= 0) inbox.splice(index, 1);
+        options.onDismissLetter?.(item.id);
+        renderInbox();
+      });
+      row.append(title, body, dismiss);
+      letterList.append(row);
+    }
+  };
+  letterInbox.addEventListener("click", () => {
+    if (inbox.length === 0) return;
+    letterPanel.hidden = !letterPanel.hidden;
+    letterInbox.setAttribute("aria-expanded", letterPanel.hidden ? "false" : "true");
+  });
+  letterInboxClose.addEventListener("click", () => {
+    letterPanel.hidden = true;
+    letterInbox.setAttribute("aria-expanded", "false");
+  });
+  letterDismissAll.addEventListener("click", () => {
+    const ids = inbox.map((item) => item.id);
+    inbox.length = 0;
+    for (const id of ids) options.onDismissLetter?.(id);
+    renderInbox();
+  });
   const alertStrip = required(root, "alert-strip");
   const newsLog = required(root, "news-log");
   const newsLogList = required(root, "news-log-list");
@@ -486,6 +561,21 @@ export function mountHud(options: {
   });
 
   let lastState: GameState | null = null;
+  dailyGoalClose.addEventListener("click", (event) => {
+    event.stopPropagation();
+    if (!lastState?.story?.dailyPlay) {
+      dailyGoalStrip.hidden = true;
+      return;
+    }
+    dismissedGoalKey = dailyGoalKey(lastState);
+    dailyGoalStrip.hidden = true;
+    if (
+      lastState.story.dailyPlay.goalTarget === "water_check" &&
+      !lastState.story.waterCheckExplained
+    ) {
+      options.onWaterCheckSeen?.();
+    }
+  });
   let expanded = false;
 
   const syncChromeInsets = (): void => {
@@ -499,6 +589,10 @@ export function mountHud(options: {
         : Math.max(0, window.innerHeight - Math.min(sheetRect.top, minimapRect.top));
     root.style.setProperty("--hud-top-chrome", `${clearTop}px`);
     root.style.setProperty("--hud-bottom-chrome", `${clearBottom}px`);
+    const yearLineBox = yearLine.hidden ? null : yearLine.getBoundingClientRect();
+    const goalBox = dailyGoalStrip.hidden ? null : dailyGoalStrip.getBoundingClientRect();
+    const railTop = Math.max(clearTop + 8, yearLineBox?.bottom ?? 0, goalBox?.bottom ?? 0) + 8;
+    root.style.setProperty("--news-rail-top", `${railTop}px`);
     const toastLift = clearBottom + (expanded ? 12 : 8);
     root.style.setProperty("--toast-bottom", `${toastLift}px`);
   };
@@ -552,9 +646,11 @@ export function mountHud(options: {
       seasonEl.title = seasonText;
       cashEl.textContent = formatHudMoney(state.cashNad);
       const play = state.story?.dailyPlay;
-      if (play) {
+      const goalLine = dailyGoalLine(state);
+      const goalKey = dailyGoalKey(state);
+      if (play && goalLine && goalKey !== dismissedGoalKey) {
         dailyGoalStrip.hidden = false;
-        dailyGoalStrip.textContent = play.goalMet ? `Goal done: ${play.goalText}` : play.goalText;
+        dailyGoalText.textContent = goalLine;
       } else {
         dailyGoalStrip.hidden = true;
       }
@@ -707,18 +803,9 @@ export function mountHud(options: {
       herdLocator.dataset.edge = edge;
     },
     pushLetter(item) {
-      letterStack.hidden = false;
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "letter-card";
-      btn.textContent = item.title;
-      btn.title = item.body;
-      btn.addEventListener("click", () => {
-        btn.remove();
-        if (letterStack.childElementCount === 0) letterStack.hidden = true;
-        showToast(item.body);
-      });
-      letterStack.prepend(btn);
+      if (inbox.some((letter) => letter.id === item.id)) return;
+      inbox.unshift(item);
+      renderInbox();
     },
     syncAlerts(labels) {
       alertStrip.replaceChildren();

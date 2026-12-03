@@ -64,7 +64,14 @@ body {
 .minimap,
 .toast,
 .overflow-menu,
-.event-card {
+.event-card,
+.herd-locator,
+.year-line,
+.rain-book,
+.reading-card,
+.daily-goal-strip,
+.letter-inbox,
+.letter-inbox-panel {
   pointer-events: auto;
 }
 
@@ -526,13 +533,28 @@ button.chip {
   top: calc(var(--hud-top-chrome, 52px) + 52px);
   z-index: 4;
   margin: 0;
-  padding: 6px 10px;
+  padding: 6px 8px 6px 10px;
   border-radius: 8px;
   background: rgba(20, 36, 54, 0.9);
   color: var(--paper);
   font-size: 0.82rem;
   border: 1px solid rgba(247, 240, 226, 0.14);
-  pointer-events: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.daily-goal-strip span {
+  flex: 1;
+  padding-top: 4px;
+}
+
+#daily-goal-close {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  font-size: 18px;
 }
 
 .market-sheet {
@@ -1449,7 +1471,7 @@ button.chip {
 
 .news-rail {
   position: absolute;
-  top: calc(var(--hud-top-chrome, 44px) + 56px);
+  top: var(--news-rail-top, calc(var(--hud-top-chrome, 44px) + 118px));
   right: 8px;
   display: flex;
   flex-direction: column;
@@ -1463,6 +1485,75 @@ button.chip {
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+.letter-inbox {
+  font-weight: 700;
+}
+
+.letter-inbox-panel {
+  width: min(70vw, 260px);
+  max-height: 34vh;
+  overflow: auto;
+  background: var(--panel);
+  border: 1px solid var(--gold);
+  border-radius: 8px;
+  padding: 8px;
+  color: var(--paper);
+}
+
+.letter-inbox-panel header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.letter-inbox-panel header strong {
+  flex: 1;
+}
+
+.letter-inbox-panel ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.letter-title {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  color: var(--paper);
+  border: none;
+  font: inherit;
+  font-weight: 700;
+  padding: 4px 0;
+  cursor: pointer;
+}
+
+.letter-body {
+  margin: 0 0 6px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.letter-dismiss,
+#letter-dismiss-all {
+  font: inherit;
+  font-size: 12px;
+  color: var(--paper);
+  background: transparent;
+  border: 1px solid rgba(226, 177, 90, 0.55);
+  border-radius: 999px;
+  padding: 4px 10px;
+  min-height: 32px;
+  cursor: pointer;
+}
+
+#letter-dismiss-all {
+  flex: 0 0 auto;
 }
 
 .letter-card {

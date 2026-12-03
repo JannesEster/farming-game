@@ -1,5 +1,5 @@
 import { CONFIG } from "./config";
-import { defaultRanchClock } from "./clock";
+import { defaultRanchClock, normalizeSavedClock } from "./clock";
 import { defaultClassLiveweights, migrateLegacyComposition } from "./cattleClasses";
 import { defaultNotificationState } from "./notifications";
 import { defaultCostLevers, defaultInfrastructureWear } from "./levers";
@@ -142,7 +142,9 @@ export function migrateState(state: GameState): GameState {
     if (state.story.restWarnCampId === undefined) state.story.restWarnCampId = null;
     if (state.story.thirstWarnCampId === undefined) state.story.thirstWarnCampId = null;
   }
-  if (state.date.hour === undefined) state.date.hour = CONFIG.calendar.startHour;
+  if (state.date.hour === undefined || !Number.isFinite(state.date.hour)) {
+    state.date.hour = CONFIG.calendar.startHour;
+  }
   if (state.herd.transit) {
     if (state.herd.transit.walkGameHours === undefined) state.herd.transit.walkGameHours = 0;
     if (state.herd.transit.hoursApplied === undefined) state.herd.transit.hoursApplied = 0;
@@ -153,6 +155,8 @@ export function migrateState(state: GameState): GameState {
     state.clock.settings.dayLengthSeconds = CONFIG.time.dayLengthSecondsDefault as 180 | 240 | 300;
     state.clock.settings.catchUpCapMs = CONFIG.time.catchUpCapMs;
   }
+  if (!Number.isFinite(state.clock.bankMs)) state.clock.bankMs = 0;
+  normalizeSavedClock(state.date, state.clock);
   if (!state.notifications) state.notifications = defaultNotificationState();
   if (!state.rainLog) state.rainLog = [];
   if (state.lastUsefulRain === undefined) state.lastUsefulRain = null;
@@ -160,7 +164,9 @@ export function migrateState(state: GameState): GameState {
     if (camp.restDaysAfterRain === undefined) camp.restDaysAfterRain = 0;
     if (camp.restOwedAfterRain === undefined) camp.restOwedAfterRain = false;
   }
-  if (state.date.hour < 0 || state.date.hour > 23) state.date.hour = CONFIG.calendar.startHour;
+  if (state.story && state.story.waterCheckExplained === undefined) {
+    state.story.waterCheckExplained = false;
+  }
   if (state.story) {
     if (!state.story.costLevers) state.story.costLevers = defaultCostLevers();
     if (!state.story.workGrid) state.story.workGrid = defaultWorkGrid();

@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest";
-import { getGameFlow } from "./GameFlowService";
+import { tickRanchClock } from "../sim/clock";
+import { stepDay } from "../sim/simulation";
+import { farmSceneHandoff, getGameFlow } from "./GameFlowService";
 import type { Hud } from "../render/hud";
 import { stateFromOfferCard } from "./pickerAdapter";
 import { generateFarmOffers } from "../picker/generateOffers";
+import { getActiveSlotId, readSlot } from "./saveSlots";
 
 describe("merged flow paths", () => {
   beforeEach(() => {
@@ -50,5 +53,51 @@ describe("merged flow paths", () => {
     state.date = { year: 2027, month: 7, day: 1, hour: 6 };
     flow.onSimDayAdvanced(state);
     expect(flow.getPhase()).toBe("yearEndReview");
+  });
+
+  it("leaves a running farm scene alone when the next season starts", () => {
+    expect(farmSceneHandoff({ active: true, paused: false, pending: false })).toBe("leave");
+    expect(farmSceneHandoff({ active: true, paused: true, pending: false })).toBe("resume");
+    expect(farmSceneHandoff({ active: false, paused: false, pending: true })).toBe("start");
+    expect(farmSceneHandoff({ active: true, paused: true, pending: true })).toBe("start");
+  });
+
+  it("clears the pending farm once the scene has taken it", () => {
+    const flow = getGameFlow();
+    const card = generateFarmOffers(88003).find((offer) => offer.id === "otjozondjupa-ranch");
+    if (!card) throw new Error("missing offer");
+    const state = stateFromOfferCard(card);
+    flow.pickFarmPurchase(state, card);
+    expect(flow.consumeGameStateForScene()).toBe(state);
+    expect(flow.consumeGameStateForScene()).toBeNull();
+    expect(farmSceneHandoff({ active: true, paused: false, pending: false })).toBe("leave");
+  });
+
+  it("continues into the next season and does not open the review again that morning", () => {
+    const flow = getGameFlow();
+    const card = generateFarmOffers(88002).find((offer) => offer.id === "otjozondjupa-ranch");
+    if (!card) throw new Error("missing offer");
+    const state = stateFromOfferCard(card);
+    flow.pickFarmPurchase(state, card);
+    state.date = { year: 2027, month: 7, day: 1, hour: 6 };
+    if (state.clock) state.clock.speed = 3;
+    flow.onSimDayAdvanced(state);
+    expect(flow.getPhase()).toBe("yearEndReview");
+    flow.onYearEndContinue();
+    expect(flow.getPhase()).toBe("playing");
+    const saved = readSlot(getActiveSlotId());
+    expect(saved?.meta.farmYear).toBe(2);
+    expect(saved?.meta.lastYearEndKey).toBe("2027-7-1");
+    expect(saved?.version).toBe(5);
+    flow.onSimDayAdvanced(state);
+    expect(flow.getPhase()).toBe("playing");
+    const moved = tickRanchClock(state.date, state.clock!, 20_000, false);
+    expect(moved.date.hour).toBeGreaterThan(6);
+    expect(moved.date.month).toBe(7);
+    state.date = moved.date;
+    for (let i = 0; i < 3; i += 1) stepDay(state);
+    expect(state.date.month).toBe(8);
+    flow.onSimDayAdvanced(state);
+    expect(flow.getPhase()).toBe("playing");
   });
 });

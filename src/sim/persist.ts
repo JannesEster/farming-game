@@ -5,6 +5,7 @@ import {
   anySlotOccupied,
   getActiveSlotId,
   readSlot,
+  SAVE_FORMAT_VERSION,
   writeSlot,
 } from "../integration/saveSlots";
 import { defaultFlowMeta } from "../integration/metaDefaults";
@@ -17,14 +18,14 @@ import { LEGACY_SAVE_KEY, LEGACY_SINGLE_V2_KEY } from "./saveKeys";
 export const SAVE_KEY = LEGACY_SINGLE_V2_KEY;
 
 export type SavedGame = {
-  version: 1 | 2 | 3 | 4;
+  version: 1 | 2 | 3 | 4 | 5;
   savedAt: string;
   state: GameState;
 };
 
 export function serializeState(state: GameState): string {
   const payload: SavedGame = {
-    version: 4,
+    version: SAVE_FORMAT_VERSION,
     savedAt: new Date().toISOString(),
     state,
   };
@@ -50,7 +51,7 @@ export function saveGame(state: GameState): void {
   const slotId = getActiveSlotId();
   const existing = readSlot(slotId);
   writeSlot(slotId, {
-    version: 4,
+    version: SAVE_FORMAT_VERSION,
     savedAt: new Date().toISOString(),
     slotId,
     meta: existing?.meta ?? defaultFlowMeta(),
