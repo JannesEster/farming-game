@@ -137,6 +137,32 @@ export function paintMidWater(
   }
 }
 
+/**
+ * One track, held to a readable screen width. Used once the real ruts would be
+ * thinner than a pixel and the farm-map road is not already on the camp layer.
+ */
+export function paintSimpleRoad(
+  graphics: Phaser.GameObjects.Graphics,
+  state: GameState,
+  layout: IsoLayout,
+  tileW: number,
+  tileH: number,
+  zoom: number,
+  screenPx: number,
+): void {
+  graphics.clear();
+  const road = state.road;
+  if (!road || road.length < 2) return;
+  graphics.lineStyle(Math.max(1, screenPx) / Math.max(zoom, 0.0004), palette.track, 0.9);
+  graphics.beginPath();
+  road.forEach((point, index) => {
+    const at = tileCenter(point.x, point.y, layout, tileW, tileH);
+    if (index === 0) graphics.moveTo(at.x, at.y);
+    else graphics.lineTo(at.x, at.y);
+  });
+  graphics.strokePath();
+}
+
 /** Two pale sandy ruts, 1.6 m centre to centre, each 0.4 m wide. Real width, so it vanishes on the farm map. */
 export function paintTwoTrack(
   graphics: Phaser.GameObjects.Graphics,
