@@ -8,7 +8,7 @@ import { campDaysRemaining, dayScaleFor, moveAdvice } from "./grazing";
 import { createRng } from "./rng";
 import { censusSeasonTargetMm, dailyRainMm } from "./rainfall";
 import { beginSaleConvoy, tickSaleConvoyRealtime } from "./sales";
-import { julyJobsBanner } from "./workGrid";
+import { julyJobsBanner, julyWaterLine } from "./workGrid";
 import { yearMoney, closeMonth } from "./seasonCycle";
 import { createStoryState } from "./story";
 import { buildWorkerHouse } from "./housing";
@@ -243,13 +243,34 @@ describe("year card truth", () => {
     expect(julyJobsBanner()).toContain(String(CONFIG.score.unpaidMilestonePenalty));
   });
 
-  it("does not tick water or rest just because the farm opened that way", () => {
+  it("does not tick a rest just because the farm opened with a windmill", () => {
     const state = createGame(23);
     const flags = { restCamp: false, sellBeforeDrought: false, keepWaterRunning: false };
     const next = detectMilestones(state, flags);
-    expect(next.keepWaterRunning).toBe(false);
     expect(next.restCamp).toBe(false);
     expect(state.features.some((feature) => feature.kind === "windmill")).toBe(true);
+  });
+
+  it("counts water checks from the standing order through the dry, and misses them if that order is Off", () => {
+    const flags = { restCamp: false, sellBeforeDrought: false, keepWaterRunning: false };
+    const on = createGame(40);
+    expect(on.date.month).toBe(8);
+    expect(on.story?.workGrid?.check_water).toBe(2);
+    expect(detectMilestones(on, flags).keepWaterRunning).toBe(true);
+    expect(julyWaterLine()).toContain("starts above Off");
+    expect(julyWaterLine()).toContain("dry");
+
+    const wet = createGame(42);
+    wet.date = { ...wet.date, month: 1 };
+    expect(detectMilestones(wet, flags).keepWaterRunning).toBe(false);
+
+    const off = createGame(41);
+    off.story!.workGrid!.check_water = 0;
+    const missed = detectMilestones(off, flags);
+    expect(missed.keepWaterRunning).toBe(false);
+    expect(off.story?.waterChecksDryOff).toBe(true);
+    off.story!.workGrid!.check_water = 2;
+    expect(detectMilestones(off, missed).keepWaterRunning).toBe(false);
   });
 });
 

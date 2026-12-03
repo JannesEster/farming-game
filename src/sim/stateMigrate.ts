@@ -168,6 +168,8 @@ export function migrateState(state: GameState): GameState {
   if (state.story) {
     if (!state.story.yearLedger) state.story.yearLedger = { incomeNad: 0, expenseNad: 0 };
     if (state.story.playerWaterChecks === undefined) state.story.playerWaterChecks = false;
+    if (state.story.waterChecksDryOn === undefined) state.story.waterChecksDryOn = false;
+    if (state.story.waterChecksDryOff === undefined) state.story.waterChecksDryOff = false;
     if (state.story.soldBeforeDryPinch === undefined) state.story.soldBeforeDryPinch = false;
     if (state.story.julyJobsExplained === undefined) state.story.julyJobsExplained = false;
     if (state.story.julyJobsSeen === undefined) state.story.julyJobsSeen = false;

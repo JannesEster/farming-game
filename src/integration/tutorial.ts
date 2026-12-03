@@ -37,7 +37,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   {
     id: "dismissDone",
     title: "You are set",
-    body: "Tap Got it and the days start. Skip closes these tips for good. This browser remembers that choice. The July card also looks at Ranch, Jobs, Check water above Off.",
+    body: "Tap Got it and the days start. Skip closes these tips for good. This browser remembers that choice. Check water already starts above Off. Leave it there through the dry.",
   },
 ];
 

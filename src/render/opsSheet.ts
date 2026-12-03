@@ -330,10 +330,6 @@ export function mountOpsSheet(options: {
       sheet.hidden = false;
       sheet.dataset.focus = focus;
       const state = options.getState();
-      if (state.story && (state.story.workGrid?.check_water ?? 0) > 0) {
-        state.story.playerWaterChecks = true;
-        options.onChange();
-      }
       refresh(state);
       if (focus === "levers") {
         const anchor = sheet.querySelector("#ops-heading-levers");

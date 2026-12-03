@@ -65,6 +65,8 @@ export function createStoryState(headCount: number, config: GameConfig = CONFIG)
     ledger: { incomeNad: 0, expenseNad: 0, sales: [], deathCount: 0, notes: [] },
     yearLedger: { incomeNad: 0, expenseNad: 0 },
     playerWaterChecks: false,
+    waterChecksDryOn: false,
+    waterChecksDryOff: false,
     soldBeforeDryPinch: false,
     julyJobsExplained: false,
     julyJobsSeen: false,

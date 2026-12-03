@@ -376,6 +376,8 @@ export class GameFlowService {
       this.runtime.gameState.story.ledger.incomeNad = 0;
       this.runtime.gameState.story.ledger.expenseNad = 0;
       this.runtime.gameState.story.soldBeforeDryPinch = false;
+      this.runtime.gameState.story.waterChecksDryOn = false;
+      this.runtime.gameState.story.waterChecksDryOff = false;
       this.runtime.gameState.story.julyJobsExplained = false;
       this.runtime.gameState.story.julyJobsSeen = false;
       for (const camp of this.runtime.gameState.camps) camp.playerGrazed = false;

@@ -103,13 +103,14 @@ async function uiPass(page, viewport) {
   await page.waitForTimeout(200);
   const market = await boxes(page, [
     "#market-sheet",
+    "#market-herd",
     "#market-class-name",
     "#market-class",
+    "#market-count",
+    "#market-channel",
     "#market-quote",
     "#market-status",
-    "#market-worker",
     "#market-sell-btn",
-    ".market-actions",
     ".minimap",
     ".herd-locator",
     "#year-line",
@@ -124,11 +125,20 @@ async function uiPass(page, viewport) {
     throw new Error(`${tag} refused sale did not say how many: ${quote} | ${status}`);
   }
   const sheetBox = market["#market-sheet"];
-  if (!inView(market["#market-class-name"], viewport.height) || market["#market-class-name"].top < sheetBox.top - 1) {
-    throw new Error(`${tag} sale class is off screen ${JSON.stringify(market["#market-class-name"])}`);
+  const stack = ["#market-herd", "#market-class", "#market-count", "#market-channel", "#market-quote", "#market-sell-btn"];
+  let previous = null;
+  for (const name of stack) {
+    const box = market[name];
+    if (!box || !inView(box, viewport.height) || box.top < sheetBox.top - 1 || box.bottom > sheetBox.bottom + 1) {
+      throw new Error(`${tag} ${name} is not fully on the market sheet ${JSON.stringify(box)}`);
+    }
+    if (previous && (box.top < previous.bottom - 1 || overlaps(previous, box))) {
+      throw new Error(`${tag} market rows overlap ${previous.selector} and ${name}`);
+    }
+    previous = box;
   }
-  if (overlaps(market["#market-class-name"], market[".minimap"])) {
-    throw new Error(`${tag} sale class is under the minimap`);
+  if (overlaps(market["#market-class"], market[".minimap"]) || overlaps(market["#market-channel"], market[".minimap"])) {
+    throw new Error(`${tag} sale controls are under the minimap`);
   }
   if (market[".herd-locator"] && overlaps(market[".herd-locator"], market["#market-quote"])) {
     throw new Error(`${tag} herd chip covers the market quote`);
@@ -136,21 +146,8 @@ async function uiPass(page, viewport) {
   if (overlaps(market["#market-sheet"], market["#year-line"]) || overlaps(market["#market-sheet"], market["#daily-goal-strip"])) {
     throw new Error(`${tag} market sheet overlaps a status banner ${JSON.stringify(market)}`);
   }
-  const worker = market["#market-worker"];
-  if (
-    !worker ||
-    !inView(worker, viewport.height) ||
-    overlaps(worker, market[".market-actions"]) ||
-    worker.top < sheetBox.top - 1 ||
-    worker.bottom > sheetBox.bottom + 1
-  ) {
-    throw new Error(`${tag} farmhand text is cut off ${JSON.stringify({ worker, actions: market[".market-actions"], sheet: sheetBox })}`);
-  }
-  if (!inView(market["#market-sell-btn"], viewport.height)) {
-    throw new Error(`${tag} confirm sale is off screen ${JSON.stringify(market["#market-sell-btn"])}`);
-  }
-  if (!inView(market["#market-quote"], viewport.height) || overlaps(market["#market-quote"], market["#market-sell-btn"])) {
-    throw new Error(`${tag} sale message is under the button ${JSON.stringify({ quote: market["#market-quote"], sell: market["#market-sell-btn"] })}`);
+  if (/open heifers\./.test(market["#market-sheet"]?.text ?? "") && !/Higher slaughter price than open heifers/.test(market["#market-sheet"]?.text ?? "")) {
+    throw new Error(`${tag} market sheet shows a clipped class tip`);
   }
   if (status && quote.includes(status)) {
     throw new Error(`${tag} refused sale is printed twice: ${quote} || ${status}`);
@@ -183,7 +180,7 @@ async function uiPass(page, viewport) {
   if (overlaps(ops["#ops-sheet"], ops["#year-line"]) || overlaps(ops["#ops-sheet"], ops["#daily-goal-strip"])) {
     throw new Error(`${tag} ranch sheet overlaps a status banner ${JSON.stringify(ops)}`);
   }
-  if (!/Check water above Off/.test(ops["#ops-july"]?.text ?? "")) {
+  if (!/above Off/.test(ops["#ops-july"]?.text ?? "") || !/dry/.test(ops["#ops-july"]?.text ?? "")) {
     throw new Error(`${tag} ranch sheet does not explain the water job: ${ops["#ops-july"]?.text}`);
   }
   await shot(page, `${tag}-ops.png`);

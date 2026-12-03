@@ -1,4 +1,4 @@
-import { isSeasonStart } from "../sim/calendar";
+import { isRainyMonth, isSeasonStart } from "../sim/calendar";
 import { CONFIG } from "../sim/config";
 import { SELL_STOCK_CLASSES } from "../sim/cattleClasses";
 import { quoteSale } from "../sim/economy";
@@ -22,14 +22,14 @@ export const FIRST_YEAR_GOALS: { id: FirstYearGoalId; label: string }[] = [
 export const MILESTONE_LABELS: Record<MilestoneId, string> = {
   restCamp: "Rest a camp after the herd has grazed it",
   sellBeforeDrought: "Sell stock before the dry pinch",
-  keepWaterRunning: "Set water checks on the work grid",
+  keepWaterRunning: "Keep water checks on through the dry",
 };
 
 /** Plain meaning, shown on the year card next to the point cost. */
 export const MILESTONE_MISSED_DETAIL: Record<MilestoneId, string> = {
   restCamp: "Leave a grazed camp empty until it has rested.",
   sellBeforeDrought: "Sell before May. A sale is how the farm earns cash.",
-  keepWaterRunning: "Open Ranch, Jobs, and put Check water above Off.",
+  keepWaterRunning: "Check water was Off in a dry month. It starts above Off. Leave it there.",
 };
 
 /**
@@ -229,7 +229,16 @@ export function detectMilestones(
     }
   }
   if (state.story?.soldBeforeDryPinch) next.sellBeforeDrought = true;
-  const waterOn = (state.story?.workGrid?.check_water ?? 0) > 0;
-  if (state.story?.playerWaterChecks && waterOn) next.keepWaterRunning = true;
+  noteWaterOrder(state);
+  next.keepWaterRunning = Boolean(state.story?.waterChecksDryOn) && !state.story?.waterChecksDryOff;
   return next;
+}
+
+/** Dry months use the work-grid standing order. Above Off means the checks ran. Off on any dry day misses the year. */
+function noteWaterOrder(state: GameState): void {
+  const story = state.story;
+  if (!story || isRainyMonth(state.date.month)) return;
+  const on = (story.workGrid?.check_water ?? 0) > 0;
+  if (on) story.waterChecksDryOn = true;
+  else story.waterChecksDryOff = true;
 }

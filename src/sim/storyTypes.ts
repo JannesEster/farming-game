@@ -158,6 +158,10 @@ export type StoryState = {
   yearLedger?: { incomeNad: number; expenseNad: number };
   /** The player set water checks. A windmill that was already on the farm does not set this. */
   playerWaterChecks?: boolean;
+  /** Check water was above Off on a dry day this year. */
+  waterChecksDryOn?: boolean;
+  /** Check water was Off on a dry day this year. That misses the July job. */
+  waterChecksDryOff?: boolean;
   /** A paid sale landed before May. Head count can rise again after calving and this stays set. */
   soldBeforeDryPinch?: boolean;
   /** The July jobs letter has been queued. */

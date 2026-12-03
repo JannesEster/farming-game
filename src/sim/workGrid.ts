@@ -47,12 +47,12 @@ export const WATER_CHECK_GLOSS =
 /** Shown from the first morning until the player closes it. The point cost lives in config.score. */
 export function julyJobsBanner(config: GameConfig = CONFIG): string {
   const points = config.score.unpaidMilestonePenalty;
-  return `July card: sell stock before May, and set Check water above Off in Ranch. Each missed job costs ${points} points. Selling is how the farm earns.`;
+  return `July card: sell stock before May. That is how the farm earns. Check water already starts above Off. Leave it there through the dry. Each miss costs ${points} points.`;
 }
 
 export function julyWaterLine(config: GameConfig = CONFIG): string {
   const points = config.score.unpaidMilestonePenalty;
-  return `July card: leave Check water above Off. Missing it costs ${points} points.`;
+  return `Check water starts above Off. Leave it there through the dry months. Turning it Off costs ${points} points.`;
 }
 
 export function julySaleLine(config: GameConfig = CONFIG): string {
