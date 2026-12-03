@@ -384,7 +384,7 @@ button.chip {
 
 .overflow-menu {
   position: fixed;
-  top: calc(var(--hud-top-chrome, 52px) + var(--year-line-block, 48px));
+  top: var(--sheet-top-limit, calc(var(--hud-top-chrome, 52px) + var(--year-line-block, 48px)));
   right: max(6px, env(safe-area-inset-right));
   display: flex;
   flex-direction: column;
@@ -454,13 +454,13 @@ button.chip {
   left: max(6px, env(safe-area-inset-left));
   right: calc(98px + env(safe-area-inset-right));
   bottom: calc(env(safe-area-inset-bottom) + var(--minimap-clearance, 100px));
-  background: var(--panel);
+  background: #241a12;
   color: var(--paper);
   border: 1px solid var(--gold);
   border-radius: 12px 12px 0 0;
   box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.22);
   z-index: 11;
-  max-height: calc(100dvh - var(--hud-top-chrome, 52px) - var(--year-line-block, 48px) - var(--minimap-clearance, 100px) - 12px);
+  max-height: calc(100dvh - var(--sheet-top-limit, 160px) - var(--minimap-clearance, 100px));
   display: flex;
   flex-direction: column;
 }
@@ -592,29 +592,61 @@ button.chip {
 
 .market-sheet {
   z-index: 12;
-  max-height: calc(100dvh - var(--hud-top-chrome, 52px) - var(--year-line-block, 48px) - var(--minimap-clearance, 100px) - 12px);
+  max-height: calc(100dvh - var(--sheet-top-limit, 160px) - var(--minimap-clearance, 100px));
   overflow: hidden;
+}
+
+.market-farmhand {
+  flex: 0 0 auto;
+  padding: 6px 10px 8px;
+  background: #241a12;
+  border-top: 1px solid var(--bar);
+}
+
+.market-form {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.market-sell-footer {
+  flex: 0 0 auto;
+  background: #241a12;
+  padding-top: 4px;
+}
+
+.market-july {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
 }
 
 .market-status {
   margin: 0;
-  min-height: 1.2em;
+  min-height: 0;
   font-size: 14px;
   color: var(--gold);
 }
 
+.market-status:empty {
+  display: none;
+}
+
 .market-sheet .sheet-detail {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-height: 0;
+  max-height: 4.6rem;
 }
 
 .market-actions {
-  flex: 0 0 auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding: 8px 10px max(14px, env(safe-area-inset-bottom));
-  background: var(--panel);
+  background: #241a12;
   border-top: 1px solid rgba(247, 240, 226, 0.1);
   box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.18);
 }
@@ -796,7 +828,7 @@ button.chip {
     right: auto;
     width: min(360px, calc(100vw - 140px));
     bottom: max(12px, env(safe-area-inset-bottom));
-    max-height: min(640px, calc(100dvh - var(--hud-top-chrome, 52px) - 24px));
+    max-height: min(640px, calc(100dvh - var(--sheet-top-limit, 120px) - 12px));
     font-size: 15px;
   }
 
@@ -1444,6 +1476,17 @@ button.chip {
 
 .flow-list-muted {
   color: #d8ccb8;
+}
+
+.flow-list-plain {
+  list-style: none;
+  padding-left: 0;
+  color: #d8ccb8;
+}
+
+.flow-card {
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y: auto;
 }
 
 .flow-tutorial {

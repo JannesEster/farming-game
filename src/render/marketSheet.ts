@@ -13,6 +13,7 @@ import { resolveDroughtChoice } from "../sim/drought";
 import { greenerCampLines } from "../sim/yearFeel";
 import { formatHudMoney, formatMoney } from "../sim/format";
 import { hireFarmhand, setFarmhandJob } from "../sim/workers";
+import { julySaleLine } from "../sim/workGrid";
 import type { DroughtChoiceId, SaleChannel, SaleLine, StockClass } from "../sim/storyTypes";
 import type { GameState } from "../sim/types";
 
@@ -46,7 +47,8 @@ export function mountMarketSheet(options: {
     <div class="sheet-detail" id="market-detail">
       <p class="extra" id="market-cash"></p>
       <p class="extra" id="market-herd"></p>
-      <hr class="market-divider" />
+    </div>
+    <div class="market-farmhand" id="market-farmhand">
       <p class="extra"><strong>Farmhand</strong></p>
       <p class="extra" id="market-worker"></p>
       <button type="button" class="pill-btn ghost" id="market-hire-btn">Hire farmhand (N$${Math.round(CONFIG.economy.farmhandMonthlyCashNad).toLocaleString("en-NA")}/mo)</button>
@@ -56,7 +58,8 @@ export function mountMarketSheet(options: {
       </div>
     </div>
     <div class="market-actions">
-      <p class="market-class-name" id="market-class-name">Class</p>
+      <p class="extra market-july" id="market-july"></p>
+      <div class="market-form" id="market-form">
       <label class="market-field">Class
         <select id="market-class" aria-describedby="market-class-tip"></select>
       </label>
@@ -77,9 +80,13 @@ export function mountMarketSheet(options: {
         <button type="button" class="pill-btn ghost" data-drought="buy_feed">Boskos feed</button>
         <button type="button" class="pill-btn ghost" data-drought="move_herd">Move camps</button>
       </div>
+      </div>
+      <div class="market-sell-footer">
+      <p class="market-class-name" id="market-class-name">Class</p>
       <p class="extra" id="market-quote"></p>
       <p class="market-status" id="market-status"></p>
       <button type="button" class="pill-btn confirm" id="market-sell-btn">Confirm sale</button>
+      </div>
     </div>
   `;
   root.appendChild(sheet);
@@ -89,6 +96,8 @@ export function mountMarketSheet(options: {
   const countEl = sheet.querySelector<HTMLInputElement>("#market-count")!;
   const channelSel = sheet.querySelector<HTMLSelectElement>("#market-channel")!;
   const quoteEl = sheet.querySelector<HTMLElement>("#market-quote")!;
+  const statusEl = sheet.querySelector<HTMLElement>("#market-status");
+  const julyEl = sheet.querySelector<HTMLElement>("#market-july")!;
   const cashEl = sheet.querySelector<HTMLElement>("#market-cash")!;
   const herdEl = sheet.querySelector<HTMLElement>("#market-herd")!;
   const workerEl = sheet.querySelector<HTMLElement>("#market-worker")!;
@@ -125,6 +134,7 @@ export function mountMarketSheet(options: {
     syncClassTip();
     if ("reason" in q) {
       quoteEl.textContent = `${STOCK_CLASS_LABELS[stockClass]}. ${q.reason}`;
+      if (statusEl) statusEl.textContent = "";
       return;
     }
     const sale = q as SaleLine;
@@ -161,6 +171,7 @@ export function mountMarketSheet(options: {
     } else {
       droughtBox.hidden = true;
     }
+    if (julyEl) julyEl.textContent = julySaleLine();
     updateQuote();
   };
 
@@ -175,7 +186,6 @@ export function mountMarketSheet(options: {
   channelSel.addEventListener("change", updateQuote);
   countEl.addEventListener("input", updateQuote);
 
-  const statusEl = sheet.querySelector<HTMLElement>("#market-status");
   const say = (text: string): void => {
     if (statusEl) statusEl.textContent = text;
     options.onToast(text);
@@ -188,7 +198,7 @@ export function mountMarketSheet(options: {
     const channel = channelSel.value as SaleChannel;
     const q = quoteSale(state, stockClass, count, channel);
     if ("reason" in q) {
-      say(q.reason);
+      updateQuote();
       return;
     }
     if (saleConvoyActive(state)) {

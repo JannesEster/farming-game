@@ -166,6 +166,47 @@ describe("compact phone HUD", () => {
     hud.destroy();
   });
 
+  it("says a refused sale once, and keeps the farmhand line above the selling footer", () => {
+    const hud = mountHud({
+      onSpeed: () => {},
+      onMinimap: () => {},
+      onNewFarm: () => {},
+      onHome: () => {},
+      onDeselect: () => {},
+      onConfirmMove: () => {},
+      onCancelMove: () => {},
+      onOpenMarket: () => {},
+    });
+    const state = initialGameState();
+    let toasts = 0;
+    const market = mountMarketSheet({
+      getState: () => state,
+      onChange: () => {},
+      onToast: () => {
+        toasts += 1;
+      },
+    });
+    market.open();
+    const classSel = document.querySelector<HTMLSelectElement>("#market-class")!;
+    classSel.value = "pregnant_heifer";
+    classSel.dispatchEvent(new Event("change"));
+    document.getElementById("market-sell-btn")!.click();
+    const quote = document.getElementById("market-quote")!.textContent ?? "";
+    const status = document.getElementById("market-status")!.textContent ?? "";
+    expect(quote.toLowerCase()).toContain("no pregnant heifers");
+    expect(status).toBe("");
+    expect(toasts).toBe(0);
+    const worker = document.getElementById("market-worker")!;
+    const actions = document.querySelector(".market-actions")!;
+    expect(worker.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(worker.textContent).toContain("No farmhand hired");
+    const css = readFileSync("src/style.css", "utf8");
+    expect(css).toMatch(/\.sheet\s*\{[^}]*background:\s*#241a12/);
+    expect(css).toContain("--sheet-top-limit");
+    market.destroy();
+    hud.destroy();
+  });
+
   it("lets the herd button, season bar, and rain book take the click", () => {
     const css = readFileSync("src/style.css", "utf8");
     expect(css).toMatch(/\.herd-locator,\s*\.year-line,\s*\.rain-book,[\s\S]*?pointer-events:\s*auto/);

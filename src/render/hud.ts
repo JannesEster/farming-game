@@ -617,6 +617,8 @@ export function mountHud(options: {
     const miniH = minimap.getBoundingClientRect().height || 90;
     root.style.setProperty("--minimap-clearance", `${miniH + 8}px`);
     const goalBox = dailyGoalStrip.hidden ? null : dailyGoalStrip.getBoundingClientRect();
+    const stackBottom = Math.max(clearTop, yearLineBox?.bottom ?? 0, goalBox?.bottom ?? 0);
+    root.style.setProperty("--sheet-top-limit", `${Math.ceil(stackBottom + 8)}px`);
     const railTop = Math.max(clearTop + 8, yearLineBox?.bottom ?? 0, goalBox?.bottom ?? 0) + 8;
     root.style.setProperty("--news-rail-top", `${railTop}px`);
     const toastLift = clearBottom + (expanded ? 12 : 8);
