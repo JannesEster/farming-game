@@ -451,6 +451,38 @@ describe("opening frame", () => {
       ),
     ).toBe(true);
   });
+
+  it("pulls a cow that sits above the herd centre down into the clear band", () => {
+    const house = { x: 1800, y: 2200 };
+    const centre = { x: 2600, y: 1100 };
+    const topCow = { x: centre.x + 240, y: centre.y - 280 };
+    const insets = { top: 170, bottom: 150, left: 12, right: 12 };
+    const tight = frameSubjectsInClearBand([house, centre], 24, 1280, 800, insets, 0.02, 1.15, 16)!;
+    const fit = fitOpeningSubjects({
+      points: [house, centre, topCow],
+      labelAt: centre,
+      zoom: tight.zoom,
+      scrollX: tight.scrollX,
+      scrollY: tight.scrollY,
+      screenW: 1280,
+      screenH: 800,
+      insets,
+      minZoom: 0.02,
+      margin: 40,
+    });
+    expect(
+      subjectsInClearBand(
+        [house, centre, topCow, ...herdLabelWings(centre, fit.zoom)],
+        fit.scrollX,
+        fit.scrollY,
+        1280,
+        800,
+        fit.zoom,
+        insets,
+        40,
+      ),
+    ).toBe(true);
+  });
 });
 
 describe("frameWorldRectInClearBand", () => {

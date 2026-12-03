@@ -45,8 +45,7 @@ import {
   clampCameraScrollWithInsets,
   frameWorldRectInClearBand,
   fitOpeningSubjects,
-  homesteadBoundsPad,
-  openingFrameBounds,
+  OPENING_COMFORT_MARGIN_PX,
   scrollToLayoutTip,
   scrollToWorldPointInClearBand,
   scrollXForWorldAtScreenX,
@@ -5849,61 +5848,27 @@ export class FarmScene extends Phaser.Scene {
     return { ...insets, top: top + 8 };
   }
 
-  private openingAnchorPoints(): { x: number; y: number }[] {
+  /** House, plus every cow's sprite corners, so the whole mob is framed, not only its centre. */
+  private openingSightPoints(): { x: number; y: number }[] {
     const points: { x: number; y: number }[] = [];
     const house = this.state.features.find((feature) => feature.kind === "house");
     if (house) {
-      points.push(tileCenter(house.x, house.y, this.layout, this.groundTileW, this.groundTileH));
+      const pt = tileCenter(house.x, house.y, this.layout, this.groundTileW, this.groundTileH);
+      const rise = this.metre ? WINDMILL_HEIGHT_METRES * PIXELS_PER_METRE : this.groundTileH * 2.2;
+      points.push({ x: pt.x, y: pt.y - rise }, { x: pt.x, y: pt.y + this.groundTileH });
     }
-    points.push({ x: this.herdVisual.x, y: this.herdVisual.y });
+    let cows = 0;
+    for (const cow of this.cows) {
+      if (!cow.visible) continue;
+      const rise = cow.displayHeight * cow.originY;
+      const drop = cow.displayHeight * (1 - cow.originY);
+      const half = cow.displayWidth * 0.55;
+      if (rise < 1 && half < 1) continue;
+      points.push({ x: cow.x - half, y: cow.y - rise }, { x: cow.x + half, y: cow.y + drop });
+      cows += 1;
+    }
+    if (cows === 0) points.push({ x: this.herdVisual.x, y: this.herdVisual.y });
     return points;
-  }
-
-  private openingViewBounds(): { minX: number; minY: number; maxX: number; maxY: number } {
-    const tileW = this.groundTileW;
-    const tileH = this.groundTileH;
-    const pad = homesteadBoundsPad(tileW, tileH);
-    const yardKinds = new Set(["house", "windmill", "shed", "kraal", "reservoir", "worker_house"]);
-    const house = this.state.features.find((feature) => feature.kind === "house");
-    const points: { x: number; y: number }[] = [];
-    const rise = this.metre ? WINDMILL_HEIGHT_METRES * PIXELS_PER_METRE : tileH * 2.4;
-    const span = this.metre ? FARMHOUSE_WIDTH_METRES * PIXELS_PER_METRE * 0.55 : tileW * 1.4;
-    for (const feature of this.state.features) {
-      if (!yardKinds.has(feature.kind)) continue;
-      if (house && Math.hypot(feature.x - house.x, feature.y - house.y) > 16) continue;
-      const pt = tileCenter(feature.x + 0.5, feature.y + 0.5, this.layout, this.groundTileW, this.groundTileH);
-      points.push(
-        { x: pt.x - span, y: pt.y - rise },
-        { x: pt.x + span, y: pt.y + tileH * 1.6 },
-      );
-    }
-    const cowPad = tileW * 0.65;
-    for (const offset of this.herdOffsets) {
-      points.push({
-        x: this.herdVisual.x + offset.x - cowPad,
-        y: this.herdVisual.y + offset.y - cowPad,
-      });
-      points.push({
-        x: this.herdVisual.x + offset.x + cowPad,
-        y: this.herdVisual.y + offset.y + cowPad,
-      });
-    }
-    if (this.herdOffsets.length === 0) {
-      points.push(
-        { x: this.herdVisual.x - cowPad, y: this.herdVisual.y - cowPad },
-        { x: this.herdVisual.x + cowPad, y: this.herdVisual.y + cowPad },
-      );
-    }
-    const homestead =
-      boundsFromPoints(points, pad * 0.25) ??
-      boundsFromPoints(
-        [
-          { x: this.herdVisual.x - pad, y: this.herdVisual.y - pad },
-          { x: this.herdVisual.x + pad, y: this.herdVisual.y + pad },
-        ],
-        pad * 0.25,
-      )!;
-    return openingFrameBounds(homestead, this.herdVisual.x, this.herdVisual.y, pad * 0.35);
   }
 
   private layoutCamera(resetView: boolean): void {
@@ -5911,7 +5876,15 @@ export class FarmScene extends Phaser.Scene {
     this.refreshZoomLimits();
     if (resetView) {
       const insets = this.openingInsets();
-      const bounds = this.openingViewBounds();
+      const bounds =
+        boundsFromPoints(this.openingSightPoints(), 8) ??
+        boundsFromPoints(
+          [
+            { x: this.herdVisual.x - 32, y: this.herdVisual.y - 32 },
+            { x: this.herdVisual.x + 32, y: this.herdVisual.y + 32 },
+          ],
+          8,
+        )!;
       const framed = frameWorldRectInClearBand(
         bounds,
         camera.width,
@@ -5919,7 +5892,7 @@ export class FarmScene extends Phaser.Scene {
         insets,
         this.minZoom,
         Math.min(this.maxZoom, 1.15),
-        16,
+        OPENING_COMFORT_MARGIN_PX,
       );
       camera.setZoom(framed.zoom);
       camera.scrollX = framed.scrollX;
@@ -5932,12 +5905,14 @@ export class FarmScene extends Phaser.Scene {
     this.clampScroll();
   }
 
-  /** Zoom out until the house, the herd, and the "120 head" chip sit under the banners. */
+  /** Zoom out until every cow sprite sits in the clear band, under the banners. */
   private keepOpeningSubjectsInView(insets: { top: number; bottom: number; left: number; right: number }): void {
     const camera = this.cameras.main;
-    const apply = (): void => {
+    const labelAt = { x: this.herdVisual.x, y: this.herdVisual.y };
+    for (let attempt = 0; attempt < 8; attempt += 1) {
       const fit = fitOpeningSubjects({
-        points: this.openingAnchorPoints(),
+        points: this.openingSightPoints(),
+        labelAt,
         zoom: camera.zoom,
         scrollX: camera.scrollX,
         scrollY: camera.scrollY,
@@ -5945,15 +5920,43 @@ export class FarmScene extends Phaser.Scene {
         screenH: camera.height,
         insets,
         minZoom: this.minZoom,
+        margin: OPENING_COMFORT_MARGIN_PX,
       });
       camera.setZoom(fit.zoom);
       camera.scrollX = fit.scrollX;
       camera.scrollY = fit.scrollY;
+      const scrollY = camera.scrollY;
       this.clampScroll();
-    };
-    // The second pass catches a clamp that pushed the chip back off the edge.
-    apply();
-    apply();
+      if (this.herdRestsInOpening(insets) && Math.abs(camera.scrollY - scrollY) < 1) return;
+      const next = Math.max(this.minZoom, camera.zoom * 0.82);
+      if (next >= camera.zoom - 0.001) return;
+      camera.setZoom(next);
+    }
+  }
+
+  /** True when each visible cow, and the herd chip, clears the banners and the screen edge. */
+  private herdRestsInOpening(insets: { top: number; bottom: number; left: number; right: number }): boolean {
+    const camera = this.cameras.main;
+    const zoom = camera.zoom;
+    const screenX = (worldX: number) =>
+      (worldX - camera.scrollX - camera.width / 2 + camera.width / zoom / 2) * zoom;
+    const screenY = (worldY: number) =>
+      (worldY - camera.scrollY - camera.height / 2 + camera.height / zoom / 2) * zoom;
+    const topLimit = insets.top + OPENING_COMFORT_MARGIN_PX;
+    const bottomLimit = camera.height - insets.bottom - OPENING_COMFORT_MARGIN_PX;
+    const leftLimit = insets.left + OPENING_COMFORT_MARGIN_PX;
+    const rightLimit = camera.width - insets.right - OPENING_COMFORT_MARGIN_PX;
+    for (const cow of this.cows) {
+      if (!cow.visible || cow.displayHeight < 1) continue;
+      const top = screenY(cow.y - cow.displayHeight * cow.originY);
+      const bottom = screenY(cow.y + cow.displayHeight * (1 - cow.originY));
+      const left = screenX(cow.x - cow.displayWidth * 0.5);
+      const right = screenX(cow.x + cow.displayWidth * 0.5);
+      if (top < topLimit || bottom > bottomLimit || left < leftLimit || right > rightLimit) return false;
+    }
+    const chipX = screenX(this.herdVisual.x);
+    const chipY = screenY(this.herdVisual.y);
+    return chipX - 58 >= leftLimit && chipX + 58 <= rightLimit && chipY - 28 >= topLimit;
   }
 
   private zoomAt(screenX: number, screenY: number, zoom: number): void {

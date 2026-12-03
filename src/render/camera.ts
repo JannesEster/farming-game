@@ -18,6 +18,8 @@ export function centreScrollWhenViewExceedsLayout(
  * Phaser 4: world at screen centre is scroll + screenSize / 2. Clamp scroll so the map stays on screen.
  */
 export const CAMERA_CLEAR_MARGIN_PX = 8;
+/** Sand kept between the opening herd and the banners, and in from the screen edge. */
+export const OPENING_COMFORT_MARGIN_PX = 40;
 
 export type ViewInsets = {
   top: number;
@@ -365,6 +367,8 @@ export function herdLabelWings(
  */
 export function fitOpeningSubjects(input: {
   points: { x: number; y: number }[];
+  /** Centre of the "120 head" chip. Defaults to the last point. */
+  labelAt?: { x: number; y: number } | null;
   zoom: number;
   scrollX: number;
   scrollY: number;
@@ -377,9 +381,9 @@ export function fitOpeningSubjects(input: {
   let zoom = input.zoom;
   let scrollX = input.scrollX;
   let scrollY = input.scrollY;
-  const margin = input.margin ?? CAMERA_CLEAR_MARGIN_PX;
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    const herd = input.points[input.points.length - 1];
+  const margin = input.margin ?? OPENING_COMFORT_MARGIN_PX;
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    const herd = input.labelAt ?? input.points[input.points.length - 1];
     const checked = herd ? input.points.concat(herdLabelWings(herd, zoom)) : input.points;
     if (
       subjectsInClearBand(
