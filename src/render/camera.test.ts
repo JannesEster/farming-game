@@ -14,8 +14,10 @@ import {
   minimapTileFromNormalized,
   pinchCenter,
   pinchZoom,
+  fitOpeningSubjects,
   frameSubjectsInClearBand,
   frameWorldRectInClearBand,
+  herdLabelWings,
   preferredHomesteadZoom,
   readableCampZoom,
   subjectsInClearBand,
@@ -413,6 +415,41 @@ describe("opening frame", () => {
         ),
       ).toBe(false);
     }
+  });
+
+  it("keeps the herd chip inside a phone frame", () => {
+    const house = { x: 2400, y: 1800 };
+    const herd = { x: 3100, y: 980 };
+    const insets = { top: 180, bottom: 160, left: 12, right: 12 };
+    const tight = frameSubjectsInClearBand([house, herd], 80, 390, 844, insets, 0.02, 1.15, 16)!;
+    const clipped = herdLabelWings(herd, tight.zoom).some(
+      (wing) =>
+        !subjectsInClearBand([wing], tight.scrollX, tight.scrollY, 390, 844, tight.zoom, insets, 16),
+    );
+    expect(clipped).toBe(true);
+    const fit = fitOpeningSubjects({
+      points: [house, herd],
+      zoom: tight.zoom,
+      scrollX: tight.scrollX,
+      scrollY: tight.scrollY,
+      screenW: 390,
+      screenH: 844,
+      insets,
+      minZoom: 0.02,
+    });
+    expect(fit.zoom).toBeLessThanOrEqual(tight.zoom);
+    expect(
+      subjectsInClearBand(
+        [house, herd, ...herdLabelWings(herd, fit.zoom)],
+        fit.scrollX,
+        fit.scrollY,
+        390,
+        844,
+        fit.zoom,
+        insets,
+        16,
+      ),
+    ).toBe(true);
   });
 });
 

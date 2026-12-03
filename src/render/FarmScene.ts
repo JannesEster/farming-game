@@ -44,7 +44,7 @@ import {
   boundsFromPoints,
   clampCameraScrollWithInsets,
   frameWorldRectInClearBand,
-  frameSubjectsInClearBand,
+  fitOpeningSubjects,
   homesteadBoundsPad,
   openingFrameBounds,
   scrollToLayoutTip,
@@ -62,7 +62,6 @@ import {
   pinchZoom,
   boundsContainsPoint,
   readableCampZoom,
-  subjectsInClearBand,
   visibleContentBounds,
   zoomScrollDelta,
   type ZoomTargets,
@@ -5933,42 +5932,28 @@ export class FarmScene extends Phaser.Scene {
     this.clampScroll();
   }
 
-  /** Zoom out until the house and the herd sit in the clear band, under the banners. */
+  /** Zoom out until the house, the herd, and the "120 head" chip sit under the banners. */
   private keepOpeningSubjectsInView(insets: { top: number; bottom: number; left: number; right: number }): void {
     const camera = this.cameras.main;
-    const points = this.openingAnchorPoints();
-    const pad = Math.max(WINDMILL_HEIGHT_METRES * PIXELS_PER_METRE, this.groundTileW * 4);
-    for (let attempt = 0; attempt < 4; attempt += 1) {
-      if (
-        subjectsInClearBand(
-          points,
-          camera.scrollX,
-          camera.scrollY,
-          camera.width,
-          camera.height,
-          camera.zoom,
-          insets,
-          16,
-        )
-      ) {
-        return;
-      }
-      const framed = frameSubjectsInClearBand(
-        points,
-        pad * (attempt + 1),
-        camera.width,
-        camera.height,
+    const apply = (): void => {
+      const fit = fitOpeningSubjects({
+        points: this.openingAnchorPoints(),
+        zoom: camera.zoom,
+        scrollX: camera.scrollX,
+        scrollY: camera.scrollY,
+        screenW: camera.width,
+        screenH: camera.height,
         insets,
-        this.minZoom,
-        camera.zoom,
-        16,
-      );
-      if (!framed || framed.zoom >= camera.zoom - 0.0001) return;
-      camera.setZoom(framed.zoom);
-      camera.scrollX = framed.scrollX;
-      camera.scrollY = framed.scrollY;
+        minZoom: this.minZoom,
+      });
+      camera.setZoom(fit.zoom);
+      camera.scrollX = fit.scrollX;
+      camera.scrollY = fit.scrollY;
       this.clampScroll();
-    }
+    };
+    // The second pass catches a clamp that pushed the chip back off the edge.
+    apply();
+    apply();
   }
 
   private zoomAt(screenX: number, screenY: number, zoom: number): void {

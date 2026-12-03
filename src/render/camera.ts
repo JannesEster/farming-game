@@ -341,6 +341,84 @@ export function frameSubjectsInClearBand(
   return frameWorldRectInClearBand(bounds, screenW, screenH, insets, minZoom, maxZoom, margin);
 }
 
+/**
+ * Wings around the herd so the centred "120 head" chip stays on screen.
+ * The chip is a constant screen size, so the world pad shrinks as the camera
+ * zooms in and grows as it zooms out.
+ */
+export function herdLabelWings(
+  herd: { x: number; y: number },
+  zoom: number,
+  halfScreenPx = 58,
+): { x: number; y: number }[] {
+  const half = halfScreenPx / Math.max(zoom, 0.02);
+  return [
+    { x: herd.x - half, y: herd.y },
+    { x: herd.x + half, y: herd.y },
+    { x: herd.x, y: herd.y - half * 0.45 },
+  ];
+}
+
+/**
+ * Zoom out from the current opening frame until the house, the herd, and the
+ * herd chip sit in the clear band. It will not zoom in.
+ */
+export function fitOpeningSubjects(input: {
+  points: { x: number; y: number }[];
+  zoom: number;
+  scrollX: number;
+  scrollY: number;
+  screenW: number;
+  screenH: number;
+  insets: ViewInsets;
+  minZoom: number;
+  margin?: number;
+}): { zoom: number; scrollX: number; scrollY: number } {
+  let zoom = input.zoom;
+  let scrollX = input.scrollX;
+  let scrollY = input.scrollY;
+  const margin = input.margin ?? CAMERA_CLEAR_MARGIN_PX;
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const herd = input.points[input.points.length - 1];
+    const checked = herd ? input.points.concat(herdLabelWings(herd, zoom)) : input.points;
+    if (
+      subjectsInClearBand(
+        checked,
+        scrollX,
+        scrollY,
+        input.screenW,
+        input.screenH,
+        zoom,
+        input.insets,
+        margin,
+      )
+    ) {
+      return { zoom, scrollX, scrollY };
+    }
+    const framed = frameSubjectsInClearBand(
+      checked,
+      12,
+      input.screenW,
+      input.screenH,
+      input.insets,
+      input.minZoom,
+      zoom,
+      margin,
+    );
+    if (!framed) return { zoom, scrollX, scrollY };
+    const nextZoom = Math.min(framed.zoom, zoom);
+    const unchanged =
+      Math.abs(nextZoom - zoom) < 0.0001 &&
+      Math.abs(framed.scrollX - scrollX) < 0.5 &&
+      Math.abs(framed.scrollY - scrollY) < 0.5;
+    if (unchanged) return { zoom, scrollX, scrollY };
+    zoom = nextZoom;
+    scrollX = framed.scrollX;
+    scrollY = framed.scrollY;
+  }
+  return { zoom, scrollX, scrollY };
+}
+
 export function subjectsInClearBand(
   points: { x: number; y: number }[],
   scrollX: number,
