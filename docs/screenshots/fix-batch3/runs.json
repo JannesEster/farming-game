@@ -6,10 +6,10 @@
       "years": [
         {
           "file": "desktop-careful-year.png",
-          "card": "YEAR 1 (JUL TO JUN) Farm rating: Thriving Score 99/100 Yes. Keep condition at 55 or better through the dry. Condition stayed at 76. The line is 55. No points lost. Yes. Sell enough stock before May to cover May and June. Sold N$225,814 of N$41,547. No points lost. Yes. Keep condition at 55 or better through the early dry. Condition stayed at 76. The line is 55. No points lost. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash -N$13,011 Herd sale value -N$8,548. Cash and cattle together -N$21,559. Cost 1 points. Herd +5 head, condition +19.4 Rain this year 432 mm Income N$225,814. Spend N$238,825. Net -N$13,011. 4/4 season aims met Water rounds: 5 done in play, none missed in the dry. Met. Done. Rest a camp after the herd has grazed it. No points lost. Done. Sell stock before the dry pinch. No points lost. Done. Keep water checks on through the dry. No points lost. Next season",
-          "cash": 412159,
+          "card": "YEAR 1 (JUL TO JUN) Farm rating: Thriving Score 99/100 Yes. Keep condition at 55 or better through the dry. Condition stayed at 76. The line is 55. No points lost. Yes. Sell enough stock before May to cover May and June. Sold N$60,756 of N$43,908. No points lost. Yes. Keep condition at 55 or better through the early dry. Condition stayed at 76. The line is 55. No points lost. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash -N$181,643 Herd sale value N$171,153. Cash and cattle together -N$10,490. Cost 1 points. Herd +17 head, condition +19.4 Rain this year 432 mm Income N$60,756. Spend N$242,399. Net -N$181,643. 4/4 season aims met Water rounds: 5 done in play, none missed in the dry. Met. Done. Rest a camp after the herd has grazed it. No points lost. Done. Sell stock before the dry pinch. No points lost. Done. Keep water checks on through the dry. No points lost. Next season",
+          "cash": 243527,
           "condition": 95.4,
-          "head": 125,
+          "head": 137,
           "date": {
             "year": 2027,
             "month": 7,
@@ -19,10 +19,10 @@
         },
         {
           "file": "desktop-careful-year2.png",
-          "card": "YEAR 2 (JUL TO JUN) Farm rating: Thriving Score 100/100 Yes. Keep condition at 55 or better through the dry. Condition stayed at 95. The line is 55. No points lost. Yes. Sell enough stock before May to cover May and June. Sold N$214,813 of N$42,808. No points lost. Yes. Keep condition at 55 or better through the early dry. Condition stayed at 95. The line is 55. No points lost. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash -N$53,548 Herd sale value N$134,428. Cash and cattle together N$80,881. Cost 0 points. Herd +6 head, condition +4.6 Rain this year 382 mm Income N$214,813. Spend N$268,361. Net -N$53,548. 4/4 season aims met Water rounds: 6 done in play, none missed in the dry. Met. Done. Rest a camp after the herd has grazed it. No points lost. Done. Sell stock before the dry pinch. No points lost. Done. Keep water checks on through the dry. No points lost. Next season",
-          "cash": 358611,
+          "card": "YEAR 2 (JUL TO JUN) Farm rating: Thriving Score 100/100 Yes. Keep condition at 55 or better through the dry. Condition stayed at 95. The line is 55. No points lost. Yes. Sell enough stock before May to cover May and June. Sold N$91,596 of N$48,153. No points lost. Yes. Keep condition at 55 or better through the early dry. Condition stayed at 95. The line is 55. No points lost. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash -N$196,332 Herd sale value N$302,104. Cash and cattle together N$105,772. Cost 0 points. Herd +22 head, condition +4.6 Rain this year 382 mm Income N$91,596. Spend N$287,928. Net -N$196,332. 4/4 season aims met Water rounds: 6 done in play, none missed in the dry. Met. Done. Rest a camp after the herd has grazed it. No points lost. Done. Sell stock before the dry pinch. No points lost. Done. Keep water checks on through the dry. No points lost. Next season",
+          "cash": 47195,
           "condition": 100,
-          "head": 131,
+          "head": 159,
           "date": {
             "year": 2028,
             "month": 7,
@@ -40,21 +40,30 @@
           "day": 1,
           "hour": 7
         },
-        "cash": 358611,
+        "cash": 47195,
         "condition": 100,
-        "head": 131,
-        "aim": "Aim met: condition stayed at 95 or better through the dry. The line is 55.",
-        "yearCard": "\n      \n        Year 2 (Jul to Jun)\n        Farm rating: Thriving\n        Score 100/100\n        Yes. Keep condition at 55 or better through the dry. Condition stayed at 95. The line is 55. No points lost.Yes. Sell enough stock before May to cover May and June. Sold N$214,813 of N$42,808. No points lost.Yes. Keep condition at 55 or better through the early dry. Condition stayed at 95. The line is 55. No points lost.Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost.Cash -N$53,548Herd sale value N$134,428. Cash and cattle together N$80,881. Cost 0 points.Herd +6 head, condition +4.6Rain this year 382 mmIncome N$214,813. Spend N$268,361. Net -N$53,548.4/4 season aims metWater rounds: 6 done in play, none missed in the dry. Met.\n        Done. Rest a camp after the herd has grazed it. No points lost.Done. Sell stock before the dry pinch. No points lost.Done. Keep water checks on through the dry. No points lost.\n        Next season\n      \n    ",
+        "head": 159,
+        "aim": "Aim met: condition stayed at 95 or better through the dry. The line is 55. Cash covers 1 month at N$24,386 a month. Grass in Camp 1: about 3 days.",
+        "yearCard": "\n      \n        Year 2 (Jul to Jun)\n        Farm rating: Thriving\n        Score 100/100\n        Yes. Keep condition at 55 or better through the dry. Condition stayed at 95. The line is 55. No points lost.Yes. Sell enough stock before May to cover May and June. Sold N$91,596 of N$48,153. No points lost.Yes. Keep condition at 55 or better through the early dry. Condition stayed at 95. The line is 55. No points lost.Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost.Cash -N$196,332Herd sale value N$302,104. Cash and cattle together N$105,772. Cost 0 points.Herd +22 head, condition +4.6Rain this year 382 mmIncome N$91,596. Spend N$287,928. Net -N$196,332.4/4 season aims metWater rounds: 6 done in play, none missed in the dry. Met.\n        Done. Rest a camp after the herd has grazed it. No points lost.Done. Sell stock before the dry pinch. No points lost.Done. Keep water checks on through the dry. No points lost.\n        Next season\n      \n    ",
         "gameOver": "\n      \n        Game over\n        \n        \n          Reload the start of this year\n          Start a new farm\n        \n      \n    ",
-        "saleGap": 43358,
+        "saleGap": 48771,
         "waterDone": 0,
         "waterMissedDry": 0,
-        "prompt": "water"
+        "letters": 6,
+        "letterTitles": [
+          "Morning choice",
+          "Farm diary",
+          "Urea in the rain",
+          "Switch the lick",
+          "Weaning",
+          "May forage budget"
+        ],
+        "prompt": "warning"
       },
       "shots": {
         "waterWalk": true,
         "waterMiss": false,
-        "warning": null,
+        "warning": "Cash covers 3 months at N$24,434 a month. Grass in Camp 1: about 8 days. Sell stock, cut the monthly bill, or move the herd before this becomes final.",
         "aim": "Aim: Keep condition at 55 or better through the dry. Now 76.",
         "saleAim": "Aim: Sell enough before May to cover May and June. Sold N$0 of N$45,122."
       },
@@ -162,9 +171,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 475011,
+          "cash": 309953,
           "condition": 90.7,
-          "head": 125,
+          "head": 137,
           "phase": "playing"
         },
         {
@@ -174,9 +183,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 454237,
+          "cash": 287999,
           "condition": 92.4,
-          "head": 125,
+          "head": 137,
           "phase": "playing"
         },
         {
@@ -186,9 +195,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 433199,
+          "cash": 265764,
           "condition": 94.2,
-          "head": 125,
+          "head": 137,
           "phase": "playing"
         },
         {
@@ -198,9 +207,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 412159,
+          "cash": 243527,
           "condition": 95.9,
-          "head": 125,
+          "head": 137,
           "phase": "playing"
         },
         {
@@ -210,9 +219,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 391115,
+          "cash": 221287,
           "condition": 97.7,
-          "head": 125,
+          "head": 137,
           "phase": "playing"
         },
         {
@@ -222,9 +231,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 370069,
+          "cash": 199044,
           "condition": 99.5,
-          "head": 139,
+          "head": 152,
           "phase": "playing"
         },
         {
@@ -234,9 +243,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 347627,
+          "cash": 175348,
           "condition": 100,
-          "head": 149,
+          "head": 163,
           "phase": "playing"
         },
         {
@@ -244,11 +253,11 @@
             "year": 2027,
             "month": 11,
             "day": 2,
-            "hour": 7
+            "hour": 6
           },
-          "cash": 324214,
+          "cash": 150614,
           "condition": 100,
-          "head": 149,
+          "head": 163,
           "phase": "playing"
         },
         {
@@ -258,9 +267,9 @@
             "day": 2,
             "hour": 7
           },
-          "cash": 301089,
+          "cash": 126186,
           "condition": 100,
-          "head": 149,
+          "head": 163,
           "phase": "playing"
         },
         {
@@ -270,9 +279,9 @@
             "day": 2,
             "hour": 7
           },
-          "cash": 277961,
+          "cash": 101756,
           "condition": 100,
-          "head": 149,
+          "head": 163,
           "phase": "playing"
         },
         {
@@ -282,9 +291,9 @@
             "day": 2,
             "hour": 7
           },
-          "cash": 254830,
+          "cash": 77322,
           "condition": 100,
-          "head": 149,
+          "head": 163,
           "phase": "playing"
         },
         {
@@ -294,9 +303,9 @@
             "day": 2,
             "hour": 7
           },
-          "cash": 231695,
+          "cash": 52885,
           "condition": 100,
-          "head": 149,
+          "head": 163,
           "phase": "playing"
         },
         {
@@ -306,9 +315,9 @@
             "day": 2,
             "hour": 7
           },
-          "cash": 423370,
+          "cash": 120040,
           "condition": 100,
-          "head": 131,
+          "head": 159,
           "phase": "playing"
         },
         {
@@ -318,9 +327,9 @@
             "day": 2,
             "hour": 7
           },
-          "cash": 401966,
+          "cash": 95964,
           "condition": 100,
-          "head": 131,
+          "head": 159,
           "phase": "playing"
         },
         {
@@ -330,9 +339,9 @@
             "day": 2,
             "hour": 7
           },
-          "cash": 380290,
+          "cash": 71581,
           "condition": 100,
-          "head": 131,
+          "head": 159,
           "phase": "playing"
         }
       ],
@@ -375,6 +384,15 @@
           "saleGap": 49431,
           "waterDone": 4,
           "waterMissedDry": 0,
+          "letters": 6,
+          "letterTitles": [
+            "Morning choice",
+            "Farm diary",
+            "Rest this camp",
+            "Urea in the rain",
+            "Calving",
+            "Switch the lick"
+          ],
           "prompt": null
         },
         "restored": {
@@ -394,6 +412,15 @@
           "saleGap": 45064,
           "waterDone": 0,
           "waterMissedDry": 0,
+          "letters": 6,
+          "letterTitles": [
+            "Morning choice",
+            "Farm diary",
+            "Urea in the rain",
+            "Switch the lick",
+            "Weaning",
+            "May forage budget"
+          ],
           "prompt": "water"
         }
       },
@@ -414,6 +441,15 @@
         "saleGap": 45064,
         "waterDone": 0,
         "waterMissedDry": 0,
+        "letters": 6,
+        "letterTitles": [
+          "Morning choice",
+          "Farm diary",
+          "Urea in the rain",
+          "Switch the lick",
+          "Weaning",
+          "May forage budget"
+        ],
         "prompt": "water"
       },
       "shots": {
@@ -621,7 +657,7 @@
             "year": 2027,
             "month": 12,
             "day": 2,
-            "hour": 7
+            "hour": 6
           },
           "cash": 63125,
           "condition": 100,
@@ -673,10 +709,10 @@
       "years": [
         {
           "file": "desktop-ignore-water-year.png",
-          "card": "YEAR 1 (JUL TO JUN) Farm rating: Thriving Score 91/100 Yes. Keep condition at 55 or better through the dry. Condition stayed at 74. The line is 55. No points lost. Yes. Sell enough stock before May to cover May and June. Sold N$224,104 of N$41,547. No points lost. Yes. Keep condition at 55 or better through the early dry. Condition stayed at 76. The line is 55. No points lost. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash -N$14,721 Herd sale value -N$8,707. Cash and cattle together -N$23,428. Cost 1 points. Herd +5 head, condition +4.4 Rain this year 432 mm Income N$224,104. Spend N$238,825. Net -N$14,721. 4/4 season aims met Water rounds: 0 done, 3 missed in the dry. Missed. Done. Rest a camp after the herd has grazed it. No points lost. Done. Sell stock before the dry pinch. No points lost. Missed. Keep water checks on through the dry. A water round in the dry was left undone. Send someone to the troughs. Cost 8 points. Next season",
-          "cash": 410449,
-          "condition": 80.4,
-          "head": 125,
+          "card": "YEAR 1 (JUL TO JUN) Farm rating: Struggling Score 40/100 Yes. Keep condition at 55 or better through the dry. Condition stayed at 57. The line is 55. No points lost. Yes. Sell enough stock before May to cover May and June. Sold N$52,392 of N$43,908. No points lost. No. Keep condition at 55 or better through the early dry. Condition fell to 49. The line is 55. Cost 25 points. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash -N$190,006 Herd sale value N$155,357. Cash and cattle together -N$34,650. Cost 2 points. Herd +17 head, condition -24.7 Rain this year 432 mm Income N$52,392. Spend N$242,399. Net -N$190,006. 3/4 season aims met Water rounds: 0 done, 3 missed in the dry. Missed. Condition fell. Cost 25 points. Done. Rest a camp after the herd has grazed it. No points lost. Done. Sell stock before the dry pinch. No points lost. Missed. Keep water checks on through the dry. A water round in the dry was left undone. Send someone to the troughs. Cost 8 points. Next season",
+          "cash": 235164,
+          "condition": 51.3,
+          "head": 137,
           "date": {
             "year": 2027,
             "month": 7,
@@ -686,9 +722,9 @@
         },
         {
           "file": "desktop-ignore-water-year2.png",
-          "card": "YEAR 2 (JUL TO JUN) Farm rating: Thriving Score 92/100 Yes. Keep condition at 55 or better through the dry. Condition stayed at 78. The line is 55. No points lost. Yes. Sell enough stock before May to cover May and June. Sold N$214,759 of N$42,808. No points lost. Yes. Keep condition at 55 or better through the early dry. Condition stayed at 80. The line is 55. No points lost. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash -N$53,601 Herd sale value N$134,367. Cash and cattle together N$80,766. Cost 0 points. Herd +6 head, condition +3.1 Rain this year 382 mm Income N$214,759. Spend N$268,361. Net -N$53,601. 4/4 season aims met Water rounds: 0 done, 3 missed in the dry. Missed. Done. Rest a camp after the herd has grazed it. No points lost. Done. Sell stock before the dry pinch. No points lost. Missed. Keep water checks on through the dry. A water round in the dry was left undone. Send someone to the troughs. Cost 8 points. Next season",
-          "cash": 356847,
-          "condition": 83.5,
+          "card": "YEAR 2 (JUL TO JUN) Farm rating: Struggling Score 0/100 No. Keep condition at 55 or better through the dry. Condition fell to 32. The line is 55. Cost 25 points. Yes. Sell enough stock before May to cover May and June. Sold N$55,375 of N$42,808. No points lost. No. Keep condition at 55 or better through the early dry. Condition fell to 24. The line is 55. Cost 25 points. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash -N$208,267 Herd sale value N$36,123. Cash and cattle together -N$172,144. Cost 18 points. Herd -6 head, condition -26.9 Rain this year 382 mm Income N$55,375. Spend N$263,643. Net -N$208,267. 2/4 season aims met Water rounds: 0 done, 3 missed in the dry. Missed. Condition fell. Cost 27 points. Done. Rest a camp after the herd has grazed it. No points lost. Done. Sell stock before the dry pinch. No points lost. Missed. Keep water checks on through the dry. A water round in the dry was left undone. Send someone to the troughs. Cost 8 points. Next season",
+          "cash": 26896,
+          "condition": 24.5,
           "head": 131,
           "date": {
             "year": 2028,
@@ -707,22 +743,31 @@
           "day": 1,
           "hour": 7
         },
-        "cash": 356847,
-        "condition": 83.5,
+        "cash": 26896,
+        "condition": 24.5,
         "head": 131,
-        "aim": "Aim met: condition stayed at 78 or better through the dry. The line is 55.",
-        "yearCard": "\n      \n        Year 2 (Jul to Jun)\n        Farm rating: Thriving\n        Score 92/100\n        Yes. Keep condition at 55 or better through the dry. Condition stayed at 78. The line is 55. No points lost.Yes. Sell enough stock before May to cover May and June. Sold N$214,759 of N$42,808. No points lost.Yes. Keep condition at 55 or better through the early dry. Condition stayed at 80. The line is 55. No points lost.Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost.Cash -N$53,601Herd sale value N$134,367. Cash and cattle together N$80,766. Cost 0 points.Herd +6 head, condition +3.1Rain this year 382 mmIncome N$214,759. Spend N$268,361. Net -N$53,601.4/4 season aims metWater rounds: 0 done, 3 missed in the dry. Missed.\n        Done. Rest a camp after the herd has grazed it. No points lost.Done. Sell stock before the dry pinch. No points lost.Missed. Keep water checks on through the dry. A water round in the dry was left undone. Send someone to the troughs. Cost 8 points.\n        Next season\n      \n    ",
+        "aim": "Aim missed: condition fell to 32. The line through the dry is 55. Cash covers 1 month at N$21,679 a month. Grass in Camp 1: about 5 days. Condition is 24.",
+        "yearCard": "\n      \n        Year 2 (Jul to Jun)\n        Farm rating: Struggling\n        Score 0/100\n        No. Keep condition at 55 or better through the dry. Condition fell to 32. The line is 55. Cost 25 points.Yes. Sell enough stock before May to cover May and June. Sold N$55,375 of N$42,808. No points lost.No. Keep condition at 55 or better through the early dry. Condition fell to 24. The line is 55. Cost 25 points.Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost.Cash -N$208,267Herd sale value N$36,123. Cash and cattle together -N$172,144. Cost 18 points.Herd -6 head, condition -26.9Rain this year 382 mmIncome N$55,375. Spend N$263,643. Net -N$208,267.2/4 season aims metWater rounds: 0 done, 3 missed in the dry. Missed.Condition fell. Cost 27 points.\n        Done. Rest a camp after the herd has grazed it. No points lost.Done. Sell stock before the dry pinch. No points lost.Missed. Keep water checks on through the dry. A water round in the dry was left undone. Send someone to the troughs. Cost 8 points.\n        Next season\n      \n    ",
         "gameOver": "\n      \n        Game over\n        \n        \n          Reload the start of this year\n          Start a new farm\n        \n      \n    ",
         "saleGap": 43358,
         "waterDone": 0,
         "waterMissedDry": 0,
-        "prompt": "water"
+        "letters": 6,
+        "letterTitles": [
+          "Farm diary",
+          "Urea in the rain",
+          "Switch the lick",
+          "Weaning",
+          "May forage budget",
+          "Rest this camp"
+        ],
+        "prompt": "warning"
       },
       "shots": {
         "waterWalk": false,
         "waterMiss": true,
-        "warning": null,
-        "aim": "Aim: Keep condition at 55 or better through the dry. Now 73.",
+        "warning": "Cash covers 3 months at N$21,981 a month. Grass in Camp 1: about 10 days. Condition is 36. Sell stock, cut the monthly bill, or move the herd before this becomes final.",
+        "aim": "Aim: Keep condition at 55 or better through the dry. Now 64.",
         "saleAim": "Aim: Sell enough before May to cover May and June. Sold N$0 of N$45,122."
       },
       "trace": [
@@ -734,7 +779,7 @@
             "hour": 6
           },
           "cash": 425170,
-          "condition": 73.6,
+          "condition": 64.6,
           "head": 120,
           "phase": "playing"
         },
@@ -746,7 +791,7 @@
             "hour": 6
           },
           "cash": 404592,
-          "condition": 75.4,
+          "condition": 66.4,
           "head": 130,
           "phase": "playing"
         },
@@ -758,7 +803,7 @@
             "hour": 6
           },
           "cash": 383009,
-          "condition": 77.1,
+          "condition": 68.1,
           "head": 140,
           "phase": "playing"
         },
@@ -770,7 +815,7 @@
             "hour": 6
           },
           "cash": 360448,
-          "condition": 75.8,
+          "condition": 57.8,
           "head": 140,
           "phase": "playing"
         },
@@ -782,7 +827,7 @@
             "hour": 6
           },
           "cash": 338180,
-          "condition": 77.6,
+          "condition": 59.6,
           "head": 140,
           "phase": "playing"
         },
@@ -794,7 +839,7 @@
             "hour": 6
           },
           "cash": 315923,
-          "condition": 76.4,
+          "condition": 57.4,
           "head": 140,
           "phase": "playing"
         },
@@ -806,7 +851,7 @@
             "hour": 6
           },
           "cash": 293677,
-          "condition": 78.2,
+          "condition": 59.1,
           "head": 140,
           "phase": "playing"
         },
@@ -818,7 +863,7 @@
             "hour": 6
           },
           "cash": 271438,
-          "condition": 76.9,
+          "condition": 56.9,
           "head": 140,
           "phase": "playing"
         },
@@ -829,9 +874,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 473301,
-          "condition": 78.7,
-          "head": 125,
+          "cash": 301589,
+          "condition": 58.7,
+          "head": 137,
           "phase": "playing"
         },
         {
@@ -841,9 +886,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 452527,
-          "condition": 80.4,
-          "head": 125,
+          "cash": 279635,
+          "condition": 60.4,
+          "head": 137,
           "phase": "playing"
         },
         {
@@ -853,9 +898,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 431490,
-          "condition": 79.2,
-          "head": 125,
+          "cash": 257401,
+          "condition": 50.2,
+          "head": 137,
           "phase": "playing"
         },
         {
@@ -865,9 +910,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 410449,
-          "condition": 77.9,
-          "head": 125,
+          "cash": 235164,
+          "condition": 39.9,
+          "head": 137,
           "phase": "playing"
         },
         {
@@ -877,9 +922,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 389405,
-          "condition": 79.7,
-          "head": 125,
+          "cash": 212924,
+          "condition": 41.7,
+          "head": 137,
           "phase": "playing"
         },
         {
@@ -889,9 +934,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 368360,
-          "condition": 81.5,
-          "head": 139,
+          "cash": 190680,
+          "condition": 43.5,
+          "head": 137,
           "phase": "playing"
         },
         {
@@ -901,9 +946,9 @@
             "day": 2,
             "hour": 7
           },
-          "cash": 345917,
-          "condition": 80.3,
-          "head": 149,
+          "cash": 168434,
+          "condition": 33.2,
+          "head": 137,
           "phase": "playing"
         },
         {
@@ -913,9 +958,9 @@
             "day": 2,
             "hour": 7
           },
-          "cash": 322504,
-          "condition": 82,
-          "head": 149,
+          "cash": 146185,
+          "condition": 35,
+          "head": 137,
           "phase": "playing"
         },
         {
@@ -925,9 +970,9 @@
             "day": 2,
             "hour": 7
           },
-          "cash": 299379,
-          "condition": 80.7,
-          "head": 149,
+          "cash": 124210,
+          "condition": 32.7,
+          "head": 137,
           "phase": "playing"
         },
         {
@@ -937,9 +982,9 @@
             "day": 2,
             "hour": 7
           },
-          "cash": 276251,
-          "condition": 82.5,
-          "head": 149,
+          "cash": 102232,
+          "condition": 34.5,
+          "head": 137,
           "phase": "playing"
         },
         {
@@ -949,9 +994,9 @@
             "day": 2,
             "hour": 7
           },
-          "cash": 253120,
-          "condition": 81.3,
-          "head": 149,
+          "cash": 80251,
+          "condition": 32.3,
+          "head": 137,
           "phase": "playing"
         },
         {
@@ -961,9 +1006,9 @@
             "day": 2,
             "hour": 7
           },
-          "cash": 229985,
-          "condition": 83,
-          "head": 149,
+          "cash": 58267,
+          "condition": 34,
+          "head": 137,
           "phase": "playing"
         },
         {
@@ -973,8 +1018,8 @@
             "day": 2,
             "hour": 7
           },
-          "cash": 421606,
-          "condition": 84.8,
+          "cash": 91655,
+          "condition": 35.8,
           "head": 131,
           "phase": "playing"
         },
@@ -985,8 +1030,8 @@
             "day": 2,
             "hour": 7
           },
-          "cash": 400202,
-          "condition": 83.5,
+          "cash": 70251,
+          "condition": 33.5,
           "head": 131,
           "phase": "playing"
         },
@@ -997,8 +1042,8 @@
             "day": 2,
             "hour": 7
           },
-          "cash": 378526,
-          "condition": 85.3,
+          "cash": 48575,
+          "condition": 35.3,
           "head": 131,
           "phase": "playing"
         }
@@ -1011,10 +1056,10 @@
       "years": [
         {
           "file": "phone-careful-year.png",
-          "card": "YEAR 1 (JUL TO JUN) Farm rating: Thriving Score 99/100 Yes. Keep condition at 55 or better through the dry. Condition stayed at 76. The line is 55. No points lost. Yes. Sell enough stock before May to cover May and June. Sold N$225,814 of N$41,547. No points lost. Yes. Keep condition at 55 or better through the early dry. Condition stayed at 76. The line is 55. No points lost. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash -N$13,011 Herd sale value -N$8,548. Cash and cattle together -N$21,559. Cost 1 points. Herd +5 head, condition +19.4 Rain this year 432 mm Income N$225,814. Spend N$238,825. Net -N$13,011. 4/4 season aims met Water rounds: 5 done in play, none missed in the dry. Met. Done. Rest a camp after the herd has grazed it. No points lost. Done. Sell stock before the dry pinch. No points lost. Done. Keep water checks on through the dry. No points lost. Next season",
-          "cash": 412159,
+          "card": "YEAR 1 (JUL TO JUN) Farm rating: Thriving Score 99/100 Yes. Keep condition at 55 or better through the dry. Condition stayed at 76. The line is 55. No points lost. Yes. Sell enough stock before May to cover May and June. Sold N$60,756 of N$43,908. No points lost. Yes. Keep condition at 55 or better through the early dry. Condition stayed at 76. The line is 55. No points lost. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash -N$181,643 Herd sale value N$171,153. Cash and cattle together -N$10,490. Cost 1 points. Herd +17 head, condition +19.4 Rain this year 432 mm Income N$60,756. Spend N$242,399. Net -N$181,643. 4/4 season aims met Water rounds: 5 done in play, none missed in the dry. Met. Done. Rest a camp after the herd has grazed it. No points lost. Done. Sell stock before the dry pinch. No points lost. Done. Keep water checks on through the dry. No points lost. Next season",
+          "cash": 243527,
           "condition": 95.4,
-          "head": 125,
+          "head": 137,
           "date": {
             "year": 2027,
             "month": 7,
@@ -1024,10 +1069,10 @@
         },
         {
           "file": "phone-careful-year2.png",
-          "card": "YEAR 2 (JUL TO JUN) Farm rating: Thriving Score 100/100 Yes. Keep condition at 55 or better through the dry. Condition stayed at 95. The line is 55. No points lost. Yes. Sell enough stock before May to cover May and June. Sold N$214,813 of N$42,808. No points lost. Yes. Keep condition at 55 or better through the early dry. Condition stayed at 95. The line is 55. No points lost. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash -N$53,548 Herd sale value N$134,428. Cash and cattle together N$80,881. Cost 0 points. Herd +6 head, condition +4.6 Rain this year 382 mm Income N$214,813. Spend N$268,361. Net -N$53,548. 4/4 season aims met Water rounds: 6 done in play, none missed in the dry. Met. Done. Rest a camp after the herd has grazed it. No points lost. Done. Sell stock before the dry pinch. No points lost. Done. Keep water checks on through the dry. No points lost. Next season",
-          "cash": 358611,
+          "card": "YEAR 2 (JUL TO JUN) Farm rating: Thriving Score 100/100 Yes. Keep condition at 55 or better through the dry. Condition stayed at 95. The line is 55. No points lost. Yes. Sell enough stock before May to cover May and June. Sold N$91,596 of N$48,153. No points lost. Yes. Keep condition at 55 or better through the early dry. Condition stayed at 95. The line is 55. No points lost. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash -N$196,332 Herd sale value N$302,104. Cash and cattle together N$105,772. Cost 0 points. Herd +22 head, condition +4.6 Rain this year 382 mm Income N$91,596. Spend N$287,928. Net -N$196,332. 4/4 season aims met Water rounds: 6 done in play, none missed in the dry. Met. Done. Rest a camp after the herd has grazed it. No points lost. Done. Sell stock before the dry pinch. No points lost. Done. Keep water checks on through the dry. No points lost. Next season",
+          "cash": 47195,
           "condition": 100,
-          "head": 131,
+          "head": 159,
           "date": {
             "year": 2028,
             "month": 7,
@@ -1045,21 +1090,30 @@
           "day": 1,
           "hour": 6
         },
-        "cash": 358611,
+        "cash": 47195,
         "condition": 100,
-        "head": 131,
-        "aim": "Aim met: condition stayed at 95 or better through the dry. The line is 55.",
-        "yearCard": "\n      \n        Year 2 (Jul to Jun)\n        Farm rating: Thriving\n        Score 100/100\n        Yes. Keep condition at 55 or better through the dry. Condition stayed at 95. The line is 55. No points lost.Yes. Sell enough stock before May to cover May and June. Sold N$214,813 of N$42,808. No points lost.Yes. Keep condition at 55 or better through the early dry. Condition stayed at 95. The line is 55. No points lost.Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost.Cash -N$53,548Herd sale value N$134,428. Cash and cattle together N$80,881. Cost 0 points.Herd +6 head, condition +4.6Rain this year 382 mmIncome N$214,813. Spend N$268,361. Net -N$53,548.4/4 season aims metWater rounds: 6 done in play, none missed in the dry. Met.\n        Done. Rest a camp after the herd has grazed it. No points lost.Done. Sell stock before the dry pinch. No points lost.Done. Keep water checks on through the dry. No points lost.\n        Next season\n      \n    ",
+        "head": 159,
+        "aim": "Aim met: condition stayed at 95 or better through the dry. The line is 55. Cash covers 1 month at N$24,386 a month. Grass in Camp 1: about 3 days.",
+        "yearCard": "\n      \n        Year 2 (Jul to Jun)\n        Farm rating: Thriving\n        Score 100/100\n        Yes. Keep condition at 55 or better through the dry. Condition stayed at 95. The line is 55. No points lost.Yes. Sell enough stock before May to cover May and June. Sold N$91,596 of N$48,153. No points lost.Yes. Keep condition at 55 or better through the early dry. Condition stayed at 95. The line is 55. No points lost.Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost.Cash -N$196,332Herd sale value N$302,104. Cash and cattle together N$105,772. Cost 0 points.Herd +22 head, condition +4.6Rain this year 382 mmIncome N$91,596. Spend N$287,928. Net -N$196,332.4/4 season aims metWater rounds: 6 done in play, none missed in the dry. Met.\n        Done. Rest a camp after the herd has grazed it. No points lost.Done. Sell stock before the dry pinch. No points lost.Done. Keep water checks on through the dry. No points lost.\n        Next season\n      \n    ",
         "gameOver": "\n      \n        Game over\n        \n        \n          Reload the start of this year\n          Start a new farm\n        \n      \n    ",
-        "saleGap": 43358,
+        "saleGap": 48771,
         "waterDone": 0,
         "waterMissedDry": 0,
-        "prompt": "water"
+        "letters": 6,
+        "letterTitles": [
+          "Morning choice",
+          "Farm diary",
+          "Urea in the rain",
+          "Switch the lick",
+          "Weaning",
+          "May forage budget"
+        ],
+        "prompt": "warning"
       },
       "shots": {
         "waterWalk": true,
         "waterMiss": false,
-        "warning": null,
+        "warning": "Cash covers 3 months at N$24,434 a month. Grass in Camp 1: about 8 days. Sell stock, cut the monthly bill, or move the herd before this becomes final.",
         "aim": "Aim: Keep condition at 55 or better through the dry. Now 76.",
         "saleAim": "Aim: Sell enough before May to cover May and June. Sold N$0 of N$45,122."
       },
@@ -1167,9 +1221,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 475011,
+          "cash": 309953,
           "condition": 90.7,
-          "head": 125,
+          "head": 137,
           "phase": "playing"
         },
         {
@@ -1179,9 +1233,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 454237,
+          "cash": 287999,
           "condition": 92.4,
-          "head": 125,
+          "head": 137,
           "phase": "playing"
         },
         {
@@ -1191,9 +1245,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 433199,
+          "cash": 265764,
           "condition": 94.2,
-          "head": 125,
+          "head": 137,
           "phase": "playing"
         },
         {
@@ -1203,9 +1257,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 412159,
+          "cash": 243527,
           "condition": 95.9,
-          "head": 125,
+          "head": 137,
           "phase": "playing"
         },
         {
@@ -1215,9 +1269,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 391115,
+          "cash": 221287,
           "condition": 97.7,
-          "head": 125,
+          "head": 137,
           "phase": "playing"
         },
         {
@@ -1227,9 +1281,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 370069,
+          "cash": 199044,
           "condition": 99.5,
-          "head": 139,
+          "head": 152,
           "phase": "playing"
         },
         {
@@ -1239,9 +1293,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 347627,
+          "cash": 175348,
           "condition": 100,
-          "head": 149,
+          "head": 163,
           "phase": "playing"
         },
         {
@@ -1251,9 +1305,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 324214,
+          "cash": 150614,
           "condition": 100,
-          "head": 149,
+          "head": 163,
           "phase": "playing"
         },
         {
@@ -1263,9 +1317,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 301089,
+          "cash": 126186,
           "condition": 100,
-          "head": 149,
+          "head": 163,
           "phase": "playing"
         },
         {
@@ -1275,9 +1329,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 277961,
+          "cash": 101756,
           "condition": 100,
-          "head": 149,
+          "head": 163,
           "phase": "playing"
         },
         {
@@ -1287,9 +1341,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 254830,
+          "cash": 77322,
           "condition": 100,
-          "head": 149,
+          "head": 163,
           "phase": "playing"
         },
         {
@@ -1299,9 +1353,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 231695,
+          "cash": 52885,
           "condition": 100,
-          "head": 149,
+          "head": 163,
           "phase": "playing"
         },
         {
@@ -1311,9 +1365,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 423370,
+          "cash": 120040,
           "condition": 100,
-          "head": 131,
+          "head": 159,
           "phase": "playing"
         },
         {
@@ -1323,9 +1377,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 401966,
+          "cash": 95964,
           "condition": 100,
-          "head": 131,
+          "head": 159,
           "phase": "playing"
         },
         {
@@ -1335,9 +1389,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 380290,
+          "cash": 71581,
           "condition": 100,
-          "head": 131,
+          "head": 159,
           "phase": "playing"
         }
       ],
@@ -1380,6 +1434,15 @@
           "saleGap": 49431,
           "waterDone": 4,
           "waterMissedDry": 0,
+          "letters": 6,
+          "letterTitles": [
+            "Morning choice",
+            "Farm diary",
+            "Rest this camp",
+            "Urea in the rain",
+            "Calving",
+            "Switch the lick"
+          ],
           "prompt": null
         },
         "restored": {
@@ -1399,6 +1462,15 @@
           "saleGap": 45064,
           "waterDone": 0,
           "waterMissedDry": 0,
+          "letters": 6,
+          "letterTitles": [
+            "Morning choice",
+            "Farm diary",
+            "Urea in the rain",
+            "Switch the lick",
+            "Weaning",
+            "May forage budget"
+          ],
           "prompt": "water"
         }
       },
@@ -1419,6 +1491,15 @@
         "saleGap": 45064,
         "waterDone": 0,
         "waterMissedDry": 0,
+        "letters": 6,
+        "letterTitles": [
+          "Morning choice",
+          "Farm diary",
+          "Urea in the rain",
+          "Switch the lick",
+          "Weaning",
+          "May forage budget"
+        ],
         "prompt": "water"
       },
       "shots": {
@@ -1678,10 +1759,10 @@
       "years": [
         {
           "file": "phone-ignore-water-year.png",
-          "card": "YEAR 1 (JUL TO JUN) Farm rating: Thriving Score 91/100 Yes. Keep condition at 55 or better through the dry. Condition stayed at 74. The line is 55. No points lost. Yes. Sell enough stock before May to cover May and June. Sold N$224,104 of N$41,547. No points lost. Yes. Keep condition at 55 or better through the early dry. Condition stayed at 76. The line is 55. No points lost. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash -N$14,721 Herd sale value -N$8,707. Cash and cattle together -N$23,428. Cost 1 points. Herd +5 head, condition +4.4 Rain this year 432 mm Income N$224,104. Spend N$238,825. Net -N$14,721. 4/4 season aims met Water rounds: 0 done, 3 missed in the dry. Missed. Done. Rest a camp after the herd has grazed it. No points lost. Done. Sell stock before the dry pinch. No points lost. Missed. Keep water checks on through the dry. A water round in the dry was left undone. Send someone to the troughs. Cost 8 points. Next season",
-          "cash": 410449,
-          "condition": 80.4,
-          "head": 125,
+          "card": "YEAR 1 (JUL TO JUN) Farm rating: Struggling Score 40/100 Yes. Keep condition at 55 or better through the dry. Condition stayed at 57. The line is 55. No points lost. Yes. Sell enough stock before May to cover May and June. Sold N$52,392 of N$43,908. No points lost. No. Keep condition at 55 or better through the early dry. Condition fell to 49. The line is 55. Cost 25 points. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash -N$190,006 Herd sale value N$155,357. Cash and cattle together -N$34,650. Cost 2 points. Herd +17 head, condition -24.7 Rain this year 432 mm Income N$52,392. Spend N$242,399. Net -N$190,006. 3/4 season aims met Water rounds: 0 done, 3 missed in the dry. Missed. Condition fell. Cost 25 points. Done. Rest a camp after the herd has grazed it. No points lost. Done. Sell stock before the dry pinch. No points lost. Missed. Keep water checks on through the dry. A water round in the dry was left undone. Send someone to the troughs. Cost 8 points. Next season",
+          "cash": 235164,
+          "condition": 51.3,
+          "head": 137,
           "date": {
             "year": 2027,
             "month": 7,
@@ -1691,9 +1772,9 @@
         },
         {
           "file": "phone-ignore-water-year2.png",
-          "card": "YEAR 2 (JUL TO JUN) Farm rating: Thriving Score 92/100 Yes. Keep condition at 55 or better through the dry. Condition stayed at 78. The line is 55. No points lost. Yes. Sell enough stock before May to cover May and June. Sold N$214,759 of N$42,808. No points lost. Yes. Keep condition at 55 or better through the early dry. Condition stayed at 80. The line is 55. No points lost. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash -N$53,601 Herd sale value N$134,367. Cash and cattle together N$80,766. Cost 0 points. Herd +6 head, condition +3.1 Rain this year 382 mm Income N$214,759. Spend N$268,361. Net -N$53,601. 4/4 season aims met Water rounds: 0 done, 3 missed in the dry. Missed. Done. Rest a camp after the herd has grazed it. No points lost. Done. Sell stock before the dry pinch. No points lost. Missed. Keep water checks on through the dry. A water round in the dry was left undone. Send someone to the troughs. Cost 8 points. Next season",
-          "cash": 356847,
-          "condition": 83.5,
+          "card": "YEAR 2 (JUL TO JUN) Farm rating: Struggling Score 0/100 No. Keep condition at 55 or better through the dry. Condition fell to 32. The line is 55. Cost 25 points. Yes. Sell enough stock before May to cover May and June. Sold N$55,375 of N$42,808. No points lost. No. Keep condition at 55 or better through the early dry. Condition fell to 24. The line is 55. Cost 25 points. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash -N$208,267 Herd sale value N$36,123. Cash and cattle together -N$172,144. Cost 18 points. Herd -6 head, condition -26.9 Rain this year 382 mm Income N$55,375. Spend N$263,643. Net -N$208,267. 2/4 season aims met Water rounds: 0 done, 3 missed in the dry. Missed. Condition fell. Cost 27 points. Done. Rest a camp after the herd has grazed it. No points lost. Done. Sell stock before the dry pinch. No points lost. Missed. Keep water checks on through the dry. A water round in the dry was left undone. Send someone to the troughs. Cost 8 points. Next season",
+          "cash": 26896,
+          "condition": 24.5,
           "head": 131,
           "date": {
             "year": 2028,
@@ -1712,22 +1793,31 @@
           "day": 1,
           "hour": 6
         },
-        "cash": 356847,
-        "condition": 83.5,
+        "cash": 26896,
+        "condition": 24.5,
         "head": 131,
-        "aim": "Aim met: condition stayed at 78 or better through the dry. The line is 55.",
-        "yearCard": "\n      \n        Year 2 (Jul to Jun)\n        Farm rating: Thriving\n        Score 92/100\n        Yes. Keep condition at 55 or better through the dry. Condition stayed at 78. The line is 55. No points lost.Yes. Sell enough stock before May to cover May and June. Sold N$214,759 of N$42,808. No points lost.Yes. Keep condition at 55 or better through the early dry. Condition stayed at 80. The line is 55. No points lost.Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost.Cash -N$53,601Herd sale value N$134,367. Cash and cattle together N$80,766. Cost 0 points.Herd +6 head, condition +3.1Rain this year 382 mmIncome N$214,759. Spend N$268,361. Net -N$53,601.4/4 season aims metWater rounds: 0 done, 3 missed in the dry. Missed.\n        Done. Rest a camp after the herd has grazed it. No points lost.Done. Sell stock before the dry pinch. No points lost.Missed. Keep water checks on through the dry. A water round in the dry was left undone. Send someone to the troughs. Cost 8 points.\n        Next season\n      \n    ",
+        "aim": "Aim missed: condition fell to 32. The line through the dry is 55. Cash covers 1 month at N$21,679 a month. Grass in Camp 1: about 5 days. Condition is 24.",
+        "yearCard": "\n      \n        Year 2 (Jul to Jun)\n        Farm rating: Struggling\n        Score 0/100\n        No. Keep condition at 55 or better through the dry. Condition fell to 32. The line is 55. Cost 25 points.Yes. Sell enough stock before May to cover May and June. Sold N$55,375 of N$42,808. No points lost.No. Keep condition at 55 or better through the early dry. Condition fell to 24. The line is 55. Cost 25 points.Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost.Cash -N$208,267Herd sale value N$36,123. Cash and cattle together -N$172,144. Cost 18 points.Herd -6 head, condition -26.9Rain this year 382 mmIncome N$55,375. Spend N$263,643. Net -N$208,267.2/4 season aims metWater rounds: 0 done, 3 missed in the dry. Missed.Condition fell. Cost 27 points.\n        Done. Rest a camp after the herd has grazed it. No points lost.Done. Sell stock before the dry pinch. No points lost.Missed. Keep water checks on through the dry. A water round in the dry was left undone. Send someone to the troughs. Cost 8 points.\n        Next season\n      \n    ",
         "gameOver": "\n      \n        Game over\n        \n        \n          Reload the start of this year\n          Start a new farm\n        \n      \n    ",
         "saleGap": 43358,
         "waterDone": 0,
         "waterMissedDry": 0,
-        "prompt": "water"
+        "letters": 6,
+        "letterTitles": [
+          "Farm diary",
+          "Urea in the rain",
+          "Switch the lick",
+          "Weaning",
+          "May forage budget",
+          "Rest this camp"
+        ],
+        "prompt": "warning"
       },
       "shots": {
         "waterWalk": false,
         "waterMiss": true,
-        "warning": null,
-        "aim": "Aim: Keep condition at 55 or better through the dry. Now 73.",
+        "warning": "Cash covers 3 months at N$21,981 a month. Grass in Camp 1: about 10 days. Condition is 36. Sell stock, cut the monthly bill, or move the herd before this becomes final.",
+        "aim": "Aim: Keep condition at 55 or better through the dry. Now 64.",
         "saleAim": "Aim: Sell enough before May to cover May and June. Sold N$0 of N$45,122."
       },
       "trace": [
@@ -1739,7 +1829,7 @@
             "hour": 6
           },
           "cash": 425170,
-          "condition": 73.6,
+          "condition": 64.6,
           "head": 120,
           "phase": "playing"
         },
@@ -1751,7 +1841,7 @@
             "hour": 6
           },
           "cash": 404592,
-          "condition": 75.4,
+          "condition": 66.4,
           "head": 130,
           "phase": "playing"
         },
@@ -1763,7 +1853,7 @@
             "hour": 6
           },
           "cash": 383009,
-          "condition": 77.1,
+          "condition": 68.1,
           "head": 140,
           "phase": "playing"
         },
@@ -1775,7 +1865,7 @@
             "hour": 6
           },
           "cash": 360448,
-          "condition": 75.8,
+          "condition": 57.8,
           "head": 140,
           "phase": "playing"
         },
@@ -1787,7 +1877,7 @@
             "hour": 6
           },
           "cash": 338180,
-          "condition": 77.6,
+          "condition": 59.6,
           "head": 140,
           "phase": "playing"
         },
@@ -1799,7 +1889,7 @@
             "hour": 6
           },
           "cash": 315923,
-          "condition": 76.4,
+          "condition": 57.4,
           "head": 140,
           "phase": "playing"
         },
@@ -1811,7 +1901,7 @@
             "hour": 6
           },
           "cash": 293677,
-          "condition": 78.2,
+          "condition": 59.1,
           "head": 140,
           "phase": "playing"
         },
@@ -1823,7 +1913,7 @@
             "hour": 6
           },
           "cash": 271438,
-          "condition": 76.9,
+          "condition": 56.9,
           "head": 140,
           "phase": "playing"
         },
@@ -1834,9 +1924,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 473301,
-          "condition": 78.7,
-          "head": 125,
+          "cash": 301589,
+          "condition": 58.7,
+          "head": 137,
           "phase": "playing"
         },
         {
@@ -1846,9 +1936,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 452527,
-          "condition": 80.4,
-          "head": 125,
+          "cash": 279635,
+          "condition": 60.4,
+          "head": 137,
           "phase": "playing"
         },
         {
@@ -1858,9 +1948,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 431490,
-          "condition": 79.2,
-          "head": 125,
+          "cash": 257401,
+          "condition": 50.2,
+          "head": 137,
           "phase": "playing"
         },
         {
@@ -1870,9 +1960,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 410449,
-          "condition": 77.9,
-          "head": 125,
+          "cash": 235164,
+          "condition": 39.9,
+          "head": 137,
           "phase": "playing"
         },
         {
@@ -1882,9 +1972,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 389405,
-          "condition": 79.7,
-          "head": 125,
+          "cash": 212924,
+          "condition": 41.7,
+          "head": 137,
           "phase": "playing"
         },
         {
@@ -1894,9 +1984,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 368360,
-          "condition": 81.5,
-          "head": 139,
+          "cash": 190680,
+          "condition": 43.5,
+          "head": 137,
           "phase": "playing"
         },
         {
@@ -1906,9 +1996,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 345917,
-          "condition": 80.3,
-          "head": 149,
+          "cash": 168434,
+          "condition": 33.2,
+          "head": 137,
           "phase": "playing"
         },
         {
@@ -1918,9 +2008,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 322504,
-          "condition": 82,
-          "head": 149,
+          "cash": 146185,
+          "condition": 35,
+          "head": 137,
           "phase": "playing"
         },
         {
@@ -1930,9 +2020,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 299379,
-          "condition": 80.7,
-          "head": 149,
+          "cash": 124210,
+          "condition": 32.7,
+          "head": 137,
           "phase": "playing"
         },
         {
@@ -1942,9 +2032,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 276251,
-          "condition": 82.5,
-          "head": 149,
+          "cash": 102232,
+          "condition": 34.5,
+          "head": 137,
           "phase": "playing"
         },
         {
@@ -1954,9 +2044,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 253120,
-          "condition": 81.3,
-          "head": 149,
+          "cash": 80251,
+          "condition": 32.3,
+          "head": 137,
           "phase": "playing"
         },
         {
@@ -1966,9 +2056,9 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 229985,
-          "condition": 83,
-          "head": 149,
+          "cash": 58267,
+          "condition": 34,
+          "head": 137,
           "phase": "playing"
         },
         {
@@ -1978,8 +2068,8 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 421606,
-          "condition": 84.8,
+          "cash": 91655,
+          "condition": 35.8,
           "head": 131,
           "phase": "playing"
         },
@@ -1990,8 +2080,8 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 400202,
-          "condition": 83.5,
+          "cash": 70251,
+          "condition": 33.5,
           "head": 131,
           "phase": "playing"
         },
@@ -2002,8 +2092,8 @@
             "day": 2,
             "hour": 6
           },
-          "cash": 378526,
-          "condition": 85.3,
+          "cash": 48575,
+          "condition": 35.3,
           "head": 131,
           "phase": "playing"
         }
