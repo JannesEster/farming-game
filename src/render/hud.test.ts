@@ -239,6 +239,58 @@ describe("compact phone HUD", () => {
     hud.destroy();
   });
 
+  it("opens a letter's text from its title", () => {
+    const hud = mountHud({
+      onSpeed: () => {},
+      onMinimap: () => {},
+      onNewFarm: () => {},
+      onHome: () => {},
+      onDeselect: () => {},
+      onConfirmMove: () => {},
+      onCancelMove: () => {},
+      onOpenMarket: () => {},
+    });
+    const state = initialGameState();
+    hud.pushLetter({
+      id: "drought",
+      tier: "letter",
+      kind: "season",
+      title: "Drought building",
+      body: "The rain book is still almost empty.",
+      priority: 1,
+      at: state.date,
+      read: false,
+    });
+    hud.pushLetter({
+      id: "diary",
+      tier: "letter",
+      kind: "month_summary",
+      title: "Farm diary",
+      body: "August cost more than it brought in.",
+      priority: 1,
+      at: state.date,
+      read: false,
+    });
+    document.getElementById("letter-inbox")!.click();
+    const titles = [...document.querySelectorAll<HTMLButtonElement>(".letter-title")];
+    const bodies = [...document.querySelectorAll<HTMLElement>(".letter-body")];
+    expect(bodies.every((body) => body.hidden)).toBe(true);
+    const drought = titles.find((title) => title.textContent === "Drought building")!;
+    const diary = titles.find((title) => title.textContent === "Farm diary")!;
+    const droughtBody = drought.parentElement!.querySelector<HTMLElement>(".letter-body")!;
+    const diaryBody = diary.parentElement!.querySelector<HTMLElement>(".letter-body")!;
+    drought.click();
+    expect(drought.getAttribute("aria-expanded")).toBe("true");
+    expect(droughtBody.hidden).toBe(false);
+    expect(droughtBody.textContent).toContain("rain book");
+    expect(diaryBody.hidden).toBe(true);
+    diary.click();
+    expect(diaryBody.textContent).toContain("August");
+    drought.click();
+    expect(droughtBody.hidden).toBe(true);
+    hud.destroy();
+  });
+
   it("explains water checks once and lets the player close the banner", () => {
     let seen = 0;
     const hud = mountHud({

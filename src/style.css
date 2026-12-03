@@ -1492,13 +1492,14 @@ button.chip {
 }
 
 .letter-inbox-panel {
-  width: min(70vw, 260px);
-  max-height: 34vh;
-  overflow: auto;
+  width: min(70vw, 280px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background: var(--panel);
   border: 1px solid var(--gold);
   border-radius: 8px;
-  padding: 8px;
+  padding: 8px 8px 0;
   color: var(--paper);
 }
 
@@ -1516,7 +1517,16 @@ button.chip {
 .letter-inbox-panel ul {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 0 0 12px;
+  overflow: auto;
+  min-height: 0;
+  max-height: min(42vh, calc(100dvh - var(--news-rail-top, 160px) - var(--hud-bottom-chrome, 110px) - 72px));
+  scroll-padding-bottom: 12px;
+  overscroll-behavior: contain;
+}
+
+.letter-inbox-panel li + li {
+  margin-top: 8px;
 }
 
 .letter-title {

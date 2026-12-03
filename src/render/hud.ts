@@ -355,8 +355,11 @@ export function mountHud(options: {
       dismiss.type = "button";
       dismiss.className = "letter-dismiss";
       dismiss.textContent = "Dismiss";
+      title.setAttribute("aria-expanded", "false");
       title.addEventListener("click", () => {
         body.hidden = !body.hidden;
+        title.setAttribute("aria-expanded", body.hidden ? "false" : "true");
+        fitLetterRows();
       });
       dismiss.addEventListener("click", () => {
         const index = inbox.findIndex((letter) => letter.id === item.id);
@@ -367,6 +370,25 @@ export function mountHud(options: {
       row.append(title, body, dismiss);
       letterList.append(row);
     }
+    requestAnimationFrame(() => fitLetterRows());
+  };
+  /** Keep the list at a height that ends on a whole row, so Dismiss is not sliced. */
+  let letterListCap = 0;
+  const fitLetterRows = (): void => {
+    if (!letterList.isConnected) return;
+    if (letterListCap <= 0) {
+      const parsed = Number.parseFloat(getComputedStyle(letterList).maxHeight);
+      letterListCap = Number.isFinite(parsed) && parsed > 0 ? parsed : letterList.clientHeight;
+    }
+    if (letterListCap <= 0) return;
+    const rows = [...letterList.children] as HTMLElement[];
+    let used = 0;
+    for (const row of rows) {
+      const height = row.offsetHeight + 8;
+      if (used + height > letterListCap) break;
+      used += height;
+    }
+    letterList.style.maxHeight = used > 48 ? `${used}px` : "";
   };
   letterInbox.addEventListener("click", () => {
     if (inbox.length === 0) return;
