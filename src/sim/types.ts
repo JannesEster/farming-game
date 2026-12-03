@@ -130,6 +130,13 @@ export type GameState = {
    * Missing on older saves until the next season boundary.
    */
   closedSeasonRainMm?: number;
+  /**
+   * This season's rainfall as a fraction of the census mean.
+   * Drawn once per season so every day, the book, and the year card share it.
+   */
+  seasonRainFactor?: number;
+  /** `seasonOpenedOn(date).year` for the factor above. */
+  seasonRainFactorYear?: number;
   todayRainMm: number;
   /** Homestead rain book. Date and mm. Older saves omit it until migration. */
   rainLog?: RainLogEntry[];

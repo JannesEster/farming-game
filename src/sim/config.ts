@@ -219,6 +219,12 @@ export type GameConfig = {
   };
   rain: {
     monthlyMeanMm: number[];
+    /**
+     * S: the only Otjozondjupa season totals in the repo.
+     * The monthly table sums to their mean. A played year stays inside this span.
+     * A wider year to year spread is not supported by these three seasons.
+     */
+    censusSeasonMm: number[];
     monthlyRainDayChance: number[];
     maxDailyRainMm: number;
     moistureMmForFullGrowth: number;
@@ -392,7 +398,13 @@ export type GameConfig = {
     conditionDropWeight: number;
     /** assumption, tune by eye, not sourced. Cap on the condition drop penalty. */
     conditionDropCap: number;
-    /** assumption, tune by eye, not sourced. Points lost when the whole starting cash is gone. A smaller loss scales down. */
+    /**
+     * assumption, tune by eye, not sourced.
+     * Points lost when cash and the herd's auction value together wipe out the starting cash.
+     * A smaller drop scales down. The auction prices are the ones already used for a sale.
+     * Tuned so a year that keeps condition and grows the herd can still rate Thriving,
+     * and a year that stays on bare grass rates Struggling.
+     */
     cashLossWeight: number;
   };
 };
@@ -629,7 +641,10 @@ export const CONFIG: GameConfig = {
     // S for the scale: Otjozondjupa census seasons were 548, 287 and 503 mm, so a few hundred millimetres is the right band.
     // S for the pattern: rain belongs in the summer, and this table puts almost all of it in November to April.
     monthlyMeanMm: [0, 95, 90, 70, 30, 5, 0, 0, 1, 5, 15, 55, 80],
-    // A. Chance of a rain day. July is dry (mean 0). A wet day draws from an exponential storm so the month still averages the mean above.
+    // S: Otjozondjupa census seasons 548, 287 and 503 mm. Do not add figures that are not in the repo.
+    censusSeasonMm: [548, 287, 503],
+    // A. Old storm-day chances. Played rain no longer skips days from this table.
+    // A skip plus an exponential tail put years outside the three census seasons above.
     monthlyRainDayChance: [0, 0.4, 0.38, 0.32, 0.18, 0.08, 0.02, 0, 0.03, 0.08, 0.16, 0.3, 0.36],
     // A. Cap on one storm, so a rare exponential tail cannot dump an unreal day of rain.
     maxDailyRainMm: 80,
@@ -787,10 +802,10 @@ export const CONFIG: GameConfig = {
     // assumption, tune by eye, not sourced. See GameConfig.score.
     start: 100,
     missedGoalPenalty: 25,
-    unpaidMilestonePenalty: 15,
+    unpaidMilestonePenalty: 8,
     conditionDropWeight: 1,
     conditionDropCap: 30,
-    cashLossWeight: 40,
+    cashLossWeight: 25,
   },
 };
 

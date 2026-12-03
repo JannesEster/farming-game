@@ -1,7 +1,7 @@
 import { CONFIG, type GameConfig } from "./config";
 import { defaultRanchClock, ecologyScalePerGameDay, rollGameDayFromState } from "./clock";
 import { defaultNotificationState } from "./notifications";
-import { isSeasonStart, gameDaysInMonth } from "./calendar";
+import { isSeasonStart, gameDaysInMonth, seasonOpenedOn } from "./calendar";
 import {
   createGameFromDefinition,
   isFarmDefinition,
@@ -18,7 +18,7 @@ import {
   residualDmKgPerHa,
   tramplingLossKgPerHa,
 } from "./pasture";
-import { dailyRainMm } from "./rainfall";
+import { dailyRainMm, seasonRainFactorFromUnit } from "./rainfall";
 import { applyRestAfterRain, ensureYearFeel, recordDayRain } from "./yearFeel";
 import { rngFromState } from "./rng";
 import { afterFeedDay } from "./story";
@@ -98,14 +98,14 @@ export function stepDayWithRain(state: GameState, rainMm: number, config: GameCo
   recordDayRain(state, state.date, rainMm, config);
   const usefulRain = rainMm >= config.rain.usefulRainMm;
   const nextDate = rollGameDayFromState(state, config);
-  if (isSeasonStart(nextDate, config)) {
-    state.closedSeasonRainMm = state.seasonRainMm;
-    state.seasonRainMm = 0;
-  }
   state.todayRainMm = rainMm;
   const dpm = gameDaysInMonth(state, config);
   const eco = ecologyScalePerGameDay(dpm, config.calendar.ecologyReferenceDaysPerMonth);
   state.seasonRainMm += rainMm;
+  if (isSeasonStart(nextDate, config)) {
+    state.closedSeasonRainMm = state.seasonRainMm;
+    state.seasonRainMm = 0;
+  }
 
   // One played day stands for `eco` real days. Offtake uses that scale.
   // The rain millimetres above are already the month's rain, so soil gets
@@ -160,7 +160,14 @@ export function stepDayWithRain(state: GameState, rainMm: number, config: GameCo
 
 export function stepDay(state: GameState, config: GameConfig = CONFIG): void {
   const rng = rngFromState(state.rngState);
-  const rain = dailyRainMm(state.date, rng, config, gameDaysInMonth(state, config));
+  const seasonYear = seasonOpenedOn(state.date, config).year;
+  let factor = state.seasonRainFactor;
+  if (factor === undefined || state.seasonRainFactorYear !== seasonYear) {
+    factor = seasonRainFactorFromUnit(rng.next(), config);
+    state.seasonRainFactor = factor;
+    state.seasonRainFactorYear = seasonYear;
+  }
+  const rain = dailyRainMm(state.date, rng, config, gameDaysInMonth(state, config), factor);
   state.rngState = rng.getState();
   stepDayWithRain(state, rain, config);
 }
