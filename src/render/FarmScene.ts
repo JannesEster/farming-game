@@ -15,6 +15,19 @@ import { readLetter } from "../sim/notifications";
 import { bfsCampRoute, campGateBetween } from "../sim/path";
 import { campDaysRemaining, dayScaleFor } from "../sim/grazing";
 import { campIdAt, findCamp, moveHerd, stepDay } from "../sim/simulation";
+import {
+  acknowledgeWaterRound,
+  activePrompt,
+  bestGrassCampId,
+  chooseSeasonLick,
+  cutMonthlyBill,
+  declineWaterRound,
+  dismissWarning,
+  pumpWaterRound,
+  startWaterRound,
+  suggestSale,
+  type PlayerPrompt,
+} from "../sim/playerLoop";
 import { defaultWorkGrid, setWorkPriority, tickFarmhandWorld, WORK_JOB_LABELS } from "../sim/workGrid";
 import { hireFarmhand } from "../sim/workers";
 import type { DayLengthSeconds } from "../sim/clock";
@@ -290,6 +303,10 @@ export class FarmScene extends Phaser.Scene {
   private farmhandNameTag?: Phaser.GameObjects.Text;
   private farmhandJobTag?: Phaser.GameObjects.Text;
   private mode: SpeedMode = "x1";
+  private promptPaused = false;
+  private heldSpeed: SpeedMode | null = null;
+  private promptKey = "";
+  private waterFramed = false;
   private nightOverlay?: Phaser.GameObjects.Rectangle;
   private homesteadGlow?: Phaser.GameObjects.Graphics;
   private homesteadLight?: { x: number; y: number };
@@ -569,6 +586,7 @@ export class FarmScene extends Phaser.Scene {
       })
       .setOrigin(0.5, 1)
       .setDepth(32000);
+    this.bindPlayerPrompt();
     flow.attachFarmHud(this.hud);
     this.hud.setSpeed(this.mode);
     if (!flow.getTutorialStep()) {
@@ -1888,6 +1906,7 @@ export class FarmScene extends Phaser.Scene {
         }
         this.refreshGrass();
         this.syncHud();
+        this.syncPlayerPrompt();
         this.placeHerd(performance.now());
         const here = findCamp(this.state, this.state.herd.campId);
         const scale = dayScaleFor(this.state);
@@ -1915,6 +1934,70 @@ export class FarmScene extends Phaser.Scene {
           })),
         };
       },
+      promptKind: () => {
+        const prompt = activePrompt(this.state);
+        if (!prompt) return null;
+        if (prompt.kind === "water") return `water-${prompt.phase}`;
+        return prompt.kind;
+      },
+      prompt: () => activePrompt(this.state),
+      finishWaterRound: () => {
+        if (this.state.story?.playerLoop?.waterStatus === "due") startWaterRound(this.state);
+        pumpWaterRound(this.state, 100000);
+        this.placeFarmer();
+        this.syncHud();
+        this.syncPlayerPrompt();
+        return this.state.story?.playerLoop?.waterStatus ?? null;
+      },
+      aimText: () => document.getElementById("aim-line")?.textContent ?? "",
+      saleGap: () => {
+        const loop = this.state.story?.playerLoop;
+        if (!loop) return 0;
+        return Math.max(0, Math.round(loop.aims.rains.costTargetNad - loop.saleIncomeBeforeMayNad));
+      },
+      suggestSale: () => suggestSale(this.state),
+      openSale: (stockClass: string, count: number) => {
+        this.market.openForSale(stockClass, count);
+        return true;
+      },
+      paySale: () => {
+        const convoy = this.state.story?.saleConvoy;
+        if (convoy && !convoy.paid && convoy.phase !== "done") {
+          // The player already confirmed the sale. Skip the kraal walk so a long run can collect the cheque.
+          convoy.phase = "truck_depart";
+          convoy.phaseProgress = 0;
+          this.state.herd.transit = null;
+        }
+        tickSaleConvoyRealtime(this.state, 1_000_000, 1);
+        this.syncHud();
+        return {
+          paid: Boolean(this.state.story?.saleConvoy?.paid),
+          cash: this.state.cashNad,
+          head: this.state.herd.headCount,
+          phase: this.state.story?.saleConvoy?.phase ?? null,
+        };
+      },
+      closeMarket: () => {
+        this.market.close();
+        return true;
+      },
+      snapshot: () => {
+        const loop = this.state.story?.playerLoop;
+        return {
+          phase: getGameFlow().getPhase(),
+          date: { ...this.state.date },
+          cash: Math.round(this.state.cashNad),
+          condition: Math.round(this.state.herd.condition * 10) / 10,
+          head: this.state.herd.headCount,
+          aim: document.getElementById("aim-line")?.textContent ?? "",
+          yearCard: document.getElementById("flow-yearend")?.innerText ?? "",
+          gameOver: document.getElementById("flow-gameover")?.innerText ?? "",
+          saleGap: loop ? Math.max(0, Math.round(loop.aims.rains.costTargetNad - loop.saleIncomeBeforeMayNad)) : 0,
+          waterDone: loop?.waterRoundsDone ?? 0,
+          waterMissedDry: loop?.waterRoundsMissedDry ?? 0,
+          prompt: activePrompt(this.state)?.kind ?? null,
+        };
+      },
     };
     const flowBridge = getGameFlow().exposeCaptureApi();
     (window as Window & { __farmCapture?: typeof bridge & Record<string, unknown> }).__farmCapture = {
@@ -1927,9 +2010,12 @@ export class FarmScene extends Phaser.Scene {
     if (this.capturePin) this.applyCapturePin();
     const phase = getGameFlow().getPhase();
     if (phase === "yearEndReview" || phase === "gameOver") {
+      this.hidePlayerPrompt();
       this.syncHerdLocator();
       return;
     }
+    this.pumpWaterRound(delta);
+    this.syncPlayerPrompt();
     this.presentQueuedCard();
     const blocked = this.clockBlocked();
     const driveOn = driveSlowsClock(this.state.herd) || Boolean(this.state.story?.returnWalk) || Boolean(this.state.story?.cutOut && this.state.story.cutOut.phase !== "done" && this.state.story.cutOut.phase !== "queued");
@@ -2040,6 +2126,9 @@ export class FarmScene extends Phaser.Scene {
     this.placeHerd(time);
     this.placeFarmhand();
     this.placeFarmer();
+    if (this.state.story?.playerLoop?.waterStatus === "walking" && this.farmerSprite?.visible) {
+      this.cameras.main.centerOn(this.farmerSprite.x, this.farmerSprite.y);
+    }
     this.refreshCampLabelScale();
     this.cullProps();
     this.syncGroundFill();
@@ -2131,6 +2220,7 @@ export class FarmScene extends Phaser.Scene {
       gameOver: elementVisible(document, "flow-gameover"),
       market: elementVisible(document, "market-sheet"),
       startOrPicker: elementVisible(document, "picker-root"),
+      playerPrompt: elementVisible(document, "player-prompt"),
     });
   }
 
@@ -3233,7 +3323,15 @@ export class FarmScene extends Phaser.Scene {
     this.standHerderBehindTail(this.farmerSprite, placed);
     this.farmerSprite.setVisible(true);
     if (this.farmerNameTag) {
-      this.farmerNameTag.setText(farmerDisplayName(this.state));
+      const loop = this.state.story?.playerLoop;
+      const name = farmerDisplayName(this.state);
+      const job =
+        loop?.waterStatus === "walking"
+          ? `${name}: Checking the trough`
+          : loop?.waterJustFinished
+            ? `${name}: Done`
+            : name;
+      this.farmerNameTag.setText(job);
       this.farmerNameTag.setFixedSize(0, 0);
       this.farmerNameTag.setPosition(
         placed.x,
@@ -5564,6 +5662,156 @@ export class FarmScene extends Phaser.Scene {
       }
       this.rain.strokePath();
     }
+  }
+
+  private bindPlayerPrompt(): void {
+    document.getElementById("player-prompt-actions")?.addEventListener("click", (event) => {
+      const button = (event.target as HTMLElement | null)?.closest("button");
+      const act = button?.dataset.act;
+      if (!act) return;
+      event.preventDefault();
+      event.stopPropagation();
+      this.onPlayerAct(act);
+    });
+  }
+
+  private hidePlayerPrompt(): void {
+    const card = document.getElementById("player-prompt");
+    if (card) card.hidden = true;
+    this.promptKey = "";
+    this.releasePromptPause();
+  }
+
+  private releasePromptPause(): void {
+    if (!this.promptPaused) return;
+    this.promptPaused = false;
+    const back = this.heldSpeed;
+    this.heldSpeed = null;
+    if (back && back !== "pause" && this.mode === "pause") this.setSpeed(back);
+  }
+
+  private holdPromptPause(): void {
+    if (this.promptPaused) return;
+    this.promptPaused = true;
+    this.heldSpeed = this.mode;
+    if (this.mode !== "pause") this.setSpeed("pause");
+  }
+
+  private pumpWaterRound(delta: number): void {
+    const before = this.state.story?.playerLoop?.waterStatus;
+    pumpWaterRound(this.state, delta);
+    const after = this.state.story?.playerLoop?.waterStatus;
+    if (after === "walking" && !this.waterFramed) {
+      this.waterFramed = true;
+      this.focusOnHerd();
+    }
+    if (before === "walking" && after === "done") {
+      this.waterFramed = false;
+      this.syncHud();
+    }
+  }
+
+  private syncPlayerPrompt(): void {
+    const card = document.getElementById("player-prompt");
+    const title = document.getElementById("player-prompt-title");
+    const body = document.getElementById("player-prompt-body");
+    const actions = document.getElementById("player-prompt-actions");
+    if (!card || !title || !body || !actions) return;
+    const prompt = activePrompt(this.state);
+    if (!prompt) {
+      card.hidden = true;
+      this.promptKey = "";
+      this.releasePromptPause();
+      return;
+    }
+    card.hidden = false;
+    const strip = document.getElementById("daily-goal-strip");
+    if (strip) strip.hidden = true;
+    this.holdPromptPause();
+    const key = this.promptSignature(prompt);
+    title.textContent = prompt.title;
+    body.textContent = prompt.body;
+    if (key === this.promptKey) return;
+    this.promptKey = key;
+    actions.innerHTML = "";
+    for (const button of this.promptButtons(prompt)) {
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = "pill-btn";
+      el.dataset.act = button.act;
+      el.textContent = button.label;
+      actions.appendChild(el);
+    }
+  }
+
+  private promptSignature(prompt: PlayerPrompt): string {
+    if (prompt.kind === "water") return `water:${prompt.phase}`;
+    if (prompt.kind === "lick") return `lick:${prompt.recommended}`;
+    return `warn:${prompt.key}:${prompt.sale?.stockClass ?? ""}:${prompt.sale?.count ?? 0}:${prompt.moveCampId ?? ""}`;
+  }
+
+  private promptButtons(prompt: PlayerPrompt): { act: string; label: string }[] {
+    if (prompt.kind === "water" && prompt.phase === "due") {
+      return [
+        { act: "water-go", label: "Check the troughs" },
+        { act: "water-skip", label: "Not this week" },
+      ];
+    }
+    if (prompt.kind === "water" && prompt.phase === "done") {
+      return [{ act: "water-ok", label: "Carry on" }];
+    }
+    if (prompt.kind === "water") return [];
+    if (prompt.kind === "lick") {
+      return [
+        { act: "lick-winter", label: "Winter protein lick" },
+        { act: "lick-summer", label: "Summer phosphate lick" },
+      ];
+    }
+    const buttons: { act: string; label: string }[] = [];
+    if (prompt.sale) buttons.push({ act: "warn-sell", label: `Sell ${prompt.sale.count} ${prompt.sale.label}` });
+    buttons.push({ act: "warn-cut", label: "Cut the monthly bill" });
+    if (prompt.moveCampId !== null) buttons.push({ act: "warn-move", label: `Move to ${prompt.moveName}` });
+    buttons.push({ act: "warn-ok", label: "Keep going" });
+    return buttons;
+  }
+
+  private onPlayerAct(act: string): void {
+    if (act === "water-go") {
+      startWaterRound(this.state);
+      this.waterFramed = false;
+    } else if (act === "water-skip") {
+      this.hud.setHint(declineWaterRound(this.state));
+    } else if (act === "water-ok") {
+      acknowledgeWaterRound(this.state);
+    } else if (act === "lick-winter") {
+      this.hud.setHint(chooseSeasonLick(this.state, "winter_protein_urea"));
+    } else if (act === "lick-summer") {
+      this.hud.setHint(chooseSeasonLick(this.state, "summer_phosphate_p12"));
+    } else if (act === "warn-sell") {
+      const sale = activePrompt(this.state);
+      if (sale?.kind === "warning" && sale.sale) {
+        dismissWarning(this.state, sale.key);
+        this.market.openForSale(sale.sale.stockClass, sale.sale.count);
+      }
+    } else if (act === "warn-cut") {
+      this.hud.setHint(cutMonthlyBill(this.state));
+      const sale = activePrompt(this.state);
+      if (sale?.kind === "warning") dismissWarning(this.state, sale.key);
+    } else if (act === "warn-move") {
+      const sale = activePrompt(this.state);
+      const campId = sale?.kind === "warning" ? sale.moveCampId : bestGrassCampId(this.state);
+      if (sale?.kind === "warning") dismissWarning(this.state, sale.key);
+      if (campId !== null && campId !== undefined) {
+        const moved = moveHerd(this.state, campId);
+        this.hud.setHint(moved.ok ? `Herd headed to ${moved.campName}.` : "The herd cannot move yet.");
+      }
+    } else if (act === "warn-ok") {
+      const sale = activePrompt(this.state);
+      if (sale?.kind === "warning") dismissWarning(this.state, sale.key);
+    }
+    this.promptKey = "";
+    this.syncHud();
+    this.syncPlayerPrompt();
   }
 
   private syncHud(): void {

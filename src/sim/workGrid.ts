@@ -46,13 +46,13 @@ export const WATER_CHECK_GLOSS =
 
 /** Shown from the first morning until the player closes it. The point cost lives in config.score. */
 export function julyJobsBanner(config: GameConfig = CONFIG): string {
-  const points = config.score.unpaidMilestonePenalty;
-  return `July card: sell stock before May. That is how the farm earns. Check water already starts above Off. Leave it there through the dry. Each miss costs ${points} points.`;
+  const points = config.score.missedGoalPenalty;
+  return `July card: sell stock before May. That is how the farm earns. Check water when the round is due. Each miss costs ${points} points.`;
 }
 
 export function julyWaterLine(config: GameConfig = CONFIG): string {
   const points = config.score.unpaidMilestonePenalty;
-  return `Check water starts above Off. Leave it there through the dry months. Turning it Off costs ${points} points.`;
+  return `Check water counts when you finish a round in the dry. Leaving one undone costs ${points} points.`;
 }
 
 export function julySaleLine(config: GameConfig = CONFIG): string {
@@ -63,7 +63,7 @@ export function julySaleLine(config: GameConfig = CONFIG): string {
 /** Today's goal line. The water-check words are added the first time that job is on the banner. */
 export function dailyGoalLine(state: GameState): string | null {
   const play = state.story?.dailyPlay;
-  if (!play) return null;
+  if (!play || play.goalTarget === "season_aim") return null;
   const base = play.goalMet ? `Goal done: ${play.goalText}` : play.goalText;
   const gloss =
     play.goalTarget === "water_check" && !state.story?.waterCheckExplained ? ` ${WATER_CHECK_GLOSS}` : "";
@@ -206,10 +206,14 @@ export function farmhandWorldPosition(state: GameState): FarmhandPresence | null
 export function tickDailyGoal(state: GameState, _config: GameConfig = CONFIG): void {
   const play = state.story?.dailyPlay;
   if (!play || play.goalMet) return;
-  const job = pickActiveJob(state);
-  if (play.goalTarget === "water_check" && job === "check_water") {
-    play.goalProgress += 1;
-    if (play.goalProgress >= 1) play.goalMet = true;
+  // A water round ticks only when the player finishes it. The standing order does not.
+  if (play.goalTarget === "water_check") {
+    const loop = state.story?.playerLoop;
+    if (loop && (loop.waterStatus === "done" || loop.waterJustFinished)) {
+      play.goalMet = true;
+      play.goalProgress = 1;
+    }
+    return;
   }
   if (play.goalTarget === "condition_55" && state.herd.condition >= 55) {
     play.goalMet = true;

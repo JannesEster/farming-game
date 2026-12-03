@@ -35,6 +35,8 @@ export type FlowMeta = {
   tutorial: TutorialProgress;
   milestones: MilestoneProgress;
   gameOverReason: GameOverReason | null;
+  /** Plain sentence for the game over card. Empty until a run fails. */
+  gameOverDetail: string | null;
 };
 
 export type TutorialProgress = {
@@ -88,7 +90,7 @@ export type GoalCheckResult = {
   detail: string;
 };
 
-export type FirstYearGoalId = "herdCondition" | "cashOrHead";
+export type FirstYearGoalId = "lateDry" | "saleBeforeMay" | "earlyDry" | "seasonLick";
 
 export type MonthEndSummary = {
   date: CalendarDate;

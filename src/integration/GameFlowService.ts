@@ -17,12 +17,14 @@ import {
   SLOT_COUNT,
   writeSlot,
   type SavedSlotPayload,
+  type YearStartSnapshot,
 } from "./saveSlots";
 import { createStoryEventsAdapter } from "./storyEventsAdapter";
 import { createStoryEconomy } from "./storyEconomyAdapter";
 import { stateFromOfferCard } from "./pickerAdapter";
 import { CONFIG } from "../sim/config";
 import { defaultNotificationState, emitNotification } from "../sim/notifications";
+import { gameOverText, resetPlayerLoopForNewYear } from "../sim/playerLoop";
 import { julyJobsBanner } from "../sim/workGrid";
 import { createGame } from "../sim/simulation";
 import type { FarmOfferCard } from "../picker/types";
@@ -41,7 +43,7 @@ import {
   type TutorialStep,
 } from "./tutorial";
 import type { TutorialStepId } from "./types";
-import type { FlowPhase, FlowRuntime, YearEndReport } from "./types";
+import type { FlowMeta, FlowPhase, FlowRuntime, YearEndReport } from "./types";
 import { mountFlowUi, type FlowUi } from "./ui/mountFlowUi";
 
 /**
@@ -91,6 +93,8 @@ export class GameFlowService {
   /** Player closed the current tip. The step stays until they do it. The clock may run. */
   private tutorialCardClosed = false;
   private hudPanels = { market: false, herdSheet: false };
+  /** Morning the current year opened. Kept when the run fails. */
+  private yearStart: YearStartSnapshot | null = null;
 
   boot(game: Phaser.Game): void {
     this.game = game;
@@ -110,7 +114,8 @@ export class GameFlowService {
     });
     this.ui = mountFlowUi({
       onYearEndContinue: () => this.onYearEndContinue(),
-      onGameOverAck: () => this.dispatch({ type: "RETURN_TO_START" }),
+      onGameOverReload: () => this.reloadYearStart(),
+      onGameOverNewFarm: () => this.startNewFarm(),
       onTutorialSkip: () => this.skipTutorial(),
       onTutorialNext: () => this.dismissTutorialStep(),
     });
@@ -211,8 +216,14 @@ export class GameFlowService {
         this.pauseFarmScene(true);
         break;
       case "playing":
-        if (event.type === "PRESS_CONTINUE") this.resumeFromSlot();
-        else if (event.type === "OFFER_SELECTED" || event.type === "YEAR_END_CONTINUE") {
+        if (event.type === "PRESS_CONTINUE") {
+          this.resumeFromSlot();
+          if (this.runtime.meta.gameOverReason) {
+            this.runtime.phase = "gameOver";
+            this.pauseFarmScene(true);
+            break;
+          }
+        } else if (event.type === "OFFER_SELECTED" || event.type === "YEAR_END_CONTINUE") {
           /* state already set */
         } else if (event.type === "PLAY_BEGIN") {
           /* noop */
@@ -229,7 +240,7 @@ export class GameFlowService {
         break;
       case "gameOver":
         this.pauseFarmScene(true);
-        clearSlot(this.runtime.slotId);
+        this.persist();
         break;
       default:
         break;
@@ -248,6 +259,7 @@ export class GameFlowService {
     explainJulyJobs(state, this.runtime.meta.farmYear);
     this.pendingState = state;
     this.tutorialCardClosed = false;
+    this.captureYearStart();
     closePickerScreen();
     const next = transition(this.runtime.phase, { type: "OFFER_SELECTED" });
     this.runtime.phase = next.ok ? next.phase : "playing";
@@ -262,7 +274,9 @@ export class GameFlowService {
     const slot = readSlot(this.runtime.slotId);
     if (!slot) return;
     this.runtime.meta = slot.meta;
+    if (this.runtime.meta.gameOverDetail === undefined) this.runtime.meta.gameOverDetail = null;
     this.runtime.gameState = slot.state;
+    this.yearStart = slot.yearStart ?? null;
     explainJulyJobs(slot.state, this.runtime.meta.farmYear);
     this.pendingState = slot.state;
     this.economy = createStoryEconomy(this.runtime.meta);
@@ -339,9 +353,11 @@ export class GameFlowService {
     }
     if (this.economy.isBankrupt(state)) {
       this.runtime.meta.gameOverReason = "bankrupt";
+      this.runtime.meta.gameOverDetail = gameOverText(state, "bankrupt");
       this.dispatch({ type: "GAME_OVER", reason: "bankrupt" });
     } else if (this.economy.isHerdLost(state)) {
       this.runtime.meta.gameOverReason = "herdLost";
+      this.runtime.meta.gameOverDetail = gameOverText(state, "herdLost");
       this.dispatch({ type: "GAME_OVER", reason: "herdLost" });
     }
     this.persist();
@@ -386,8 +402,46 @@ export class GameFlowService {
       this.runtime.gameState,
       this.runtime.meta.farmYear,
     );
+    resetPlayerLoopForNewYear(this.runtime.gameState);
+    this.captureYearStart();
     this.dispatch({ type: "YEAR_END_CONTINUE" });
     this.persist();
+  }
+
+  /** Keep the failed slot. The year-start copy is what Reload uses. */
+  reloadYearStart(): boolean {
+    if (!this.yearStart?.state || !this.yearStart.meta) return false;
+    const snap = JSON.parse(JSON.stringify(this.yearStart)) as YearStartSnapshot;
+    this.runtime.meta = snap.meta;
+    this.runtime.meta.gameOverReason = null;
+    this.runtime.meta.gameOverDetail = null;
+    this.runtime.gameState = snap.state;
+    this.runtime.phase = "playing";
+    this.pendingState = snap.state;
+    this.economy = createStoryEconomy(this.runtime.meta);
+    this.persist();
+    this.startOrResumeFarmScene();
+    this.syncUi();
+    return true;
+  }
+
+  /** Leave the failed slot on disk and open the farm picker. */
+  startNewFarm(): void {
+    this.persist();
+    const back = transition(this.runtime.phase, { type: "RETURN_TO_START" });
+    this.runtime.phase = back.ok ? back.phase : "start";
+    this.pauseFarmScene(true);
+    this.syncUi();
+    this.dispatch({ type: "PRESS_NEW_GAME" });
+  }
+
+  private captureYearStart(): void {
+    if (!this.runtime.gameState) return;
+    this.yearStart = {
+      savedAt: new Date().toISOString(),
+      meta: JSON.parse(JSON.stringify(this.runtime.meta)) as FlowMeta,
+      state: JSON.parse(JSON.stringify(this.runtime.gameState)) as GameState,
+    };
   }
 
   persist(): void {
@@ -398,6 +452,7 @@ export class GameFlowService {
       slotId: this.runtime.slotId,
       meta: this.runtime.meta,
       state: this.runtime.gameState,
+      yearStart: this.yearStart,
     };
     writeSlot(this.runtime.slotId, payload);
   }
@@ -503,6 +558,7 @@ export class GameFlowService {
       phase: this.runtime.phase,
       yearEnd: this.yearEndReport,
       gameOverReason: this.runtime.meta.gameOverReason,
+      gameOverDetail: this.runtime.meta.gameOverDetail,
     });
     if (this.runtime.phase === "playing") {
       const step = activeStep(this.runtime.meta.tutorial);

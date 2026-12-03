@@ -1,0 +1,716 @@
+import { isRainyMonth } from "./calendar";
+import { STOCK_CLASS_LABELS } from "./cattleClasses";
+import { CONFIG, type GameConfig } from "./config";
+import { monthlyOperatingCosts, quoteSale, saleCountsBeforeDryPinch } from "./economy";
+import { formatNad } from "./format";
+import { campDaysRemaining, dayScaleFor } from "./grazing";
+import { grazingDaysLeft } from "./pasture";
+import { seasonAppropriateLick } from "./levers";
+import { yearMoney } from "./seasonCycle";
+import { STEP2 } from "./step2Config";
+import type { LickChoice, StockClass } from "./storyTypes";
+import type { GameState } from "./types";
+
+/**
+ * One aim for each stretch of the July to June year.
+ * late_dry: July to October, keep condition up through the dry.
+ * rains: November to April, sell before May.
+ * early_dry: May and June, keep condition up after the rains.
+ */
+export type SeasonAimId = "late_dry" | "rains" | "early_dry";
+
+export type WaterRoundStatus = "due" | "walking" | "done" | "idle";
+
+export type SeasonAimRecord = {
+  lowCondition: number;
+  met: boolean | null;
+  locked: boolean;
+  salesNad: number;
+  costTargetNad: number;
+};
+
+export type PlayerLoopState = {
+  daysPlayed: number;
+  waterSlot: number;
+  waterStatus: WaterRoundStatus;
+  waterProgress: number;
+  waterDueMonth: number;
+  waterFromX: number;
+  waterFromY: number;
+  waterToX: number;
+  waterToY: number;
+  waterRoundsDone: number;
+  waterRoundsMissed: number;
+  waterRoundsMissedDry: number;
+  waterJustFinished: boolean;
+  /** The latest round was finished by the player, until the next one comes due. */
+  waterLastDone: boolean;
+  lickKey: string;
+  lickStatus: "due" | "done";
+  lickMatched: number;
+  lickMissed: number;
+  saleIncomeBeforeMayNad: number;
+  warningShown: string | null;
+  aims: Record<SeasonAimId, SeasonAimRecord>;
+};
+
+export type SuggestedSale = {
+  stockClass: StockClass;
+  count: number;
+  label: string;
+  totalNad: number;
+};
+
+export type PlayerPrompt =
+  | { kind: "water"; phase: "due" | "walking" | "done"; title: string; body: string }
+  | { kind: "lick"; title: string; body: string; recommended: LickChoice }
+  | {
+      kind: "warning";
+      key: string;
+      title: string;
+      body: string;
+      sale: SuggestedSale | null;
+      moveCampId: number | null;
+      moveName: string;
+    };
+
+const SALE_ORDER: StockClass[] = ["tolly", "ox", "heifer", "stoor", "cow"];
+
+export function conditionLine(config: GameConfig = CONFIG): number {
+  return config.story.breedingResumeCondition;
+}
+
+/** May and June are still in the July to June year, and a sale then is not "before May". */
+export function monthsAfterSaleDeadline(): number {
+  let count = 0;
+  for (let month = 1; month <= 12; month += 1) {
+    if (!saleCountsBeforeDryPinch(month)) count += 1;
+  }
+  return Math.max(1, count);
+}
+
+export function restOfYearBillNad(state: GameState, config: GameConfig = CONFIG): number {
+  return monthlyOperatingCosts(state, config).total * monthsAfterSaleDeadline();
+}
+
+export function aimForMonth(month: number): SeasonAimId {
+  if (month === 5 || month === 6) return "early_dry";
+  if (month >= 11 || month <= 4) return "rains";
+  return "late_dry";
+}
+
+export function aimTitle(id: SeasonAimId, config: GameConfig = CONFIG): string {
+  const line = conditionLine(config);
+  if (id === "rains") return "Sell enough stock before May to cover May and June.";
+  if (id === "early_dry") return `Keep condition at ${line} or better through the early dry.`;
+  return `Keep condition at ${line} or better through the dry.`;
+}
+
+function blankAim(condition: number, target: number): SeasonAimRecord {
+  return {
+    lowCondition: condition,
+    met: null,
+    locked: false,
+    salesNad: 0,
+    costTargetNad: target,
+  };
+}
+
+export function createPlayerLoop(state: GameState, config: GameConfig = CONFIG): PlayerLoopState {
+  const condition = state.herd.condition;
+  const target = restOfYearBillNad(state, config);
+  const aim = aimForMonth(state.date.month);
+  return {
+    daysPlayed: 0,
+    waterSlot: 0,
+    waterStatus: "due",
+    waterProgress: 0,
+    waterDueMonth: state.date.month,
+    waterFromX: 0,
+    waterFromY: 0,
+    waterToX: 0,
+    waterToY: 0,
+    waterRoundsDone: 0,
+    waterRoundsMissed: 0,
+    waterRoundsMissedDry: 0,
+    waterJustFinished: false,
+    waterLastDone: false,
+    lickKey: `${aim}`,
+    lickStatus: "due",
+    lickMatched: 0,
+    lickMissed: 0,
+    saleIncomeBeforeMayNad: 0,
+    warningShown: null,
+    aims: {
+      late_dry: blankAim(condition, target),
+      rains: blankAim(condition, target),
+      early_dry: blankAim(condition, target),
+    },
+  };
+}
+
+export function ensurePlayerLoop(state: GameState, config: GameConfig = CONFIG): PlayerLoopState {
+  const story = state.story;
+  if (!story) {
+    throw new Error("player loop needs a story");
+  }
+  if (!story.playerLoop) story.playerLoop = createPlayerLoop(state, config);
+  return story.playerLoop;
+}
+
+export function resetPlayerLoopForNewYear(state: GameState, config: GameConfig = CONFIG): void {
+  if (!state.story) return;
+  state.story.playerLoop = createPlayerLoop(state, config);
+}
+
+function herdCamp(state: GameState) {
+  return state.camps.find((camp) => camp.id === state.herd.campId) ?? null;
+}
+
+function waterTarget(state: GameState): { x: number; y: number } {
+  const camp = herdCamp(state);
+  const point = state.farmWaterPoints?.find((water) => camp && water.servedCampIds.includes(camp.id));
+  if (point) return { x: point.trough.x, y: point.trough.y };
+  if (camp) {
+    const trough = state.features.find(
+      (feature) => feature.kind === "trough" && camp.tiles.some((tile) => tile.x === feature.x && tile.y === feature.y),
+    );
+    if (trough) return { x: trough.x, y: trough.y };
+    return { ...camp.anchor };
+  }
+  return { x: state.width / 2, y: state.height / 2 };
+}
+
+function walkerStart(state: GameState): { x: number; y: number } {
+  const farmer = state.story?.farmerPresence;
+  if (farmer) return { x: farmer.tileX, y: farmer.tileY };
+  const house = state.features.find((feature) => feature.kind === "house");
+  if (house) return { x: house.x, y: house.y };
+  return { x: state.width / 2, y: state.height / 2 };
+}
+
+function placeWalker(state: GameState, x: number, y: number, label: string, walking: boolean): void {
+  const story = state.story;
+  if (!story) return;
+  if (!story.farmerPresence) {
+    story.farmerPresence = {
+      tileX: x,
+      tileY: y,
+      targetTileX: x,
+      targetTileY: y,
+      activeJob: "check_water",
+      activityLabel: label,
+      walkProgress: walking ? 0.4 : 1,
+      atHome: false,
+    };
+    return;
+  }
+  const farmer = story.farmerPresence;
+  farmer.tileX = x;
+  farmer.tileY = y;
+  farmer.targetTileX = x;
+  farmer.targetTileY = y;
+  farmer.activeJob = "check_water";
+  farmer.activityLabel = label;
+  farmer.walkProgress = walking ? 0.4 : 1;
+  farmer.atHome = false;
+  farmer.onHerdingDuty = false;
+}
+
+function noteDailyGoal(state: GameState): void {
+  const play = state.story?.dailyPlay;
+  const loop = state.story?.playerLoop;
+  if (!play || !loop) return;
+  if (loop.waterStatus === "due" || loop.waterStatus === "walking") {
+    play.goalText = "Water round: send someone to check the troughs.";
+    play.goalTarget = "water_check";
+    play.goalMet = false;
+    play.goalProgress = 0;
+    return;
+  }
+  if (loop.waterLastDone || loop.waterStatus === "done" || loop.waterJustFinished) {
+    play.goalText = "Water round done.";
+    play.goalTarget = "water_check";
+    play.goalMet = true;
+    play.goalProgress = 1;
+    return;
+  }
+  play.goalText = seasonAimLine(state);
+  play.goalTarget = "season_aim";
+  play.goalMet = false;
+}
+
+function failWaterRound(state: GameState, config: GameConfig): void {
+  const loop = ensurePlayerLoop(state, config);
+  loop.waterRoundsMissed += 1;
+  if (!isRainyMonth(loop.waterDueMonth, config)) loop.waterRoundsMissedDry += 1;
+  state.herd.condition = Math.max(
+    config.herd.conditionMin,
+    state.herd.condition - config.play.missedWaterRoundCondition,
+  );
+  loop.waterStatus = "idle";
+  loop.waterProgress = 0;
+  loop.waterJustFinished = false;
+  loop.waterLastDone = false;
+  if (state.story) {
+    state.story.lastDailyNote = `Troughs were not checked. Condition fell by ${config.play.missedWaterRoundCondition}.`;
+  }
+}
+
+function openWaterRound(state: GameState, slot: number): void {
+  const loop = ensurePlayerLoop(state);
+  loop.waterSlot = slot;
+  loop.waterStatus = "due";
+  loop.waterProgress = 0;
+  loop.waterJustFinished = false;
+  loop.waterLastDone = false;
+  loop.waterDueMonth = state.date.month;
+}
+
+function syncLickPrompt(state: GameState): void {
+  const loop = ensurePlayerLoop(state);
+  const key = aimForMonth(state.date.month);
+  if (loop.lickKey === key) return;
+  if (loop.lickStatus === "due") loop.lickMissed += 1;
+  loop.lickKey = key;
+  loop.lickStatus = "due";
+}
+
+function lockAim(record: SeasonAimRecord, met: boolean): void {
+  record.locked = true;
+  record.met = met;
+}
+
+export function tickPlayerLoop(state: GameState, config: GameConfig = CONFIG): void {
+  if (!state.story) return;
+  const loop = ensurePlayerLoop(state, config);
+  const month = state.date.month;
+  const aim = aimForMonth(month);
+  const line = conditionLine(config);
+  const record = loop.aims[aim];
+  if ((aim === "late_dry" || aim === "early_dry") && !record.locked) {
+    record.lowCondition = Math.min(record.lowCondition, state.herd.condition);
+  }
+  if (saleCountsBeforeDryPinch(month) && !loop.aims.rains.locked) {
+    const income = yearMoney(state).incomeNad;
+    loop.saleIncomeBeforeMayNad = income;
+    loop.aims.rains.salesNad = income;
+    loop.aims.rains.costTargetNad = restOfYearBillNad(state, config);
+  }
+  if (aim !== "late_dry" && !loop.aims.late_dry.locked) {
+    lockAim(loop.aims.late_dry, loop.aims.late_dry.lowCondition >= line);
+  }
+  if ((month === 5 || month === 6) && !loop.aims.rains.locked) {
+    lockAim(loop.aims.rains, Math.round(loop.aims.rains.salesNad) >= Math.round(loop.aims.rains.costTargetNad));
+  }
+  syncLickPrompt(state);
+  loop.daysPlayed += 1;
+  const interval = Math.max(1, config.play.waterRoundIntervalDays);
+  const slot = Math.floor(loop.daysPlayed / interval);
+  if (slot !== loop.waterSlot) {
+    if (loop.waterStatus === "due" || loop.waterStatus === "walking") failWaterRound(state, config);
+    openWaterRound(state, slot);
+  }
+  const outlook = failureOutlook(state, config);
+  if (!outlook.warningKey && loop.warningShown) loop.warningShown = null;
+  noteDailyGoal(state);
+}
+
+export function finalizeYearAims(state: GameState, config: GameConfig = CONFIG): void {
+  if (!state.story) return;
+  const loop = ensurePlayerLoop(state, config);
+  const line = conditionLine(config);
+  if (!loop.aims.rains.locked) {
+    loop.aims.rains.salesNad = loop.saleIncomeBeforeMayNad;
+    if (loop.aims.rains.costTargetNad <= 0) loop.aims.rains.costTargetNad = restOfYearBillNad(state, config);
+  }
+  if (!loop.aims.late_dry.locked) {
+    lockAim(loop.aims.late_dry, loop.aims.late_dry.lowCondition >= line);
+  }
+  if (!loop.aims.rains.locked) {
+    lockAim(loop.aims.rains, Math.round(loop.aims.rains.salesNad) >= Math.round(loop.aims.rains.costTargetNad));
+  }
+  if (!loop.aims.early_dry.locked) {
+    lockAim(loop.aims.early_dry, loop.aims.early_dry.lowCondition >= line);
+  }
+}
+
+export function startWaterRound(state: GameState): { ok: boolean; message: string } {
+  const loop = state.story ? ensurePlayerLoop(state) : null;
+  if (!loop || loop.waterStatus !== "due") return { ok: false, message: "No water round is waiting." };
+  const from = walkerStart(state);
+  const to = waterTarget(state);
+  loop.waterFromX = from.x;
+  loop.waterFromY = from.y;
+  loop.waterToX = to.x;
+  loop.waterToY = to.y;
+  loop.waterProgress = 0;
+  loop.waterStatus = "walking";
+  loop.waterJustFinished = false;
+  placeWalker(state, from.x, from.y, "Checking the trough", true);
+  return { ok: true, message: "Checking the trough." };
+}
+
+export function pumpWaterRound(state: GameState, deltaMs: number, config: GameConfig = CONFIG): void {
+  const loop = state.story?.playerLoop;
+  if (!loop || loop.waterStatus !== "walking") return;
+  const span = Math.max(1, config.play.waterRoundWalkMs);
+  loop.waterProgress = Math.min(1, loop.waterProgress + Math.max(0, deltaMs) / span);
+  const t = loop.waterProgress;
+  const x = loop.waterFromX + (loop.waterToX - loop.waterFromX) * t;
+  const y = loop.waterFromY + (loop.waterToY - loop.waterFromY) * t;
+  if (t >= 1) {
+    loop.waterStatus = "done";
+    loop.waterRoundsDone += 1;
+    loop.waterJustFinished = true;
+    loop.waterLastDone = true;
+    placeWalker(state, loop.waterToX, loop.waterToY, "Trough checked. Done.", false);
+    noteDailyGoal(state);
+    return;
+  }
+  placeWalker(state, x, y, "Checking the trough", true);
+}
+
+export function declineWaterRound(state: GameState, config: GameConfig = CONFIG): string {
+  const loop = state.story ? ensurePlayerLoop(state, config) : null;
+  if (!loop || (loop.waterStatus !== "due" && loop.waterStatus !== "walking")) {
+    return "No water round is waiting.";
+  }
+  failWaterRound(state, config);
+  noteDailyGoal(state);
+  return state.story?.lastDailyNote ?? "Water round missed.";
+}
+
+export function acknowledgeWaterRound(state: GameState): void {
+  const loop = state.story?.playerLoop;
+  if (!loop) return;
+  loop.waterJustFinished = false;
+  if (loop.waterStatus === "done") loop.waterStatus = "idle";
+  noteDailyGoal(state);
+}
+
+export function chooseSeasonLick(state: GameState, lick: LickChoice): string {
+  const loop = state.story ? ensurePlayerLoop(state) : null;
+  if (!loop || loop.lickStatus !== "due") return "No lick choice is waiting.";
+  const story = state.story;
+  if (!story?.costLevers) return "No lick choice is waiting.";
+  story.costLevers.lick = lick;
+  const wanted = seasonAppropriateLick(state.date.month);
+  const summerWanted = wanted.startsWith("summer");
+  const summerPicked = lick.startsWith("summer");
+  const matched = summerWanted ? summerPicked : lick === "winter_protein_urea";
+  loop.lickStatus = "done";
+  if (matched) {
+    loop.lickMatched += 1;
+    return "Lick set for this season.";
+  }
+  loop.lickMissed += 1;
+  return "Lick changed. It does not match this season.";
+}
+
+export function recommendedLick(state: GameState): LickChoice {
+  return seasonAppropriateLick(state.date.month);
+}
+
+function grassDays(state: GameState, config: GameConfig): { days: number; name: string } | null {
+  const camp = herdCamp(state);
+  if (!camp) return null;
+  const days = grazingDaysLeft(camp, state.herd, config, dayScaleFor(state));
+  return { days, name: camp.name };
+}
+
+export function monthsOfCash(state: GameState, config: GameConfig = CONFIG): { months: number; bill: number } {
+  const bill = monthlyOperatingCosts(state, config).total;
+  if (bill <= 0) return { months: 99, bill: 0 };
+  return { months: state.cashNad / bill, bill };
+}
+
+export type FailureOutlook = {
+  months: number;
+  bill: number;
+  grassDays: number | null;
+  grassName: string;
+  cashWarn: boolean;
+  cashUrgent: boolean;
+  grassWarn: boolean;
+  conditionWarn: boolean;
+  warningKey: string | null;
+  line: string;
+};
+
+export function failureOutlook(state: GameState, config: GameConfig = CONFIG): FailureOutlook {
+  const cash = monthsOfCash(state, config);
+  const grass = grassDays(state, config);
+  const cashUrgent = cash.months <= config.play.cashWarnUrgentMonths;
+  const cashWarn = cash.months <= config.play.cashWarnMonths;
+  const grassWarn = grass !== null && grass.days <= config.play.grassWarnDays;
+  const conditionWarn = state.herd.condition <= config.play.conditionWarn;
+  let warningKey: string | null = null;
+  if (cashUrgent) warningKey = "cash-urgent";
+  else if (cashWarn) warningKey = "cash-watch";
+  else if (conditionWarn) warningKey = "condition";
+  else if (grassWarn && grass) warningKey = `grass-${state.herd.campId}`;
+  const bits: string[] = [];
+  if (cashWarn) {
+    const shown = Math.max(0, Math.floor(cash.months));
+    bits.push(`Cash covers ${shown} ${shown === 1 ? "month" : "months"} at ${formatNad(cash.bill)} a month.`);
+  }
+  if (grass) bits.push(`Grass in ${grass.name}: about ${Math.max(0, Math.round(grass.days))} days.`);
+  if (conditionWarn) bits.push(`Condition is ${Math.round(state.herd.condition)}.`);
+  return {
+    months: cash.months,
+    bill: cash.bill,
+    grassDays: grass?.days ?? null,
+    grassName: grass?.name ?? "",
+    cashWarn,
+    cashUrgent,
+    grassWarn,
+    conditionWarn,
+    warningKey,
+    line: bits.join(" "),
+  };
+}
+
+export function dismissWarning(state: GameState, key: string): void {
+  const loop = state.story ? ensurePlayerLoop(state) : null;
+  if (!loop) return;
+  loop.warningShown = key;
+}
+
+export function bestGrassCampId(state: GameState, config: GameConfig = CONFIG): number | null {
+  const scale = dayScaleFor(state);
+  let bestId: number | null = null;
+  let bestDays = -1;
+  for (const camp of state.camps) {
+    if (camp.id < 0) continue;
+    const days = campDaysRemaining(
+      { ...state.herd, daysInCamp: camp.id === state.herd.campId ? state.herd.daysInCamp : 0 },
+      camp,
+      state.date,
+      config,
+      scale,
+    );
+    if (days > bestDays) {
+      bestDays = days;
+      bestId = camp.id;
+    }
+  }
+  return bestId;
+}
+
+export function suggestSale(state: GameState, config: GameConfig = CONFIG): SuggestedSale | null {
+  const loop = state.story?.playerLoop;
+  const outlook = failureOutlook(state, config);
+  const saleGap = loop ? Math.max(0, loop.aims.rains.costTargetNad - loop.saleIncomeBeforeMayNad) : 0;
+  const cashGap = outlook.cashWarn ? Math.max(0, outlook.bill * config.play.cashWarnMonths - state.cashNad) : 0;
+  const need = Math.max(saleGap, cashGap, 1);
+  for (const stockClass of SALE_ORDER) {
+    const have = state.story?.composition[stockClass] ?? 0;
+    if (have <= 0) continue;
+    let chosen = 0;
+    let total = 0;
+    for (let count = 1; count <= have; count += 1) {
+      const quote = quoteSale(state, stockClass, count, "auction", config);
+      if ("reason" in quote) break;
+      chosen = count;
+      total = quote.totalNad;
+      if (quote.totalNad >= need) break;
+    }
+    if (chosen > 0 && (total >= need || stockClass === "cow")) {
+      return {
+        stockClass,
+        count: chosen,
+        label: STOCK_CLASS_LABELS[stockClass].toLowerCase(),
+        totalNad: total,
+      };
+    }
+  }
+  return null;
+}
+
+/** Cut the levers the monthly bill already uses: farmhand, bakkie runs, lick, pump. */
+export function cutMonthlyBill(state: GameState): string {
+  const story = state.story;
+  if (!story?.costLevers) return "Nothing to cut.";
+  const notes: string[] = [];
+  if (story.farmhand.hired) {
+    story.farmhand.hired = false;
+    story.farmhand.job = null;
+    if (story.farmhandPresence) story.farmhandPresence.activityLabel = "Let go";
+    notes.push("Farmhand let go.");
+  }
+  if (story.costLevers.bakkieRunsPerMonth > STEP2.bakkieRunsMin) {
+    story.costLevers.bakkieRunsPerMonth = STEP2.bakkieRunsMin;
+    notes.push("Bakkie runs cut to the low end.");
+  }
+  if (story.costLevers.pump === "diesel") {
+    story.costLevers.pump = "windmill";
+    notes.push("Pump switched off diesel and onto the windmill.");
+  }
+  if (story.costLevers.lick === "summer_phosphate_p12") {
+    story.costLevers.lick = "summer_phosphate_p6";
+    notes.push("Lick switched to the cheaper summer phosphate.");
+  }
+  if (notes.length === 0) return "The bill is already on the cheap settings.";
+  return notes.join(" ");
+}
+
+export function seasonAimLine(state: GameState, config: GameConfig = CONFIG): string {
+  if (!state.story) return "";
+  const loop = ensurePlayerLoop(state, config);
+  const id = aimForMonth(state.date.month);
+  const line = conditionLine(config);
+  const record = loop.aims[id];
+  let aim: string;
+  if (id === "rains") {
+    const sales = Math.round(
+      saleCountsBeforeDryPinch(state.date.month) ? yearMoney(state).incomeNad : loop.saleIncomeBeforeMayNad,
+    );
+    const target = Math.round(record.costTargetNad || restOfYearBillNad(state, config));
+    const mark = record.locked ? (record.met ? "Aim met." : "Aim missed.") : "Aim:";
+    aim = `${mark} Sell enough before May to cover May and June. Sold ${formatNad(sales)} of ${formatNad(target)}.`;
+  } else {
+    const now = Math.round(state.herd.condition);
+    const low = Math.round(record.lowCondition);
+    const where = id === "early_dry" ? "through the early dry" : "through the dry";
+    if (record.locked && record.met === false) {
+      aim = `Aim missed: condition fell to ${low}. The line ${where} is ${line}.`;
+    } else if (record.locked && record.met) {
+      aim = `Aim met: condition stayed at ${low} or better ${where}. The line is ${line}.`;
+    } else {
+      aim = `Aim: Keep condition at ${line} or better ${where}. Now ${now}.`;
+    }
+  }
+  const outlook = failureOutlook(state, config);
+  const warn = outlook.warningKey ? outlook.line : "";
+  const water =
+    loop.waterJustFinished || loop.waterStatus === "done" ? "Water round: done." : "";
+  return [aim, water, warn].filter(Boolean).join(" ");
+}
+
+export function activePrompt(state: GameState, config: GameConfig = CONFIG): PlayerPrompt | null {
+  if (!state.story) return null;
+  const loop = ensurePlayerLoop(state, config);
+  const outlook = failureOutlook(state, config);
+  if (outlook.warningKey && loop.warningShown !== outlook.warningKey) {
+    const sale = suggestSale(state, config);
+    const moveId = bestGrassCampId(state, config);
+    const move = state.camps.find((camp) => camp.id === moveId);
+    return {
+      kind: "warning",
+      key: outlook.warningKey,
+      title: outlook.cashUrgent ? "Cash is running out" : "Trouble ahead",
+      body: `${outlook.line} Sell stock, cut the monthly bill, or move the herd before this becomes final.`,
+      sale,
+      moveCampId: move && move.id !== state.herd.campId ? move.id : null,
+      moveName: move && move.id !== state.herd.campId ? move.name : "",
+    };
+  }
+  if (loop.waterStatus === "due") {
+    return {
+      kind: "water",
+      phase: "due",
+      title: "Water round",
+      body: "The troughs need a look. Send someone, then the round can be marked done.",
+    };
+  }
+  if (loop.waterStatus === "walking") {
+    return {
+      kind: "water",
+      phase: "walking",
+      title: "Water round",
+      body: "Someone is walking the troughs.",
+    };
+  }
+  if (loop.waterJustFinished || loop.waterStatus === "done") {
+    return {
+      kind: "water",
+      phase: "done",
+      title: "Water round",
+      body: "Done. The troughs were checked.",
+    };
+  }
+  if (loop.lickStatus === "due") {
+    const lick = recommendedLick(state);
+    const name = lick === "winter_protein_urea" ? "winter protein lick" : "summer phosphate lick";
+    return {
+      kind: "lick",
+      title: "Season lick",
+      body: `The season turned. This season wants the ${name}. Choose what goes in the trough.`,
+      recommended: lick,
+    };
+  }
+  return null;
+}
+
+export function gameOverText(state: GameState, reason: "bankrupt" | "herdLost", config: GameConfig = CONFIG): string {
+  const outlook = failureOutlook(state, config);
+  const cash = formatNad(state.cashNad);
+  const bill = formatNad(outlook.bill);
+  if (reason === "bankrupt") {
+    return `The cash ran out. The farm was spending about ${bill} a month and cash reached ${cash}. Sales did not cover the bill.`;
+  }
+  const grass =
+    outlook.grassDays === null
+      ? ""
+      : ` Grass in ${outlook.grassName} was about ${Math.max(0, Math.round(outlook.grassDays))} days.`;
+  return `The herd failed. Condition is ${Math.round(state.herd.condition)} and ${state.herd.headCount} head are left.${grass}`;
+}
+
+export type AimCardLine = {
+  id: "lateDry" | "saleBeforeMay" | "earlyDry" | "seasonLick";
+  met: boolean;
+  label: string;
+  detail: string;
+};
+
+export function yearAimLines(state: GameState, config: GameConfig = CONFIG): AimCardLine[] {
+  const loop = state.story ? ensurePlayerLoop(state, config) : null;
+  if (!loop) return [];
+  const line = conditionLine(config);
+  const dry = (id: "late_dry" | "early_dry", cardId: "lateDry" | "earlyDry", label: string): AimCardLine => {
+    const record = loop.aims[id];
+    const met = record.met === true;
+    const low = record.lowCondition.toFixed(0);
+    return {
+      id: cardId,
+      met,
+      label,
+      detail: met ? `Condition stayed at ${low}. The line is ${line}.` : `Condition fell to ${low}. The line is ${line}.`,
+    };
+  };
+  const sales = Math.round(loop.aims.rains.salesNad);
+  const target = Math.round(loop.aims.rains.costTargetNad);
+  const lickMet = loop.lickMatched > 0 && loop.lickMissed === 0;
+  return [
+    dry("late_dry", "lateDry", `Keep condition at ${line} or better through the dry`),
+    {
+      id: "saleBeforeMay",
+      met: loop.aims.rains.met === true,
+      label: "Sell enough stock before May to cover May and June",
+      detail: `Sold ${formatNad(sales)} of ${formatNad(target)}.`,
+    },
+    dry("early_dry", "earlyDry", `Keep condition at ${line} or better through the early dry`),
+    {
+      id: "seasonLick",
+      met: lickMet,
+      label: "Choose the season lick when the season turns",
+      detail: lickMet
+        ? `Chosen ${loop.lickMatched} time${loop.lickMatched === 1 ? "" : "s"}.`
+        : `Missed ${loop.lickMissed} lick choice${loop.lickMissed === 1 ? "" : "s"}.`,
+    },
+  ];
+}
+
+export function waterYearLine(state: GameState): string {
+  const loop = state.story?.playerLoop;
+  if (!loop) return "Water rounds were not recorded.";
+  if (loop.waterRoundsDone > 0 && loop.waterRoundsMissedDry === 0) {
+    return `Water rounds: ${loop.waterRoundsDone} done in play, none missed in the dry. Met.`;
+  }
+  return `Water rounds: ${loop.waterRoundsDone} done, ${loop.waterRoundsMissedDry} missed in the dry. Missed.`;
+}
+
+export function noDash(text: string): boolean {
+  return !text.includes("\u2013") && !text.includes("\u2014");
+}

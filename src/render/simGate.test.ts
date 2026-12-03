@@ -8,6 +8,7 @@ const clear = {
   gameOver: false,
   market: false,
   startOrPicker: false,
+  playerPrompt: false,
 };
 
 describe("sim gate", () => {
@@ -22,6 +23,7 @@ describe("sim gate", () => {
     "gameOver",
     "market",
     "startOrPicker",
+    "playerPrompt",
   ] as const)("pauses the clock while %s is open", (key) => {
     expect(isSimBlocked({ ...clear, [key]: true })).toBe(true);
   });

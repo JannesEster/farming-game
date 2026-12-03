@@ -6,6 +6,7 @@ import { defaultCostLevers, defaultInfrastructureWear } from "./levers";
 import { defaultFarmerPresence } from "./herding";
 import { repairStuckTransit } from "./transit";
 import { DEFAULT_PLAYER_DISPLAY_NAME } from "./playerName";
+import { ensurePlayerLoop } from "./playerLoop";
 import { defaultWorkGrid, freshDailyPlay } from "./workGrid";
 import { createStoryState, defaultComposition } from "./story";
 import type { GameState } from "./types";
@@ -173,6 +174,7 @@ export function migrateState(state: GameState): GameState {
     if (state.story.soldBeforeDryPinch === undefined) state.story.soldBeforeDryPinch = false;
     if (state.story.julyJobsExplained === undefined) state.story.julyJobsExplained = false;
     if (state.story.julyJobsSeen === undefined) state.story.julyJobsSeen = false;
+    ensurePlayerLoop(state);
   }
   if (state.story && state.story.waterCheckExplained === undefined) {
     state.story.waterCheckExplained = false;

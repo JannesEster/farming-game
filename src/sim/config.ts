@@ -387,10 +387,34 @@ export type GameConfig = {
     /** assumption, tune by eye, not sourced. A painted gate sprite is used once the opening is at least this many pixels wide. */
     gateSpriteMinScreenPx: number;
   };
+  /**
+   * Season aims, warnings, and the jobs that wait for the player.
+   * Every number here is assumption, tune by eye, not sourced.
+   */
+  play: {
+    /** assumption, tune by eye, not sourced. Game days between water rounds. */
+    waterRoundIntervalDays: number;
+    /** assumption, tune by eye, not sourced. Condition lost when a due water round is skipped. */
+    missedWaterRoundCondition: number;
+    /** assumption, tune by eye, not sourced. How long the trough walk takes on screen, in real milliseconds. */
+    waterRoundWalkMs: number;
+    /** assumption, tune by eye, not sourced. Warn when cash covers this many months or fewer at the current bill. */
+    cashWarnMonths: number;
+    /** assumption, tune by eye, not sourced. Warn again when cash covers this many months or fewer. */
+    cashWarnUrgentMonths: number;
+    /**
+     * assumption, tune by eye, not sourced.
+     * Warn when this camp has this many days of grass or fewer.
+     * Opening camps sit above this. The move line already turns on under 2 days.
+     */
+    grassWarnDays: number;
+    /** assumption, tune by eye, not sourced. Warn when condition is at or below this, still above a lost herd. */
+    conditionWarn: number;
+  };
   score: {
     /** assumption, tune by eye, not sourced. Year score starts here and only falls. */
     start: number;
-    /** assumption, tune by eye, not sourced. Each first-year goal the player missed. */
+    /** assumption, tune by eye, not sourced. Each season aim the player missed. */
     missedGoalPenalty: number;
     /** assumption, tune by eye, not sourced. Each milestone still unpaid at the year card. */
     unpaidMilestonePenalty: number;
@@ -796,6 +820,17 @@ export const CONFIG: GameConfig = {
     minRoadScreenPx: 2.2,
     // assumption, tune by eye, not sourced. See GameConfig.view.gateSpriteMinScreenPx.
     gateSpriteMinScreenPx: 16,
+  },
+
+  play: {
+    // assumption, tune by eye, not sourced. See GameConfig.play.
+    waterRoundIntervalDays: 7,
+    missedWaterRoundCondition: 3,
+    waterRoundWalkMs: 2800,
+    cashWarnMonths: 4,
+    cashWarnUrgentMonths: 2,
+    grassWarnDays: 2,
+    conditionWarn: 40,
   },
 
   score: {

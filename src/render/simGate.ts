@@ -16,6 +16,8 @@ export type SimBlockers = {
   gameOver: boolean;
   market: boolean;
   startOrPicker: boolean;
+  /** Water round, lick choice, or the early warning card. */
+  playerPrompt: boolean;
 };
 
 export function isSimBlocked(blockers: SimBlockers): boolean {
@@ -25,7 +27,8 @@ export function isSimBlocked(blockers: SimBlockers): boolean {
     blockers.yearEnd ||
     blockers.gameOver ||
     blockers.market ||
-    blockers.startOrPicker
+    blockers.startOrPicker ||
+    blockers.playerPrompt
   );
 }
 

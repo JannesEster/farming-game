@@ -21,6 +21,7 @@ import { tickDailyEscapes } from "./escapes";
 import { tickPlayerEvents } from "./playerEvents";
 import { defaultFarmerPresence } from "./herding";
 import { DEFAULT_PLAYER_DISPLAY_NAME } from "./playerName";
+import { tickPlayerLoop } from "./playerLoop";
 import { defaultWorkGrid, freshDailyPlay, tickDailyGoal, tickFarmhandWorld } from "./workGrid";
 import { tickPeopleSchedule } from "./people";
 import { tickFarmhand } from "./workers";
@@ -135,6 +136,7 @@ export function afterFeedDay(
   tickFarmhandWorld(state, config);
   tickPeopleSchedule(state, config);
   tickDailyGoal(state, config);
+  tickPlayerLoop(state, config);
 
   const notes = applyStarvationDay(state, feedContextForHerd(state, config), config);
   if (notes.length) state.story.lastDailyNote = notes[notes.length - 1];
