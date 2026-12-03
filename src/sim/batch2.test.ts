@@ -8,7 +8,7 @@ import { campDaysRemaining, dayScaleFor, moveAdvice } from "./grazing";
 import { createRng } from "./rng";
 import { censusSeasonTargetMm, dailyRainMm } from "./rainfall";
 import { beginSaleConvoy, tickSaleConvoyRealtime } from "./sales";
-import { ensurePlayerLoop } from "./playerLoop";
+import { acknowledgeWaterRound, ensurePlayerLoop, pumpWaterRound, startWaterRound } from "./playerLoop";
 import { julyJobsBanner, julyWaterLine } from "./workGrid";
 import { yearMoney, closeMonth } from "./seasonCycle";
 import { createStoryState } from "./story";
@@ -277,6 +277,12 @@ function runPlayedYear(seed: number, mode: "stay" | "rotate") {
   while (guard < 80) {
     guard += 1;
     if (guard > 1 && state.date.month === 7 && state.date.day === 1) break;
+    if (state.story?.playerLoop?.waterStatus === "due" || !state.story?.playerLoop) {
+      if (startWaterRound(state).ok) {
+        pumpWaterRound(state, 100000);
+        acknowledgeWaterRound(state);
+      }
+    }
     if (mode === "rotate") {
       const scale = dayScaleFor(state);
       const here = findCamp(state, state.herd.campId);

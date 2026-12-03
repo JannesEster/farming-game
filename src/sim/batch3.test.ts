@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "./config";
 import { applySale, monthlyOperatingCosts, quoteSale } from "./economy";
+import { realMsPerGameHour, type DayLengthSeconds } from "./clock";
+import { queueHusbandryWarnings } from "./consequences";
+import { LETTER_INBOX_CAP } from "./notifications";
+import { beginSaleConvoy, tickSaleConvoyRealtime } from "./sales";
+import { formatNad } from "./format";
 import { cashAfterPurchase, generateFarmOffers } from "../picker/generateOffers";
 import { stateFromOfferCard } from "../integration/pickerAdapter";
 import { buildYearEndReport, createYearBaseline } from "../integration/goals";
@@ -13,18 +18,22 @@ import { parseSlotPayload, SAVE_FORMAT_VERSION } from "../integration/saveSlots"
 import {
   acknowledgeWaterRound,
   activePrompt,
+  bookedSalesNad,
   chooseSeasonLick,
   cutMonthlyBill,
   declineWaterRound,
+  dismissWarning,
   failureOutlook,
   finalizeYearAims,
   gameOverText,
   noDash,
   pumpWaterRound,
   seasonAimLine,
+  settleHiredWaterRound,
   startWaterRound,
   suggestSale,
   tickPlayerLoop,
+  waterApproachFrom,
   waterYearLine,
   yearAimLines,
 } from "./playerLoop";
@@ -329,5 +338,217 @@ describe("save migration", () => {
     expect(parsed?.yearStart?.meta.farmYear).toBe(2);
     expect(parsed?.yearStart?.state.cashNad).toBeGreaterThan(0);
     expect(parsed?.state.cashNad).toBe(-30000);
+  });
+});
+
+function realMinutesBetweenWaterRounds(dayLength: DayLengthSeconds, speed: number): number {
+  let dayMs = 0;
+  for (let hour = 0; hour < 24; hour += 1) dayMs += realMsPerGameHour(hour, dayLength);
+  return (dayMs * CONFIG.play.waterRoundIntervalDays) / speed / 60000;
+}
+
+describe("review fixes", () => {
+  it("spaces water rounds further apart than a couple of real minutes at every speed", () => {
+    for (const dayLength of [180, 240, 300] as const) {
+      expect(realMinutesBetweenWaterRounds(dayLength, 1)).toBeGreaterThan(2);
+      expect(realMinutesBetweenWaterRounds(dayLength, 2)).toBeGreaterThan(2);
+      expect(realMinutesBetweenWaterRounds(dayLength, 3)).toBeGreaterThan(2);
+    }
+  });
+
+  it("starts the water walk close to the trough", () => {
+    const state = createGame(80);
+    const started = startWaterRound(state);
+    expect(started.ok).toBe(true);
+    const loop = state.story?.playerLoop;
+    if (!loop) throw new Error("missing loop");
+    const dist = Math.hypot(loop.waterFromX - loop.waterToX, loop.waterFromY - loop.waterToY);
+    expect(dist).toBeGreaterThan(0.5);
+    expect(dist).toBeLessThanOrEqual(CONFIG.play.waterApproachTiles + 0.01);
+    const far = waterApproachFrom({ x: 0, y: 0 }, { x: 100, y: 0 }, CONFIG.play.waterApproachTiles);
+    expect(far.x).toBeCloseTo(100 - CONFIG.play.waterApproachTiles, 5);
+  });
+
+  it("charges a dry skip harder than a rainy one, and one skip does not empty the herd", () => {
+    const dry = createGame(81);
+    dry.date = { ...dry.date, month: 8 };
+    const dryHead = dry.herd.headCount;
+    const dryBefore = dry.herd.condition;
+    declineWaterRound(dry);
+    expect(dry.herd.headCount).toBe(dryHead);
+    expect(dryBefore - dry.herd.condition).toBeCloseTo(CONFIG.play.missedWaterRoundConditionDry, 5);
+    expect(dry.herd.condition).toBeGreaterThan(CONFIG.story.deathMaxCondition);
+
+    const wet = createGame(82);
+    wet.date = { ...wet.date, month: 1 };
+    const wetBefore = wet.herd.condition;
+    declineWaterRound(wet);
+    expect(wetBefore - wet.herd.condition).toBeCloseTo(CONFIG.play.missedWaterRoundCondition, 5);
+    expect(CONFIG.play.missedWaterRoundConditionDry).toBeGreaterThan(CONFIG.play.missedWaterRoundCondition);
+  });
+
+  it("lets a hired farmhand finish the round without a miss", () => {
+    const state = createGame(83);
+    const unpaid = monthlyOperatingCosts(state).total;
+    state.story!.farmhand.hired = true;
+    const paid = monthlyOperatingCosts(state).total;
+    expect(paid).toBeGreaterThan(unpaid);
+    const before = state.herd.condition;
+    expect(settleHiredWaterRound(state)).toBe(true);
+    expect(state.story?.playerLoop?.waterRoundsDone).toBe(1);
+    expect(state.story?.playerLoop?.waterRoundsMissed).toBe(0);
+    expect(state.herd.condition).toBe(before);
+    expect(activePrompt(state)?.kind).not.toBe("water");
+    expect(state.story?.lastDailyNote).toContain("Farmhand");
+  });
+
+  it("updates the sale aim when the cheque is paid, and a second confirm does not pay twice", () => {
+    const state = createGame(84);
+    state.date = { ...state.date, month: 4, day: 2 };
+    tickPlayerLoop(state);
+    const beforeSales = bookedSalesNad(state);
+    const quote = quoteSale(state, "tolly", 2, "auction");
+    expect("totalNad" in quote).toBe(true);
+    if (!("totalNad" in quote)) return;
+    const cash = state.cashNad;
+    const head = state.herd.headCount;
+    const first = beginSaleConvoy(state, "tolly", 2, "auction", quote);
+    expect(first.ok).toBe(true);
+    const second = beginSaleConvoy(state, "tolly", 2, "auction", quote);
+    expect(second.ok).toBe(false);
+    expect(state.herd.headCount).toBe(head);
+    const convoy = state.story?.saleConvoy;
+    if (!convoy) throw new Error("missing convoy");
+    convoy.phase = "truck_depart";
+    convoy.phaseProgress = 0;
+    tickSaleConvoyRealtime(state, 1_000_000, 1);
+    expect(state.story?.saleConvoy?.paid).toBe(true);
+    expect(state.cashNad).toBeCloseTo(cash + quote.totalNad, 0);
+    expect(bookedSalesNad(state)).toBeCloseTo(beforeSales + quote.totalNad, 0);
+    expect(seasonAimLine(state)).toContain(formatNad(Math.round(beforeSales + quote.totalNad)));
+    const paidCash = state.cashNad;
+    const booked = bookedSalesNad(state);
+    tickSaleConvoyRealtime(state, 1_000_000, 1);
+    expect(state.cashNad).toBe(paidCash);
+    expect(bookedSalesNad(state)).toBe(booked);
+    expect(state.herd.headCount).toBeLessThan(head);
+  });
+
+  it("does not bring the same trouble card back the next morning", () => {
+    const state = createGame(85);
+    const bill = monthlyOperatingCosts(state).total;
+    state.cashNad = bill * 3.2;
+    tickPlayerLoop(state);
+    const first = activePrompt(state);
+    expect(first?.kind).toBe("warning");
+    if (first?.kind !== "warning") return;
+    dismissWarning(state, first.key);
+    expect(activePrompt(state)?.kind).not.toBe("warning");
+    stepDay(state);
+    stepDay(state);
+    const again = activePrompt(state);
+    const shown = again?.kind === "warning" ? again.key : null;
+    expect(shown).not.toBe(first.key);
+  });
+
+  it("keeps letters to a handful and does not stack worn camps", () => {
+    const state = createGame(86);
+    for (let day = 0; day < 48; day += 1) stepDay(state);
+    const letters = state.notifications?.letters ?? [];
+    expect(letters.length).toBeLessThanOrEqual(LETTER_INBOX_CAP);
+    expect(letters.length).toBeGreaterThan(0);
+    expect(new Set(letters.map((letter) => letter.title)).size).toBe(letters.length);
+
+    const camps = state.camps.filter((camp) => camp.id >= 0);
+    state.herd.campId = camps[0]!.id;
+    state.herd.daysInCamp = 999;
+    queueHusbandryWarnings(state);
+    state.herd.campId = camps[1]!.id;
+    state.herd.daysInCamp = 999;
+    queueHusbandryWarnings(state);
+    const worn = (state.notifications?.alerts ?? []).filter((alert) => alert.key.startsWith("worn-"));
+    expect(worn).toHaveLength(1);
+    expect(worn[0]?.key).toBe(`worn-${camps[1]!.id}`);
+  });
+
+  it("skipping every water round is clearly worse than doing them, and the herd is still there", () => {
+    const play = (skipWater: boolean): { score: number; condition: number; head: number; cash: number } => {
+      const card = generateFarmOffers(88021).find((offer) => offer.id === "otjozondjupa-ranch");
+      if (!card) throw new Error("missing offer");
+      const state = stateFromOfferCard(card);
+      state.cashNad = cashAfterPurchase(card.askingPriceNad);
+      let baseline = createYearBaseline(state, 1);
+      let milestones = { ...flags };
+      let score = 0;
+      for (let guard = 0; guard < 40; guard += 1) {
+        const loop = state.story?.playerLoop;
+        if (!skipWater && (!loop || loop.waterStatus === "due")) finishDueRound(state);
+        if (skipWater && loop && (loop.waterStatus === "due" || loop.waterStatus === "walking")) {
+          declineWaterRound(state);
+        }
+        if (state.story?.playerLoop?.lickStatus === "due") {
+          chooseSeasonLick(
+            state,
+            state.date.month >= 5 && state.date.month <= 10 ? "winter_protein_urea" : "summer_phosphate_p12",
+          );
+        }
+        if (state.date.month === 4) {
+          const target = state.story?.playerLoop?.aims.rains.costTargetNad ?? 0;
+          if (bookedSalesNad(state) < target) {
+            for (const stockClass of ["tolly", "ox", "heifer", "stoor"] as const) {
+              if (bookedSalesNad(state) >= target) break;
+              const have = state.story?.composition[stockClass] ?? 0;
+              if (have <= 0) continue;
+              const quote = quoteSale(state, stockClass, have, "auction");
+              if ("totalNad" in quote) applySale(state, quote);
+            }
+          }
+        }
+        const scale = dayScaleFor(state);
+        const here = findCamp(state, state.herd.campId);
+        const left = here ? campDaysRemaining(state.herd, here, state.date, CONFIG, scale) : 0;
+        if (!here || left < 2) {
+          let best = here;
+          let bestDays = left;
+          for (const camp of state.camps) {
+            if (camp.id < 0 || camp.id === state.herd.campId) continue;
+            const days = campDaysRemaining({ ...state.herd, daysInCamp: 0 }, camp, state.date, CONFIG, scale);
+            if (!best || days > bestDays) {
+              best = camp;
+              bestDays = days;
+            }
+          }
+          if (best && best.id !== state.herd.campId) {
+            state.herd.campId = best.id;
+            state.herd.daysInCamp = 0;
+            state.herd.transit = null;
+          }
+        }
+        stepDay(state);
+        milestones = detectMilestones(state, milestones);
+        if (state.date.month === 7 && state.date.day === 1 && guard > 0) {
+          const report = buildYearEndReport(state, 1, baseline, milestones, { bankrupt: false, herdLost: false });
+          score = report.score;
+          return {
+            score,
+            condition: state.herd.condition,
+            head: state.herd.headCount,
+            cash: state.cashNad,
+          };
+        }
+      }
+      throw new Error("year did not finish");
+    };
+
+    const careful = play(false);
+    const skipped = play(true);
+    expect(careful.score).toBeGreaterThanOrEqual(75);
+    expect(careful.condition).toBeGreaterThan(CONFIG.story.breedingResumeCondition);
+    expect(skipped.score).toBeLessThan(75);
+    expect(skipped.score).toBeLessThan(careful.score - 15);
+    expect(skipped.condition).toBeLessThan(careful.condition - 20);
+    expect(skipped.condition).toBeGreaterThan(CONFIG.story.deathMaxCondition);
+    expect(skipped.head).toBeGreaterThan(60);
+    expect(skipped.cash).toBeGreaterThan(0);
   });
 });

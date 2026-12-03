@@ -394,8 +394,26 @@ export type GameConfig = {
   play: {
     /** assumption, tune by eye, not sourced. Game days between water rounds. */
     waterRoundIntervalDays: number;
-    /** assumption, tune by eye, not sourced. Condition lost when a due water round is skipped. */
+    /**
+     * assumption, tune by eye, not sourced.
+     * Condition lost when a due water round is skipped in a rainy month.
+     * Smaller than the dry penalty: rain is already in the troughs.
+     */
     missedWaterRoundCondition: number;
+    /**
+     * assumption, tune by eye, not sourced.
+     * Condition lost when a due water round is skipped in the dry.
+     * A year of skips should pull condition through the breeding line.
+     * One skip must not empty the herd.
+     */
+    missedWaterRoundConditionDry: number;
+    /**
+     * assumption, tune by eye, not sourced.
+     * Map units from the trough where the check starts, so the farmer and the trough fit in one view.
+     */
+    waterApproachTiles: number;
+    /** assumption, tune by eye, not sourced. Farmer height on screen while a water round is on camera. */
+    waterFarmerMinPx: number;
     /** assumption, tune by eye, not sourced. How long the trough walk takes on screen, in real milliseconds. */
     waterRoundWalkMs: number;
     /** assumption, tune by eye, not sourced. Warn when cash covers this many months or fewer at the current bill. */
@@ -825,7 +843,10 @@ export const CONFIG: GameConfig = {
   play: {
     // assumption, tune by eye, not sourced. See GameConfig.play.
     waterRoundIntervalDays: 7,
-    missedWaterRoundCondition: 3,
+    missedWaterRoundCondition: 4,
+    missedWaterRoundConditionDry: 12,
+    waterApproachTiles: 8,
+    waterFarmerMinPx: 48,
     waterRoundWalkMs: 2800,
     cashWarnMonths: 4,
     cashWarnUrgentMonths: 2,

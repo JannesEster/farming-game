@@ -48,5 +48,17 @@ describe("game over keeps the save", () => {
     expect(restored?.meta.gameOverReason).toBeNull();
     expect(restored?.meta.farmYear).toBe(2);
     expect(restored?.yearStart?.state.cashNad).toBe(111000);
+
+    const again = readSlot(getActiveSlotId());
+    if (!again) throw new Error("missing slot");
+    again.state.cashNad = -30000;
+    flow.onSimDayAdvanced(again.state);
+    expect(flow.getPhase()).toBe("gameOver");
+    document.getElementById("flow-gameover-reload")?.click();
+    expect(flow.getPhase()).toBe("playing");
+    const second = readSlot(getActiveSlotId());
+    expect(second?.state.cashNad).toBe(111000);
+    expect(second?.yearStart?.state.cashNad).toBe(111000);
+    expect(second?.meta.gameOverReason).toBeNull();
   });
 });

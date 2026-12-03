@@ -240,21 +240,41 @@ function noteDailyGoal(state: GameState): void {
   play.goalMet = false;
 }
 
+function waterMissPenalty(month: number, config: GameConfig): number {
+  return isRainyMonth(month, config)
+    ? config.play.missedWaterRoundCondition
+    : config.play.missedWaterRoundConditionDry;
+}
+
 function failWaterRound(state: GameState, config: GameConfig): void {
   const loop = ensurePlayerLoop(state, config);
+  const loss = waterMissPenalty(loop.waterDueMonth, config);
   loop.waterRoundsMissed += 1;
   if (!isRainyMonth(loop.waterDueMonth, config)) loop.waterRoundsMissedDry += 1;
-  state.herd.condition = Math.max(
-    config.herd.conditionMin,
-    state.herd.condition - config.play.missedWaterRoundCondition,
-  );
+  state.herd.condition = Math.max(config.herd.conditionMin, state.herd.condition - loss);
   loop.waterStatus = "idle";
   loop.waterProgress = 0;
   loop.waterJustFinished = false;
   loop.waterLastDone = false;
   if (state.story) {
-    state.story.lastDailyNote = `Troughs were not checked. Condition fell by ${config.play.missedWaterRoundCondition}.`;
+    state.story.lastDailyNote = `Troughs were not checked. Condition fell by ${loss}.`;
   }
+}
+
+/** A hired farmhand walks the round. The wage is already on the monthly bill. */
+export function settleHiredWaterRound(state: GameState): boolean {
+  const story = state.story;
+  if (!story?.farmhand.hired) return false;
+  const loop = ensurePlayerLoop(state);
+  if (loop.waterStatus !== "due" && loop.waterStatus !== "walking") return false;
+  loop.waterRoundsDone += 1;
+  loop.waterStatus = "idle";
+  loop.waterProgress = 1;
+  loop.waterJustFinished = false;
+  loop.waterLastDone = true;
+  story.lastDailyNote = "Farmhand checked the troughs.";
+  noteDailyGoal(state);
+  return true;
 }
 
 function openWaterRound(state: GameState, slot: number): void {
@@ -304,6 +324,7 @@ export function tickPlayerLoop(state: GameState, config: GameConfig = CONFIG): v
     lockAim(loop.aims.rains, Math.round(loop.aims.rains.salesNad) >= Math.round(loop.aims.rains.costTargetNad));
   }
   syncLickPrompt(state);
+  settleHiredWaterRound(state);
   loop.daysPlayed += 1;
   const interval = Math.max(1, config.play.waterRoundIntervalDays);
   const slot = Math.floor(loop.daysPlayed / interval);
@@ -311,6 +332,7 @@ export function tickPlayerLoop(state: GameState, config: GameConfig = CONFIG): v
     if (loop.waterStatus === "due" || loop.waterStatus === "walking") failWaterRound(state, config);
     openWaterRound(state, slot);
   }
+  settleHiredWaterRound(state);
   const outlook = failureOutlook(state, config);
   if (!outlook.warningKey && loop.warningShown) loop.warningShown = null;
   noteDailyGoal(state);
@@ -335,11 +357,28 @@ export function finalizeYearAims(state: GameState, config: GameConfig = CONFIG):
   }
 }
 
-export function startWaterRound(state: GameState): { ok: boolean; message: string } {
+/** Start a few map units from the trough so the check fits in one camera view. */
+export function waterApproachFrom(
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  tiles: number,
+): { x: number; y: number } {
+  const span = Math.max(1, tiles);
+  const dx = from.x - to.x;
+  const dy = from.y - to.y;
+  const len = Math.hypot(dx, dy);
+  if (len <= span) {
+    if (len < 0.75) return { x: to.x + span, y: to.y };
+    return { x: from.x, y: from.y };
+  }
+  return { x: to.x + (dx / len) * span, y: to.y + (dy / len) * span };
+}
+
+export function startWaterRound(state: GameState, config: GameConfig = CONFIG): { ok: boolean; message: string } {
   const loop = state.story ? ensurePlayerLoop(state) : null;
   if (!loop || loop.waterStatus !== "due") return { ok: false, message: "No water round is waiting." };
-  const from = walkerStart(state);
   const to = waterTarget(state);
+  const from = waterApproachFrom(walkerStart(state), to, config.play.waterApproachTiles);
   loop.waterFromX = from.x;
   loop.waterFromY = from.y;
   loop.waterToX = to.x;
@@ -501,7 +540,7 @@ export function bestGrassCampId(state: GameState, config: GameConfig = CONFIG): 
 export function suggestSale(state: GameState, config: GameConfig = CONFIG): SuggestedSale | null {
   const loop = state.story?.playerLoop;
   const outlook = failureOutlook(state, config);
-  const saleGap = loop ? Math.max(0, loop.aims.rains.costTargetNad - loop.saleIncomeBeforeMayNad) : 0;
+  const saleGap = loop ? Math.max(0, loop.aims.rains.costTargetNad - bookedSalesNad(state)) : 0;
   const cashGap = outlook.cashWarn ? Math.max(0, outlook.bill * config.play.cashWarnMonths - state.cashNad) : 0;
   const need = Math.max(saleGap, cashGap, 1);
   for (const stockClass of SALE_ORDER) {
@@ -555,6 +594,17 @@ export function cutMonthlyBill(state: GameState): string {
   return notes.join(" ");
 }
 
+/**
+ * Sales counted toward the May aim.
+ * A cheque paid today is included before the next dawn.
+ */
+export function bookedSalesNad(state: GameState): number {
+  const loop = state.story?.playerLoop;
+  const booked = loop?.saleIncomeBeforeMayNad ?? 0;
+  if (!saleCountsBeforeDryPinch(state.date.month)) return booked;
+  return Math.max(booked, yearMoney(state).incomeNad);
+}
+
 export function seasonAimLine(state: GameState, config: GameConfig = CONFIG): string {
   if (!state.story) return "";
   const loop = ensurePlayerLoop(state, config);
@@ -563,9 +613,7 @@ export function seasonAimLine(state: GameState, config: GameConfig = CONFIG): st
   const record = loop.aims[id];
   let aim: string;
   if (id === "rains") {
-    const sales = Math.round(
-      saleCountsBeforeDryPinch(state.date.month) ? yearMoney(state).incomeNad : loop.saleIncomeBeforeMayNad,
-    );
+    const sales = Math.round(bookedSalesNad(state));
     const target = Math.round(record.costTargetNad || restOfYearBillNad(state, config));
     const mark = record.locked ? (record.met ? "Aim met." : "Aim missed.") : "Aim:";
     aim = `${mark} Sell enough before May to cover May and June. Sold ${formatNad(sales)} of ${formatNad(target)}.`;
