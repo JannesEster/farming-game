@@ -596,29 +596,12 @@ button.chip {
   overflow: hidden;
 }
 
-.market-farmhand {
-  flex: 0 0 auto;
-  padding: 6px 10px 8px;
-  background: #241a12;
-  border-top: 1px solid var(--bar);
-}
-
-.market-form {
+.market-sheet .sheet-detail {
   flex: 1 1 auto;
   min-height: 0;
+  max-height: none;
+  overflow-x: hidden;
   overflow-y: auto;
-}
-
-.market-sell-footer {
-  flex: 0 0 auto;
-  background: #241a12;
-  padding-top: 4px;
-}
-
-.market-july {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.4;
 }
 
 .market-status {
@@ -630,25 +613,6 @@ button.chip {
 
 .market-status:empty {
   display: none;
-}
-
-.market-sheet .sheet-detail {
-  flex: 0 1 auto;
-  min-height: 0;
-  max-height: 4.6rem;
-}
-
-.market-actions {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 8px 10px max(14px, env(safe-area-inset-bottom));
-  background: #241a12;
-  border-top: 1px solid rgba(247, 240, 226, 0.1);
-  box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.18);
 }
 
 .sheet-summary {

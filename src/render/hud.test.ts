@@ -166,7 +166,7 @@ describe("compact phone HUD", () => {
     hud.destroy();
   });
 
-  it("says a refused sale once, and keeps the farmhand line above the selling footer", () => {
+  it("says a refused sale once in a single market column", () => {
     const hud = mountHud({
       onSpeed: () => {},
       onMinimap: () => {},
@@ -196,10 +196,19 @@ describe("compact phone HUD", () => {
     expect(quote.toLowerCase()).toContain("no pregnant heifers");
     expect(status).toBe("");
     expect(toasts).toBe(0);
-    const worker = document.getElementById("market-worker")!;
-    const actions = document.querySelector(".market-actions")!;
-    expect(worker.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(worker.textContent).toContain("No farmhand hired");
+    expect(document.getElementById("market-worker")).toBeNull();
+    expect(document.getElementById("market-hire-btn")).toBeNull();
+    const column = document.getElementById("market-detail")!;
+    const order = ["market-herd", "market-class", "market-channel", "market-quote", "market-sell-btn"];
+    let previous: HTMLElement | null = null;
+    for (const id of order) {
+      const node = document.getElementById(id)!;
+      expect(column.contains(node)).toBe(true);
+      if (previous) {
+        expect(previous.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      }
+      previous = node;
+    }
     const css = readFileSync("src/style.css", "utf8");
     expect(css).toMatch(/\.sheet\s*\{[^}]*background:\s*#241a12/);
     expect(css).toContain("--sheet-top-limit");
