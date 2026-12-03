@@ -4,7 +4,9 @@ import { migrateState, parseLegacySaved } from "../sim/stateMigrate";
 import type { FlowMeta } from "./types";
 import { defaultFlowMeta } from "./metaDefaults";
 
-export const SAVE_FORMAT_VERSION = 4;
+export const SAVE_FORMAT_VERSION = 5;
+/** Slot payloads from these versions still load. 5 adds a live clock write and the year-end key. */
+const READABLE_SLOT_VERSIONS = new Set([3, 4, 5]);
 export const SLOT_COUNT = 3;
 const SLOT_PREFIX = "farming-game-slot-";
 const ACTIVE_SLOT_KEY = "farming-game-active-slot";
@@ -92,9 +94,10 @@ export function parseSlotPayload(raw: string): SavedSlotPayload | null {
         state,
       };
     }
-    if (data.version !== 3 && data.version !== SAVE_FORMAT_VERSION) return null;
+    if (!READABLE_SLOT_VERSIONS.has(data.version ?? -1)) return null;
     if (!data.state || !data.meta) return null;
     if (!data.meta.tutorial || !data.meta.milestones) return null;
+    if (data.meta.lastYearEndKey === undefined) data.meta.lastYearEndKey = null;
     data.state = migrateState(data.state);
     return { ...(data as SavedSlotPayload), version: SAVE_FORMAT_VERSION, state: data.state };
   } catch {

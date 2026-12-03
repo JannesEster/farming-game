@@ -172,6 +172,49 @@ export function fractionalHour(hour: number, bankMs = 0, dayLength: DayLengthSec
   return wrapped + Math.min(0.999, extra);
 }
 
+/**
+ * Turn a saved hour into a whole hour plus banked milliseconds.
+ * Older saves sometimes stored 13.5 instead of 13:30. The fraction becomes
+ * minutes. Extra banked time rolls into the hour, not into the next date.
+ */
+export function normalizeSavedClock(date: CalendarDate, clock: RanchClockState): void {
+  const dayLength = clock.settings.dayLengthSeconds;
+  let hour = Number.isFinite(date.hour) ? date.hour : 0;
+  let bank = Number.isFinite(clock.bankMs) ? Math.max(0, clock.bankMs) : 0;
+  const whole = Math.trunc(hour);
+  const fraction = hour - whole;
+  let wrapped = ((whole % 24) + 24) % 24;
+  if (fraction > 1e-6) bank += fraction * realMsPerGameHour(wrapped, dayLength);
+  if (fraction < -1e-6) wrapped = (wrapped + 23) % 24;
+  let guard = 0;
+  while (guard < 24) {
+    const span = realMsPerGameHour(wrapped, dayLength);
+    if (!(bank >= span) || span <= 0) break;
+    bank -= span;
+    wrapped = (wrapped + 1) % 24;
+    guard += 1;
+  }
+  date.hour = wrapped;
+  clock.bankMs = bank;
+}
+
+/**
+ * True when the on-screen clock has moved enough to write the save.
+ * A new hour is written at once. A new minute waits for minGapMs so the
+ * save is not rewritten every frame. The first stamp is only remembered.
+ */
+export function shouldPersistMovingClock(
+  savedStamp: string | null,
+  nextStamp: string,
+  nowMs: number,
+  lastWriteMs: number,
+  minGapMs: number,
+): boolean {
+  if (!nextStamp || savedStamp === null || savedStamp === nextStamp) return false;
+  if (savedStamp.slice(0, 2) !== nextStamp.slice(0, 2)) return true;
+  return nowMs - lastWriteMs >= minGapMs;
+}
+
 /** Always HH:MM. A fractional hour from an older save becomes minutes, never a decimal hour. */
 export function formatClockTime(
   date: CalendarDate,

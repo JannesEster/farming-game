@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FIRST_YEAR_GOALS, MILESTONE_LABELS } from "./goals";
 import { TUTORIAL_STEPS, advanceTutorial, freshTutorial } from "./tutorial";
@@ -21,5 +22,20 @@ describe("tutorial progress", () => {
     }
     for (const goal of FIRST_YEAR_GOALS) expect(goal.label).not.toMatch(proseDash);
     for (const label of Object.values(MILESTONE_LABELS)) expect(label).not.toMatch(proseDash);
+  });
+
+  it("names 3x and the number keys, not a Fast button or an F key", () => {
+    const tutorial = TUTORIAL_STEPS.map((step) => `${step.title}\n${step.body}`).join("\n");
+    expect(tutorial).toMatch(/3x/);
+    expect(tutorial).not.toMatch(/\bFast\b/);
+    expect(tutorial).not.toMatch(/\bF key\b/);
+    const readme = readFileSync("README.md", "utf8");
+    const testing = readFileSync("TESTING.md", "utf8");
+    for (const text of [readme, testing]) {
+      expect(text).not.toMatch(/\bFast\b/);
+      expect(text).not.toMatch(/F is fast/);
+      expect(text).toMatch(/3x/);
+      expect(text).toMatch(/4 is 3x|4 are pause, 1x, 2x, and 3x/);
+    }
   });
 });

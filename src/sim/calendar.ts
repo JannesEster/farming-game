@@ -78,6 +78,11 @@ export function isSeasonStart(date: CalendarDate, config: GameConfig = CONFIG): 
   return date.month === config.calendar.seasonStartMonth && date.day === 1;
 }
 
+/** One review per calendar morning. 1 July 2027 is not the same key as 1 July 2028. */
+export function seasonReviewKey(date: CalendarDate): string {
+  return `${date.year}-${date.month}-${date.day}`;
+}
+
 function absoluteDay(date: CalendarDate): number {
   let days = date.day;
   for (let year = 1; year < date.year; year += 1) days += isLeapYear(year) ? 366 : 365;

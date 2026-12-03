@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { isSeasonStart } from "../sim/calendar";
+import { isSeasonStart, seasonReviewKey } from "../sim/calendar";
 import type { GameState } from "../sim/types";
 import type { Hud } from "../render/hud";
 import { NotificationBus } from "./events";
@@ -41,6 +41,26 @@ import {
 import type { TutorialStepId } from "./types";
 import type { FlowPhase, FlowRuntime, YearEndReport } from "./types";
 import { mountFlowUi, type FlowUi } from "./ui/mountFlowUi";
+
+/**
+ * What to do with the farm scene when play resumes.
+ * A running scene with nothing new to load is left alone. Restarting it
+ * (the old year-end path) shuts the scene down and the next frame calls
+ * setTexture on a tree sprite whose scene is already gone.
+ */
+export function farmSceneHandoff(input: {
+  active: boolean;
+  paused: boolean;
+  pending: boolean;
+}): "start" | "resume" | "leave" {
+  // Phaser reports a paused scene as not active. Pending work still has to
+  // start, so a menu Continue reloads the slot. A pause with nothing new to
+  // load resumes. Restarting that scene was the year-end 'sys' crash.
+  if (input.pending) return "start";
+  if (input.paused) return "resume";
+  if (!input.active) return "start";
+  return "leave";
+}
 
 let singleton: GameFlowService | null = null;
 
@@ -196,9 +216,14 @@ export class GameFlowService {
           /* noop */
         }
         this.startOrResumeFarmScene();
+        this.reopenUnfinishedYearEnd();
         break;
       case "yearEndReview":
-        this.pauseFarmScene(true);
+        // Leave the farm scene running. This branch runs from inside
+        // FarmScene.update. Pausing the scene there, then resuming it from
+        // Next season, touches a scene plugin whose scene is already gone
+        // and throws "reading 'sys'". The card and the scene update hold
+        // the clock instead.
         break;
       case "gameOver":
         this.pauseFarmScene(true);
@@ -318,13 +343,27 @@ export class GameFlowService {
   }
 
   private openYearEnd(state: GameState): void {
+    const key = seasonReviewKey(state.date);
+    if (this.runtime.meta.lastYearEndKey === key) return;
+    if (this.runtime.phase === "yearEndReview") return;
     this.yearEndReport = this.economy.buildYearEndReport(state, this.runtime.meta.farmYear);
     this.runtime.gameState = state;
+    // The morning is not finished until Next season. Writing the key here
+    // made a reload, or Main menu, skip the card and skip the year count.
     this.dispatch({ type: "YEAR_END_REACHED" });
+  }
+
+  /** The card was up, then the player left before Next season. Show it again. */
+  private reopenUnfinishedYearEnd(): void {
+    const state = this.runtime.gameState;
+    if (!state || this.runtime.phase !== "playing") return;
+    if (!isSeasonStart(state.date) || !this.runtime.meta.yearBaseline) return;
+    this.openYearEnd(state);
   }
 
   onYearEndContinue(): void {
     if (!this.runtime.gameState) return;
+    this.runtime.meta.lastYearEndKey = seasonReviewKey(this.runtime.gameState.date);
     this.runtime.meta.farmYear += 1;
     this.runtime.meta.yearBaseline = createYearBaseline(
       this.runtime.gameState,
@@ -451,6 +490,9 @@ export class GameFlowService {
     if (this.runtime.phase === "playing") {
       const step = activeStep(this.runtime.meta.tutorial);
       if (step) this.showTutorial(step);
+    } else {
+      // The tip sits above the start screen. Leaving it up blocks Continue.
+      this.ui?.hideTutorial();
     }
   }
 
@@ -460,18 +502,33 @@ export class GameFlowService {
 
   private startOrResumeFarmScene(): void {
     if (!this.game) return;
-    const farm = this.game.scene.getScene(this.farmSceneKey);
-    if (farm && farm.scene.isPaused()) {
-      this.pauseFarmScene(false);
-      if (this.pendingState) farm.scene.restart({ flowState: this.pendingState });
+    const key = this.farmSceneKey;
+    const manager = this.game.scene;
+    let paused = false;
+    let active = false;
+    try {
+      const scene = manager.getScene(key);
+      if (!scene?.sys) return;
+      paused = scene.sys.isPaused();
+      active = scene.sys.isActive();
+    } catch {
       return;
     }
-    if (!farm || !farm.scene.isActive()) {
-      this.game.scene.start(this.farmSceneKey, { flowState: this.pendingState });
-    } else if (this.pendingState) {
-      farm.scene.restart({ flowState: this.pendingState });
+    const pending = this.pendingState !== null;
+    const op = farmSceneHandoff({ active, paused, pending });
+    try {
+      if (op === "start") {
+        const state = this.pendingState ?? this.runtime.gameState;
+        this.pendingState = null;
+        manager.start(key, { flowState: state });
+      } else if (op === "resume") {
+        // Systems resume, not ScenePlugin.resume. The plugin only queues an
+        // op, and that queue is what ran after a pause taken inside update.
+        manager.resume(key);
+      }
+    } catch {
+      /* phase already moved on; do not let a scene error swallow Next season */
     }
-    this.pauseFarmScene(false);
     this.ui?.hideAll();
   }
 

@@ -176,6 +176,8 @@ export type StoryState = {
   /** Cattle drift out from the gate over the next couple of game hours. */
   grazeIn?: { campId: number; startedHour: number } | null;
   dailyPlay?: DailyPlayState;
+  /** The water-check banner has already explained itself once. */
+  waterCheckExplained?: boolean;
   pendingPlayerEvent?: PendingPlayerEvent | null;
   monthDiary?: string[];
   drinkingTrip?: DrinkingTripState;

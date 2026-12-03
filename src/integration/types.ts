@@ -25,6 +25,8 @@ export type FlowMeta = {
   yearBaseline: YearBaseline | null;
   /** Game year index for the current season (1 = first year on this farm). */
   farmYear: number;
+  /** Season morning that already opened the year-end card, so the same 1 July does not open it again. */
+  lastYearEndKey: string | null;
   tutorial: TutorialProgress;
   milestones: MilestoneProgress;
   gameOverReason: GameOverReason | null;

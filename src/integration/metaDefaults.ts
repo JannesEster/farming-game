@@ -15,6 +15,7 @@ export function defaultFlowMeta(): FlowMeta {
     farmOfferId: null,
     yearBaseline: null,
     farmYear: 1,
+    lastYearEndKey: null,
     tutorial: tutorial.completed || tutorial.skipped ? tutorial : freshTutorial(),
     milestones: defaultMilestones(),
     gameOverReason: null,

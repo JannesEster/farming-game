@@ -8,7 +8,7 @@ The game saves in this browser. Refresh should put you back on the same date, ca
 
 ## 1. Open it (about 1 minute)
 
-The top bar is one slim row: date in August 2026, season icon, N$ 250,000, rain mm, and small pause or play or fast icons. **Home** and **New farm** sit under the three dot menu on the right. Hints flash as a short toast, not a permanent line. On first load the view should centre on the homestead at a readable zoom: cream house, zinc roof, windmill, round reservoir, trough, wooden kraal, shed, bakkie, and garden without pinching in. Around that yard you should see a **large** red ochre ranch: many fenced camps (12 or more), mostly dry gold grass with red sand showing through, and a few greener rested camps. Camelthorn style trees, pale wire fences with dark posts, and dirt tracks from the homestead to camp gates. **120** small Brahman style cattle should be spread across the opening camp, with a **120 head** label. A small camp minimap (about 90 px) sits in a corner and should stay clear of the collapsed herd strip at the bottom.
+The top bar is one slim row: date in August 2026, season icon, N$ 250,000, rain mm, and the pause, 1x, 2x, and 3x buttons. **Home** and **New farm** sit under the three dot menu on the right. Hints flash as a short toast, not a permanent line. On first load the view should centre on the homestead at a readable zoom: cream house, zinc roof, windmill, round reservoir, trough, wooden kraal, shed, bakkie, and garden without pinching in. Around that yard you should see a **large** red ochre ranch: many fenced camps (12 or more), mostly dry gold grass with red sand showing through, and a few greener rested camps. Camelthorn style trees, pale wire fences with dark posts, and dirt tracks from the homestead to camp gates. **120** small Brahman style cattle should be spread across the opening camp, with a **120 head** label. A small camp minimap (about 90 px) sits in a corner and should stay clear of the collapsed herd strip at the bottom.
 
 ## 2. Portrait feel, pan, and pinch (about 2 minutes)
 
@@ -28,17 +28,17 @@ Tap the cattle once. A one line bottom strip appears (herd name, camp, head coun
 
 ## 5. Move them (about 2 minutes)
 
-With the herd selected, tap a nearby camp. The card should offer **Move here** and **Cancel** before they leave. Confirm the move. The cattle should walk as a loose mob (not a single file column), bunch slightly at the gate, and spread again after. On Play they should arrive in about 6 to 10 seconds on a nearby camp. A camp across the farm should take at most about 15 seconds. On Fast, the walk should be clearly quicker than Play (several seconds faster on a long move) but never under about 1.5 seconds. The clock on the top bar should gain a few hours during the walk. Pause should freeze the walk and the clock. When they arrive they spread out again. Grazing only resumes after arrival. The card then switches camp and days in this camp goes back to 0.
+With the herd selected, tap a nearby camp. The card should offer **Move here** and **Cancel** before they leave. Confirm the move. The cattle should walk as a loose mob (not a single file column), bunch slightly at the gate, and spread again after. On 1x they should arrive in about 6 to 10 seconds on a nearby camp. A camp across the farm should take at most about 15 seconds. On 3x, the walk should be clearly quicker than 1x (several seconds faster on a long move) but never under about 1.5 seconds. The clock on the top bar should gain a few hours during the walk. Pause should freeze the walk and the clock. When they arrive they spread out again. Grazing only resumes after arrival. The card then switches camp and days in this camp goes back to 0.
 
 Tap the homestead. They should stay put, and the hint should say it is not a grazing camp.
 
 ## 6. Time, grass, and move warnings (about 3 minutes)
 
-Tap Fast. After they arrive, grass percent should fall on the camp they occupy. Grass colour still follows camp cover (gold to green by grazable fraction). Leave Fast running until the date moves forward two weeks or more in the dry season. The herd card should show a gold **Time to move** line, and a card should pause the clock until you tap OK. Pause. Tap Play. Tap **Main menu**. The start screen comes back and the slot still has the save.
+Tap 3x. After they arrive, grass percent should fall on the camp they occupy. Grass colour still follows camp cover (gold to green by grazable fraction). Leave 3x running until the date moves forward two weeks or more in the dry season. The herd card should show a gold **Time to move** line, and a card should pause the clock until you tap OK. Pause. Tap 1x. Tap **Main menu**. The start screen comes back and the slot still has the save.
 
 ## Desktop, if you are at a computer
 
-Scroll to zoom on the pointer, drag to pan (with a short coast on release), click the cattle, then click a camp. **Home** and double click on open map recentre on the homestead. Space pauses. F is fast. Keys 1, 2, and 3 are pause, play, and fast. Refresh should restore your save. **Main menu** keeps it. **New game** on the start screen replaces the highlighted slot.
+Scroll to zoom on the pointer, drag to pan (with a short coast on release), click the cattle, then click a camp. **Home** and double click on open map recentre on the homestead. Space pauses. Keys 1, 2, 3, and 4 are pause, 1x, 2x, and 3x. Refresh should restore your save. **Main menu** keeps it. **New game** on the start screen replaces the highlighted slot.
 
 ## Automated checks (developers)
 

@@ -41,6 +41,26 @@ export function freshDailyPlay(): DailyPlayState {
   };
 }
 
+export const WATER_CHECK_GLOSS =
+  "A water check means someone walks to the trough and makes sure the cattle can drink.";
+
+/** Today's goal line. The water-check words are added the first time that job is on the banner. */
+export function dailyGoalLine(state: GameState): string | null {
+  const play = state.story?.dailyPlay;
+  if (!play) return null;
+  const base = play.goalMet ? `Goal done: ${play.goalText}` : play.goalText;
+  if (play.goalTarget === "water_check" && !state.story?.waterCheckExplained) {
+    return `${base} ${WATER_CHECK_GLOSS}`;
+  }
+  return base;
+}
+
+export function dailyGoalKey(state: GameState): string {
+  const play = state.story?.dailyPlay;
+  if (!play) return "";
+  return `${state.date.year}-${state.date.month}-${state.date.day}:${play.goalTarget}:${play.goalText}`;
+}
+
 export function setWorkPriority(state: GameState, job: WorkJobId, priority: WorkPriority): void {
   const story = state.story;
   if (!story) return;

@@ -14,8 +14,13 @@ import {
   minimapTileFromNormalized,
   pinchCenter,
   pinchZoom,
+  fitOpeningSubjects,
+  frameSubjectsInClearBand,
   frameWorldRectInClearBand,
+  herdLabelWings,
   preferredHomesteadZoom,
+  readableCampZoom,
+  subjectsInClearBand,
   scrollToLayoutTip,
   scrollToWorldPointInClearBand,
   visibleWorldLeft,
@@ -344,6 +349,139 @@ describe("scrollToWorldPointInClearBand", () => {
     const screenY = top + (screenH - top - bottom) / 2;
     expect(worldXAtScreenX(next.scrollX, screenW, zoom, screenX)).toBeCloseTo(worldX, 4);
     expect(worldYAtScreenY(next.scrollY, screenH, zoom, screenY)).toBeCloseTo(worldY, 4);
+  });
+});
+
+describe("opening frame", () => {
+  it("keeps the house and the herd on screen when a camp zoom would crop them", () => {
+    const house = { x: 2400, y: 1800 };
+    const herd = { x: 3100, y: 980 };
+    const pad = 160;
+    const insets = { top: 150, bottom: 150, left: 12, right: 12 };
+    const screens = [
+      { w: 1280, h: 800 },
+      { w: 390, h: 844 },
+    ];
+    for (const screen of screens) {
+      const readable = readableCampZoom(screen.w, 64, {
+        phoneTilePx: 34,
+        desktopTilePx: 48,
+        desktopMinWidthPx: 900,
+      });
+      const framed = frameSubjectsInClearBand(
+        [house, herd],
+        pad,
+        screen.w,
+        screen.h,
+        insets,
+        0.02,
+        1.15,
+        16,
+      );
+      expect(framed).not.toBeNull();
+      expect(framed!.zoom).toBeLessThan(readable);
+      expect(
+        subjectsInClearBand(
+          [house, herd],
+          framed!.scrollX,
+          framed!.scrollY,
+          screen.w,
+          screen.h,
+          framed!.zoom,
+          insets,
+          16,
+        ),
+      ).toBe(true);
+      const bounds = boundsFromPoints([house, herd], pad)!;
+      const forced = frameWorldRectInClearBand(
+        bounds,
+        screen.w,
+        screen.h,
+        insets,
+        readable,
+        readable,
+        16,
+      );
+      expect(
+        subjectsInClearBand(
+          [house, herd],
+          forced.scrollX,
+          forced.scrollY,
+          screen.w,
+          screen.h,
+          readable,
+          insets,
+          16,
+        ),
+      ).toBe(false);
+    }
+  });
+
+  it("keeps the herd chip inside a phone frame", () => {
+    const house = { x: 2400, y: 1800 };
+    const herd = { x: 3100, y: 980 };
+    const insets = { top: 180, bottom: 160, left: 12, right: 12 };
+    const tight = frameSubjectsInClearBand([house, herd], 80, 390, 844, insets, 0.02, 1.15, 16)!;
+    const clipped = herdLabelWings(herd, tight.zoom).some(
+      (wing) =>
+        !subjectsInClearBand([wing], tight.scrollX, tight.scrollY, 390, 844, tight.zoom, insets, 16),
+    );
+    expect(clipped).toBe(true);
+    const fit = fitOpeningSubjects({
+      points: [house, herd],
+      zoom: tight.zoom,
+      scrollX: tight.scrollX,
+      scrollY: tight.scrollY,
+      screenW: 390,
+      screenH: 844,
+      insets,
+      minZoom: 0.02,
+    });
+    expect(fit.zoom).toBeLessThanOrEqual(tight.zoom);
+    expect(
+      subjectsInClearBand(
+        [house, herd, ...herdLabelWings(herd, fit.zoom)],
+        fit.scrollX,
+        fit.scrollY,
+        390,
+        844,
+        fit.zoom,
+        insets,
+        16,
+      ),
+    ).toBe(true);
+  });
+
+  it("pulls a cow that sits above the herd centre down into the clear band", () => {
+    const house = { x: 1800, y: 2200 };
+    const centre = { x: 2600, y: 1100 };
+    const topCow = { x: centre.x + 240, y: centre.y - 280 };
+    const insets = { top: 170, bottom: 150, left: 12, right: 12 };
+    const tight = frameSubjectsInClearBand([house, centre], 24, 1280, 800, insets, 0.02, 1.15, 16)!;
+    const fit = fitOpeningSubjects({
+      points: [house, centre, topCow],
+      labelAt: centre,
+      zoom: tight.zoom,
+      scrollX: tight.scrollX,
+      scrollY: tight.scrollY,
+      screenW: 1280,
+      screenH: 800,
+      insets,
+      minZoom: 0.02,
+      margin: 40,
+    });
+    expect(
+      subjectsInClearBand(
+        [house, centre, topCow, ...herdLabelWings(centre, fit.zoom)],
+        fit.scrollX,
+        fit.scrollY,
+        1280,
+        800,
+        fit.zoom,
+        insets,
+        40,
+      ),
+    ).toBe(true);
   });
 });
 

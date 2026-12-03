@@ -22,7 +22,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   {
     id: "speedUpTime",
     title: "Speed up time",
-    body: "Tap Fast on the top bar. After you close the tips, days move quicker.",
+    body: "Tap 3x on the top bar, the button with three arrows. After you close the tips, days move quicker.",
   },
   {
     id: "checkGrass",

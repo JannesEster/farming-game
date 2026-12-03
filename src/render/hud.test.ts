@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
 import { describe, expect, it, beforeEach, vi } from "vitest";
 import "../style.css";
+import { readLetter, type NotificationItem } from "../sim/notifications";
 import { initialGameState } from "../sim/persist";
+import { freshDailyPlay } from "../sim/workGrid";
 
 vi.mock("./colour", () => ({
   paintMinimap: () => {},
@@ -160,6 +163,207 @@ describe("compact phone HUD", () => {
     expect(document.getElementById("market-sell-btn")?.isConnected).toBe(true);
     expect(document.getElementById("market-sheet")?.hidden).toBe(false);
     market.destroy();
+    hud.destroy();
+  });
+
+  it("lets the herd button, season bar, and rain book take the click", () => {
+    const css = readFileSync("src/style.css", "utf8");
+    expect(css).toMatch(/\.herd-locator,\s*\.year-line,\s*\.rain-book,[\s\S]*?pointer-events:\s*auto/);
+    expect(css).not.toMatch(/\.daily-goal-strip\s*\{[^}]*pointer-events:\s*none/);
+    let foundHerd = 0;
+    const hud = mountHud({
+      onSpeed: () => {},
+      onMinimap: () => {},
+      onNewFarm: () => {},
+      onHome: () => {},
+      onDeselect: () => {},
+      onConfirmMove: () => {},
+      onCancelMove: () => {},
+      onOpenMarket: () => {},
+      onHerdLocator: () => {
+        foundHerd += 1;
+      },
+    });
+    const herd = document.getElementById("herd-locator")!;
+    herd.hidden = false;
+    herd.click();
+    expect(foundHerd).toBe(1);
+    document.getElementById("year-line")!.click();
+    expect(document.getElementById("rain-book")!.hidden).toBe(false);
+    document.getElementById("rain-book-close")!.click();
+    expect(document.getElementById("rain-book")!.hidden).toBe(true);
+    const root = document.getElementById("hud-root")!;
+    for (const id of ["herd-locator", "year-line", "rain-book", "daily-goal-strip"]) {
+      const node = root.querySelector<HTMLElement>(`#${id}`)!;
+      expect(getComputedStyle(node).pointerEvents).toBe("auto");
+    }
+    hud.destroy();
+  });
+
+  it("stacks letters into one inbox the player can dismiss", () => {
+    const hud = mountHud({
+      onSpeed: () => {},
+      onMinimap: () => {},
+      onNewFarm: () => {},
+      onHome: () => {},
+      onDeselect: () => {},
+      onConfirmMove: () => {},
+      onCancelMove: () => {},
+      onOpenMarket: () => {},
+    });
+    const state = initialGameState();
+    const letter = (id: string, title: string): NotificationItem => ({
+      id,
+      tier: "letter",
+      kind: "season",
+      title,
+      body: `${title} body`,
+      priority: 1,
+      at: state.date,
+      read: false,
+    });
+    hud.pushLetter(letter("diary", "Farm diary"));
+    hud.pushLetter(letter("urea", "Urea in the rain"));
+    hud.pushLetter(letter("calving", "Calving"));
+    hud.pushLetter(letter("diary", "Farm diary"));
+    expect(document.querySelectorAll(".letter-card")).toHaveLength(0);
+    const inbox = document.getElementById("letter-inbox")!;
+    expect(inbox.hidden).toBe(false);
+    expect(inbox.textContent).toBe("Letters (3)");
+    inbox.click();
+    expect(document.getElementById("letter-inbox-panel")!.hidden).toBe(false);
+    expect(document.querySelectorAll(".letter-title")).toHaveLength(3);
+    document.getElementById("letter-dismiss-all")!.click();
+    expect(inbox.hidden).toBe(true);
+    expect(document.getElementById("letter-inbox-panel")!.hidden).toBe(true);
+    hud.destroy();
+  });
+
+  it("opens a letter's text from its title", () => {
+    const hud = mountHud({
+      onSpeed: () => {},
+      onMinimap: () => {},
+      onNewFarm: () => {},
+      onHome: () => {},
+      onDeselect: () => {},
+      onConfirmMove: () => {},
+      onCancelMove: () => {},
+      onOpenMarket: () => {},
+    });
+    const state = initialGameState();
+    hud.pushLetter({
+      id: "drought",
+      tier: "letter",
+      kind: "season",
+      title: "Drought building",
+      body: "The rain book is still almost empty.",
+      priority: 1,
+      at: state.date,
+      read: false,
+    });
+    hud.pushLetter({
+      id: "diary",
+      tier: "letter",
+      kind: "month_summary",
+      title: "Farm diary",
+      body: "August cost more than it brought in.",
+      priority: 1,
+      at: state.date,
+      read: false,
+    });
+    document.getElementById("letter-inbox")!.click();
+    const titles = [...document.querySelectorAll<HTMLButtonElement>(".letter-title")];
+    const bodies = [...document.querySelectorAll<HTMLElement>(".letter-body")];
+    expect(bodies.every((body) => body.hidden)).toBe(true);
+    const drought = titles.find((title) => title.textContent === "Drought building")!;
+    const diary = titles.find((title) => title.textContent === "Farm diary")!;
+    const droughtBody = drought.parentElement!.querySelector<HTMLElement>(".letter-body")!;
+    const diaryBody = diary.parentElement!.querySelector<HTMLElement>(".letter-body")!;
+    drought.click();
+    expect(drought.getAttribute("aria-expanded")).toBe("true");
+    expect(droughtBody.hidden).toBe(false);
+    expect(droughtBody.textContent).toContain("rain book");
+    expect(diaryBody.hidden).toBe(true);
+    diary.click();
+    expect(diaryBody.textContent).toContain("August");
+    drought.click();
+    expect(droughtBody.hidden).toBe(true);
+    hud.destroy();
+  });
+
+  it("explains water checks once and lets the player close the banner", () => {
+    let seen = 0;
+    const hud = mountHud({
+      onSpeed: () => {},
+      onMinimap: () => {},
+      onNewFarm: () => {},
+      onHome: () => {},
+      onDeselect: () => {},
+      onConfirmMove: () => {},
+      onCancelMove: () => {},
+      onOpenMarket: () => {},
+      onWaterCheckSeen: () => {
+        seen += 1;
+      },
+    });
+    const state = initialGameState();
+    state.story!.dailyPlay = freshDailyPlay();
+    state.story!.waterCheckExplained = false;
+    const ui = { selected: false, pendingCampId: null, pendingCampName: "" };
+    hud.update(state, ui);
+    const text = document.getElementById("daily-goal-text")!;
+    expect(text.textContent).toContain("water checks");
+    expect(text.textContent).toContain("trough");
+    expect(document.getElementById("daily-goal-strip")!.hidden).toBe(false);
+    document.getElementById("daily-goal-close")!.click();
+    expect(seen).toBe(1);
+    expect(document.getElementById("daily-goal-strip")!.hidden).toBe(true);
+    state.story!.waterCheckExplained = true;
+    state.date = { ...state.date, day: state.date.day + 1 };
+    hud.update(state, ui);
+    expect(document.getElementById("daily-goal-strip")!.hidden).toBe(false);
+    expect(text.textContent).not.toContain("trough");
+    hud.destroy();
+  });
+
+  it("puts saved letters back in the inbox after a reload", () => {
+    const state = initialGameState();
+    const letter = (id: string, title: string): NotificationItem => ({
+      id,
+      tier: "letter",
+      kind: "season",
+      title,
+      body: `${title} body`,
+      priority: 1,
+      at: state.date,
+      read: false,
+    });
+    state.notifications!.letters = [letter("drought", "Drought building"), letter("diary", "Farm diary")];
+    const hud = mountHud({
+      onSpeed: () => {},
+      onMinimap: () => {},
+      onNewFarm: () => {},
+      onHome: () => {},
+      onDeselect: () => {},
+      onConfirmMove: () => {},
+      onCancelMove: () => {},
+      onOpenMarket: () => {},
+      onDismissLetter: (id) => {
+        readLetter(state.notifications!, id);
+      },
+    });
+    const ui = { selected: false, pendingCampId: null, pendingCampName: "" };
+    hud.update(state, ui);
+    const inbox = document.getElementById("letter-inbox")!;
+    expect(inbox.hidden).toBe(false);
+    expect(inbox.textContent).toBe("Letters (2)");
+    expect(document.querySelectorAll(".letter-title")[0]?.textContent).toBe("Drought building");
+    hud.update(state, ui);
+    expect(document.querySelectorAll(".letter-title")).toHaveLength(2);
+    document.querySelector<HTMLButtonElement>(".letter-dismiss")!.click();
+    hud.update(state, ui);
+    expect(inbox.textContent).toBe("1 letter");
+    expect(state.notifications!.letters.map((item) => item.id)).toEqual(["diary"]);
     hud.destroy();
   });
 });

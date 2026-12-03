@@ -18,6 +18,8 @@ export function centreScrollWhenViewExceedsLayout(
  * Phaser 4: world at screen centre is scroll + screenSize / 2. Clamp scroll so the map stays on screen.
  */
 export const CAMERA_CLEAR_MARGIN_PX = 8;
+/** Sand kept between the opening herd and the banners, and in from the screen edge. */
+export const OPENING_COMFORT_MARGIN_PX = 40;
 
 export type ViewInsets = {
   top: number;
@@ -318,6 +320,122 @@ export function frameWorldRectInClearBand(
     scrollX: scrollXForWorldAtScreenX((bounds.minX + bounds.maxX) / 2, screenW, zoom, screenCx),
     scrollY: scrollYForWorldAtScreenY((bounds.minY + bounds.maxY) / 2, screenH, zoom, screenCy),
   };
+}
+
+/**
+ * Opening frame for the homestead and the herd.
+ * This is the fit of those points in the clear band. It does not zoom in to
+ * readableCampZoom: that zoom is for a minimap jump onto one camp, and it
+ * pushes the house or the cattle off this wider frame.
+ */
+export function frameSubjectsInClearBand(
+  points: { x: number; y: number }[],
+  padPx: number,
+  screenW: number,
+  screenH: number,
+  insets: ViewInsets,
+  minZoom: number,
+  maxZoom: number,
+  margin = CAMERA_CLEAR_MARGIN_PX,
+): { zoom: number; scrollX: number; scrollY: number } | null {
+  const bounds = boundsFromPoints(points, padPx);
+  if (!bounds) return null;
+  return frameWorldRectInClearBand(bounds, screenW, screenH, insets, minZoom, maxZoom, margin);
+}
+
+/**
+ * Wings around the herd so the centred "120 head" chip stays on screen.
+ * The chip is a constant screen size, so the world pad shrinks as the camera
+ * zooms in and grows as it zooms out.
+ */
+export function herdLabelWings(
+  herd: { x: number; y: number },
+  zoom: number,
+  halfScreenPx = 58,
+): { x: number; y: number }[] {
+  const half = halfScreenPx / Math.max(zoom, 0.02);
+  return [
+    { x: herd.x - half, y: herd.y },
+    { x: herd.x + half, y: herd.y },
+    { x: herd.x, y: herd.y - half * 0.45 },
+  ];
+}
+
+/**
+ * Zoom out from the current opening frame until the house, the herd, and the
+ * herd chip sit in the clear band. It will not zoom in.
+ */
+export function fitOpeningSubjects(input: {
+  points: { x: number; y: number }[];
+  /** Centre of the "120 head" chip. Defaults to the last point. */
+  labelAt?: { x: number; y: number } | null;
+  zoom: number;
+  scrollX: number;
+  scrollY: number;
+  screenW: number;
+  screenH: number;
+  insets: ViewInsets;
+  minZoom: number;
+  margin?: number;
+}): { zoom: number; scrollX: number; scrollY: number } {
+  let zoom = input.zoom;
+  let scrollX = input.scrollX;
+  let scrollY = input.scrollY;
+  const margin = input.margin ?? OPENING_COMFORT_MARGIN_PX;
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    const herd = input.labelAt ?? input.points[input.points.length - 1];
+    const checked = herd ? input.points.concat(herdLabelWings(herd, zoom)) : input.points;
+    if (
+      subjectsInClearBand(
+        checked,
+        scrollX,
+        scrollY,
+        input.screenW,
+        input.screenH,
+        zoom,
+        input.insets,
+        margin,
+      )
+    ) {
+      return { zoom, scrollX, scrollY };
+    }
+    const framed = frameSubjectsInClearBand(
+      checked,
+      12,
+      input.screenW,
+      input.screenH,
+      input.insets,
+      input.minZoom,
+      zoom,
+      margin,
+    );
+    if (!framed) return { zoom, scrollX, scrollY };
+    const nextZoom = Math.min(framed.zoom, zoom);
+    const unchanged =
+      Math.abs(nextZoom - zoom) < 0.0001 &&
+      Math.abs(framed.scrollX - scrollX) < 0.5 &&
+      Math.abs(framed.scrollY - scrollY) < 0.5;
+    if (unchanged) return { zoom, scrollX, scrollY };
+    zoom = nextZoom;
+    scrollX = framed.scrollX;
+    scrollY = framed.scrollY;
+  }
+  return { zoom, scrollX, scrollY };
+}
+
+export function subjectsInClearBand(
+  points: { x: number; y: number }[],
+  scrollX: number,
+  scrollY: number,
+  screenW: number,
+  screenH: number,
+  zoom: number,
+  insets: ViewInsets,
+  margin = CAMERA_CLEAR_MARGIN_PX,
+): boolean {
+  if (points.length === 0) return false;
+  const view = visibleContentBounds(scrollX, scrollY, screenW, screenH, zoom, insets, margin);
+  return points.every((point) => boundsContainsPoint(view, point.x, point.y, 2));
 }
 
 export function boundsCenter(bounds: WorldBounds): { x: number; y: number } {
