@@ -277,6 +277,18 @@ export function quoteSale(
   };
 }
 
+/** May and June are the early dry after the rains. A paid sale before that counts. */
+export function saleCountsBeforeDryPinch(month: number): boolean {
+  return month !== 5 && month !== 6;
+}
+
+function noteSaleBeforeDryPinch(state: GameState): void {
+  const story = state.story;
+  if (!story) return;
+  if (!saleCountsBeforeDryPinch(state.date.month)) return;
+  story.soldBeforeDryPinch = true;
+}
+
 export function applySale(state: GameState, line: SaleLine): void {
   const story = state.story;
   if (!story) return;
@@ -284,6 +296,7 @@ export function applySale(state: GameState, line: SaleLine): void {
   state.cashNad += line.totalNad;
   story.ledger.incomeNad += line.totalNad;
   story.ledger.sales.push(line);
+  noteSaleBeforeDryPinch(state);
   syncHeadFromComposition(state);
 }
 
@@ -303,6 +316,7 @@ export function applySaleLines(state: GameState, lines: SaleLine[], animalIds?: 
     state.cashNad += line.totalNad;
     story.ledger.incomeNad += line.totalNad;
     story.ledger.sales.push(line);
+    noteSaleBeforeDryPinch(state);
   }
   if (animalIds?.length && story.animals) {
     const drop = new Set(animalIds);

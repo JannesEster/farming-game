@@ -2,12 +2,13 @@ import { describe, expect, it } from "vitest";
 import { createYearBaseline, buildYearEndReport, detectMilestones, evaluateFirstYearGoals, scoreFarm } from "../integration/goals";
 import { CONFIG } from "./config";
 import { expectedRainToDate, droughtWatchScore, tickDrought } from "./drought";
-import { quoteSale } from "./economy";
+import { applySale, quoteSale } from "./economy";
 import { formatNad } from "./format";
 import { campDaysRemaining, dayScaleFor, moveAdvice } from "./grazing";
 import { createRng } from "./rng";
-import { dailyRainMm } from "./rainfall";
+import { censusSeasonTargetMm, dailyRainMm } from "./rainfall";
 import { beginSaleConvoy, tickSaleConvoyRealtime } from "./sales";
+import { julyJobsBanner } from "./workGrid";
 import { yearMoney, closeMonth } from "./seasonCycle";
 import { createStoryState } from "./story";
 import { buildWorkerHouse } from "./housing";
@@ -87,6 +88,33 @@ describe("one rain number", () => {
     expect(state.date.day).toBe(1);
     expect(state.seasonRainMm).toBe(0);
     expect(state.closedSeasonRainMm).toBe(410);
+  });
+
+  it("counts the closing day's rain in that year's total", () => {
+    const state = createGame(17);
+    state.date = { year: 2027, month: 6, day: 3, hour: 6 };
+    state.seasonRainMm = 410;
+    stepDayWithRain(state, 7);
+    expect(state.closedSeasonRainMm).toBeCloseTo(417);
+    expect(state.seasonRainMm).toBe(0);
+  });
+
+  it("draws every season inside the three census totals", () => {
+    const seasons = CONFIG.rain.censusSeasonMm;
+    expect(seasons).toEqual([548, 287, 503]);
+    const min = Math.min(...seasons);
+    const max = Math.max(...seasons);
+    const mean = seasons.reduce((sum, mm) => sum + mm, 0) / seasons.length;
+    let sum = 0;
+    const draws = 400;
+    for (let i = 0; i < draws; i += 1) {
+      const total = censusSeasonTargetMm((i + 0.5) / draws);
+      expect(total).toBeGreaterThanOrEqual(min - 1e-6);
+      expect(total).toBeLessThanOrEqual(max + 1e-6);
+      sum += total;
+    }
+    expect(sum / draws).toBeGreaterThan(mean * 0.97);
+    expect(sum / draws).toBeLessThan(mean * 1.03);
   });
 });
 
@@ -201,6 +229,18 @@ describe("year card truth", () => {
     expect(text).toContain("Rain this year 400 mm");
     expect(text).toContain("Income");
     expect(text).toContain("Spend");
+    expect(text).toContain("Herd sale value");
+    expect(text).toContain("Cost");
+    const missed = report.milestoneResults.find((row) => row.id === "sellBeforeDrought");
+    const done = report.milestoneResults.find((row) => row.id === "restCamp");
+    expect(missed?.note.startsWith("Missed.")).toBe(true);
+    expect(missed?.note).toContain(`Cost ${CONFIG.score.unpaidMilestonePenalty} points`);
+    expect(missed?.note).toContain("before May");
+    expect(done?.note.startsWith("Missed.")).toBe(true);
+    expect(julyJobsBanner()).toContain("before May");
+    expect(julyJobsBanner()).toContain("Check water");
+    expect(julyJobsBanner()).toContain("earns");
+    expect(julyJobsBanner()).toContain(String(CONFIG.score.unpaidMilestonePenalty));
   });
 
   it("does not tick water or rest just because the farm opened that way", () => {
@@ -215,7 +255,9 @@ describe("year card truth", () => {
 
 function runPlayedYear(seed: number, mode: "stay" | "rotate") {
   const state = createGame(seed);
+  const baseline = createYearBaseline(state, 1);
   const homeId = state.herd.campId;
+  let flags = { restCamp: false, sellBeforeDrought: false, keepWaterRunning: false };
   let guard = 0;
   while (guard < 80) {
     guard += 1;
@@ -243,8 +285,10 @@ function runPlayedYear(seed: number, mode: "stay" | "rotate") {
       }
     }
     stepDay(state);
+    flags = detectMilestones(state, flags);
   }
   const home = findCamp(state, homeId);
+  const scored = scoreFarm(state, evaluateFirstYearGoals(state, baseline), flags, baseline);
   return {
     date: { ...state.date },
     condition: state.herd.condition,
@@ -253,6 +297,9 @@ function runPlayedYear(seed: number, mode: "stay" | "rotate") {
     rain: state.closedSeasonRainMm ?? state.seasonRainMm,
     homeGrass: home?.standingDmKgPerHa ?? 0,
     homePeak: home?.peakDmKgPerHa ?? 1,
+    score: scored.score,
+    rating: scored.rating,
+    flags,
   };
 }
 
@@ -267,27 +314,58 @@ describe("a stayed year and a rotated year", () => {
     expect(stay.homeGrass / stay.homePeak).toBeLessThan(moved.homeGrass / moved.homePeak);
     expect(stay.head).toBeGreaterThan(0);
     expect(moved.rain).toBeCloseTo(stay.rain, 5);
+    expect(moved.score).toBeGreaterThanOrEqual(75);
+    expect(moved.rating).toBe("Thriving");
+    expect(stay.score).toBeLessThan(50);
+    expect(stay.rating).toBe("Struggling");
+    expect(moved.score).toBeGreaterThan(stay.score);
+    const min = Math.min(...CONFIG.rain.censusSeasonMm);
+    const max = Math.max(...CONFIG.rain.censusSeasonMm);
+    expect(moved.rain).toBeGreaterThanOrEqual(min - 0.2);
+    expect(moved.rain).toBeLessThanOrEqual(max + 0.2);
+  });
 
-    const state = createGame(31);
-    const baseline = createYearBaseline(state, 1);
-    state.herd.condition = stay.condition;
-    state.cashNad = stay.cash;
-    state.herd.headCount = stay.head;
-    const stayScore = scoreFarm(
-      state,
-      evaluateFirstYearGoals(state, baseline),
-      { restCamp: false, sellBeforeDrought: false, keepWaterRunning: false },
-      baseline,
-    ).score;
-    state.herd.condition = moved.condition;
-    const movedScore = scoreFarm(
-      state,
-      evaluateFirstYearGoals(state, baseline),
-      { restCamp: true, sellBeforeDrought: false, keepWaterRunning: false },
-      baseline,
-    ).score;
-    expect(stayScore).toBeLessThan(100);
-    expect(movedScore).toBeGreaterThan(stayScore);
+  it("does not open the stock farm on a near zero rain year", () => {
+    const min = Math.min(...CONFIG.rain.censusSeasonMm);
+    const max = Math.max(...CONFIG.rain.censusSeasonMm);
+    for (const seed of [CONFIG.worldSeed, 1, 8, 42]) {
+      const played = runPlayedYear(seed, "stay");
+      expect(played.rain).toBeGreaterThanOrEqual(min - 0.2);
+      expect(played.rain).toBeLessThanOrEqual(max + 0.2);
+      expect(played.rain).toBeGreaterThan(100);
+    }
+  });
+});
+
+describe("a sale before May", () => {
+  it("counts a paid sale even after calving puts the herd back over the start", () => {
+    const state = createGame(26);
+    state.date = { year: 2026, month: 11, day: 2, hour: 8 };
+    const line = quoteSale(state, "tolly", 1, "auction");
+    expect("totalNad" in line).toBe(true);
+    if (!("totalNad" in line)) return;
+    applySale(state, line);
+    state.herd.headCount = CONFIG.herd.headCount + 10;
+    const flags = detectMilestones(state, {
+      restCamp: false,
+      sellBeforeDrought: false,
+      keepWaterRunning: false,
+    });
+    expect(flags.sellBeforeDrought).toBe(true);
+
+    const late = createGame(27);
+    late.date = { year: 2027, month: 5, day: 2, hour: 8 };
+    const lateLine = quoteSale(late, "tolly", 1, "auction");
+    expect("totalNad" in lateLine).toBe(true);
+    if (!("totalNad" in lateLine)) return;
+    applySale(late, lateLine);
+    const lateFlags = detectMilestones(late, {
+      restCamp: false,
+      sellBeforeDrought: false,
+      keepWaterRunning: false,
+    });
+    expect(lateFlags.sellBeforeDrought).toBe(false);
+    expect(late.story?.soldBeforeDryPinch).toBe(false);
   });
 });
 

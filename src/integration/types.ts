@@ -16,6 +16,11 @@ export type YearBaseline = {
   cashNad: number;
   headCount: number;
   herdCondition: number;
+  /**
+   * Auction value of the herd when the year opened.
+   * Older saves omit it until the next year card, which then estimates it from head count.
+   */
+  herdValueNad?: number;
 };
 
 export type FlowMeta = {
@@ -65,7 +70,7 @@ export type YearEndReport = {
   rating: FarmRating;
   score: number;
   goalResults: GoalCheckResult[];
-  milestoneResults: { id: MilestoneId; met: boolean; label: string }[];
+  milestoneResults: { id: MilestoneId; met: boolean; label: string; points: number; note: string }[];
   cashDeltaNad: number;
   headDelta: number;
   conditionDelta: number;

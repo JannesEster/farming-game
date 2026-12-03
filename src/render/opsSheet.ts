@@ -5,7 +5,7 @@ import { payForSolarUpgrade, seasonAppropriateLick } from "../sim/levers";
 import { answerMorningDecision } from "../sim/morningPlay";
 import { resolvePlayerEvent } from "../sim/playerEvents";
 import type { LickChoice, MaintenanceMode, PumpChoice, WorkJobId, WorkPriority } from "../sim/storyTypes";
-import { setWorkPriority, WORK_JOB_LABELS, defaultWorkGrid } from "../sim/workGrid";
+import { setWorkPriority, WORK_JOB_LABELS, defaultWorkGrid, julyWaterLine } from "../sim/workGrid";
 import { buildWorkerHouse, countWorkerHouses, freeWorkerHouseSlots } from "../sim/housing";
 import { STEP3A } from "../sim/step3aConfig";
 import { hireFarmhand } from "../sim/workers";
@@ -54,6 +54,7 @@ export function mountOpsSheet(options: {
         <div id="ops-event-actions"></div>
       </div>
       <h3 class="ops-heading ops-hide-on-event-focus ops-hide-on-lever-focus" id="ops-heading-grid">Jobs</h3>
+      <p class="extra ops-hide-on-event-focus ops-hide-on-lever-focus" id="ops-july"></p>
       <div class="work-grid ops-hide-on-event-focus ops-hide-on-lever-focus" id="work-grid"></div>
       <label class="market-field ops-hide-on-event-focus" id="ops-lick-field">Lick
         <select id="lever-lick">
@@ -100,6 +101,7 @@ export function mountOpsSheet(options: {
   const housingStatus = sheet.querySelector<HTMLElement>("#ops-housing-status")!;
   const workGridEl = sheet.querySelector<HTMLElement>("#work-grid")!;
   const goalEl = sheet.querySelector<HTMLElement>("#ops-goal")!;
+  const julyEl = sheet.querySelector<HTMLElement>("#ops-july")!;
   const farmhandStatus = sheet.querySelector<HTMLElement>("#ops-farmhand-status")!;
   const lickSel = sheet.querySelector<HTMLSelectElement>("#lever-lick")!;
   const pumpSel = sheet.querySelector<HTMLSelectElement>("#lever-pump")!;
@@ -163,6 +165,7 @@ export function mountOpsSheet(options: {
     if (play) {
       goalEl.textContent = play.goalMet ? `Today: ${play.goalText} (done)` : `Today: ${play.goalText}`;
     }
+    julyEl.textContent = julyWaterLine();
     const fh = state.story?.farmhand;
     const presence = state.story?.farmhandPresence;
     const houses = countWorkerHouses(state);
@@ -326,7 +329,12 @@ export function mountOpsSheet(options: {
       open = true;
       sheet.hidden = false;
       sheet.dataset.focus = focus;
-      refresh(options.getState());
+      const state = options.getState();
+      if (state.story && (state.story.workGrid?.check_water ?? 0) > 0) {
+        state.story.playerWaterChecks = true;
+        options.onChange();
+      }
+      refresh(state);
       if (focus === "levers") {
         const anchor = sheet.querySelector("#ops-heading-levers");
         anchor?.scrollIntoView({ block: "start" });

@@ -158,6 +158,12 @@ export type StoryState = {
   yearLedger?: { incomeNad: number; expenseNad: number };
   /** The player set water checks. A windmill that was already on the farm does not set this. */
   playerWaterChecks?: boolean;
+  /** A paid sale landed before May. Head count can rise again after calving and this stays set. */
+  soldBeforeDryPinch?: boolean;
+  /** The July jobs letter has been queued. */
+  julyJobsExplained?: boolean;
+  /** The player closed the opening note that names the July jobs. */
+  julyJobsSeen?: boolean;
   pendingCards: UiCard[];
   lastDailyNote: string | null;
   seasonEventsFired: string[];

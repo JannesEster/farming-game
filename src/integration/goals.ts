@@ -1,5 +1,7 @@
 import { isSeasonStart } from "../sim/calendar";
 import { CONFIG } from "../sim/config";
+import { SELL_STOCK_CLASSES } from "../sim/cattleClasses";
+import { quoteSale } from "../sim/economy";
 import { formatNad } from "../sim/format";
 import { yearMoney } from "../sim/seasonCycle";
 import type { GameState } from "../sim/types";
@@ -23,13 +25,51 @@ export const MILESTONE_LABELS: Record<MilestoneId, string> = {
   keepWaterRunning: "Set water checks on the work grid",
 };
 
+/** Plain meaning, shown on the year card next to the point cost. */
+export const MILESTONE_MISSED_DETAIL: Record<MilestoneId, string> = {
+  restCamp: "Leave a grazed camp empty until it has rested.",
+  sellBeforeDrought: "Sell before May. A sale is how the farm earns cash.",
+  keepWaterRunning: "Open Ranch, Jobs, and put Check water above Off.",
+};
+
+/**
+ * Auction value of the herd at full price.
+ * Condition is held at 70 so a thin herd is not punished twice: condition has its own points.
+ * Prices are the sale quotes already in the economy.
+ */
+export function herdAuctionValueNad(state: GameState): number {
+  const story = state.story;
+  if (!story) return 0;
+  let total = 0;
+  for (const stockClass of SELL_STOCK_CLASSES) {
+    const count = story.composition[stockClass] ?? 0;
+    if (count <= 0) continue;
+    const probe: GameState = {
+      ...state,
+      herd: { ...state.herd, condition: 70 },
+      story: { ...story, composition: { ...story.composition } },
+    };
+    const quote = quoteSale(probe, stockClass, 1, "auction");
+    if ("totalNad" in quote) total += quote.totalNad * count;
+  }
+  return total;
+}
+
 export function createYearBaseline(state: GameState, farmYear: number): YearBaseline {
   return {
     year: farmYear,
     cashNad: state.cashNad,
     headCount: state.herd.headCount,
     herdCondition: state.herd.condition,
+    herdValueNad: herdAuctionValueNad(state),
   };
+}
+
+function openingHerdValue(state: GameState, baseline: YearBaseline): number {
+  if (baseline.herdValueNad !== undefined && Number.isFinite(baseline.herdValueNad)) return baseline.herdValueNad;
+  const now = herdAuctionValueNad(state);
+  if (state.herd.headCount <= 0) return 0;
+  return (now / state.herd.headCount) * baseline.headCount;
 }
 
 export function evaluateFirstYearGoals(state: GameState, baseline: YearBaseline): GoalCheckResult[] {
@@ -58,29 +98,64 @@ export function evaluateFirstYearGoals(state: GameState, baseline: YearBaseline)
   ];
 }
 
+export type ScoreParts = {
+  score: number;
+  rating: FarmRating;
+  goalPoints: number;
+  milestonePoints: number;
+  conditionPoints: number;
+  cashPoints: number;
+  herdValueDeltaNad: number;
+  wealthDeltaNad: number;
+};
+
 export function scoreFarm(
   state: GameState,
   goalResults: GoalCheckResult[],
   milestones: Record<MilestoneId, boolean>,
   baseline: YearBaseline,
-): { score: number; rating: FarmRating } {
+): ScoreParts {
   const weights = CONFIG.score;
-  let score = weights.start;
+  let goalPoints = 0;
   for (const goal of goalResults) {
-    if (!goal.met) score -= weights.missedGoalPenalty;
+    if (!goal.met) goalPoints += weights.missedGoalPenalty;
   }
+  let milestonePoints = 0;
   for (const met of Object.values(milestones)) {
-    if (!met) score -= weights.unpaidMilestonePenalty;
+    if (!met) milestonePoints += weights.unpaidMilestonePenalty;
   }
   const conditionDrop = Math.max(0, baseline.herdCondition - state.herd.condition);
-  score -= Math.min(weights.conditionDropCap, conditionDrop * weights.conditionDropWeight);
-  if (baseline.cashNad > 0 && state.cashNad < baseline.cashNad) {
-    const lost = (baseline.cashNad - state.cashNad) / baseline.cashNad;
-    score -= Math.min(weights.cashLossWeight, lost * weights.cashLossWeight);
+  const conditionPoints = Math.round(Math.min(weights.conditionDropCap, conditionDrop * weights.conditionDropWeight));
+  const herdValueDeltaNad = herdAuctionValueNad(state) - openingHerdValue(state, baseline);
+  const wealthDeltaNad = state.cashNad - baseline.cashNad + herdValueDeltaNad;
+  let cashPoints = 0;
+  if (baseline.cashNad > 0 && wealthDeltaNad < 0) {
+    const lost = -wealthDeltaNad / baseline.cashNad;
+    cashPoints = Math.round(Math.min(weights.cashLossWeight, lost * weights.cashLossWeight));
   }
-  score = Math.max(0, Math.min(100, Math.round(score)));
+  const score = Math.max(
+    0,
+    Math.min(100, weights.start - goalPoints - milestonePoints - conditionPoints - cashPoints),
+  );
   const rating: FarmRating = score >= 75 ? "Thriving" : score >= 50 ? "Steady" : "Struggling";
-  return { score, rating };
+  return {
+    score,
+    rating,
+    goalPoints,
+    milestonePoints,
+    conditionPoints,
+    cashPoints,
+    herdValueDeltaNad,
+    wealthDeltaNad,
+  };
+}
+
+export function milestoneNote(id: MilestoneId, met: boolean): { points: number; note: string } {
+  const points = met ? 0 : CONFIG.score.unpaidMilestonePenalty;
+  const note = met
+    ? `Done. ${MILESTONE_LABELS[id]}. No points lost.`
+    : `Missed. ${MILESTONE_LABELS[id]}. ${MILESTONE_MISSED_DETAIL[id]} Cost ${points} points.`;
+  return { points, note };
 }
 
 export function rainOnYearCard(state: GameState): number {
@@ -96,7 +171,7 @@ export function buildYearEndReport(
   flags: { bankrupt: boolean; herdLost: boolean },
 ): YearEndReport {
   const goalResults = evaluateFirstYearGoals(state, baseline);
-  const { score, rating } = scoreFarm(state, goalResults, milestones, baseline);
+  const scored = scoreFarm(state, goalResults, milestones, baseline);
   const cashDelta = state.cashNad - baseline.cashNad;
   const headDelta = state.herd.headCount - baseline.headCount;
   const conditionDelta = state.herd.condition - baseline.herdCondition;
@@ -104,22 +179,31 @@ export function buildYearEndReport(
   const books = yearMoney(state);
   const summaryLines = [
     `Cash ${formatNad(cashDelta)}`,
+    `Herd sale value ${formatNad(scored.herdValueDeltaNad)}. Cash and cattle together ${formatNad(scored.wealthDeltaNad)}. Cost ${scored.cashPoints} points.`,
     `Herd ${headDelta >= 0 ? "+" : ""}${headDelta} head, condition ${conditionDelta >= 0 ? "+" : ""}${conditionDelta.toFixed(1)}`,
     `Rain this year ${Math.round(rainOnYearCard(state))} mm`,
     `Income ${formatNad(books.incomeNad)}. Spend ${formatNad(books.expenseNad)}. Net ${formatNad(books.netNad)}.`,
     `${goalResults.filter((g) => g.met).length}/${goalResults.length} first-year goals met`,
   ];
+  if (scored.conditionPoints > 0) {
+    summaryLines.push(`Condition fell. Cost ${scored.conditionPoints} points.`);
+  }
   return {
     farmYear,
     seasonLabel,
-    rating,
-    score,
+    rating: scored.rating,
+    score: scored.score,
     goalResults,
-    milestoneResults: (Object.keys(milestones) as MilestoneId[]).map((id) => ({
-      id,
-      met: milestones[id],
-      label: MILESTONE_LABELS[id],
-    })),
+    milestoneResults: (Object.keys(milestones) as MilestoneId[]).map((id) => {
+      const line = milestoneNote(id, milestones[id]);
+      return {
+        id,
+        met: milestones[id],
+        label: MILESTONE_LABELS[id],
+        points: line.points,
+        note: line.note,
+      };
+    }),
     cashDeltaNad: cashDelta,
     headDelta,
     conditionDelta,
@@ -144,9 +228,8 @@ export function detectMilestones(
       next.restCamp = true;
     }
   }
-  if (state.cashNad < CONFIG.economy.startingCashNad * 0.95 && state.herd.headCount < CONFIG.herd.headCount) {
-    next.sellBeforeDrought = true;
-  }
-  if (state.story?.playerWaterChecks) next.keepWaterRunning = true;
+  if (state.story?.soldBeforeDryPinch) next.sellBeforeDrought = true;
+  const waterOn = (state.story?.workGrid?.check_water ?? 0) > 0;
+  if (state.story?.playerWaterChecks && waterOn) next.keepWaterRunning = true;
   return next;
 }

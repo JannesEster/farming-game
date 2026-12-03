@@ -495,6 +495,7 @@ export class FarmScene extends Phaser.Scene {
       onWaterCheckSeen: () => {
         if (!this.state.story) return;
         this.state.story.waterCheckExplained = true;
+        this.state.story.julyJobsSeen = true;
         this.persist();
       },
       onToggleAnimal: (id) => this.toggleAnimal(id),

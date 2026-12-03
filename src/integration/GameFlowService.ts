@@ -6,7 +6,7 @@ import { NotificationBus } from "./events";
 import { createYearBaseline, detectMilestones } from "./goals";
 import type { StoryEconomyPort } from "./interfaces";
 import { generateFarmOffers } from "../picker/generateOffers";
-import { defaultFlowMeta } from "./metaDefaults";
+import { defaultFlowMeta, defaultMilestones } from "./metaDefaults";
 import {
   clearSlot,
   getActiveSlotId,
@@ -22,6 +22,8 @@ import { createStoryEventsAdapter } from "./storyEventsAdapter";
 import { createStoryEconomy } from "./storyEconomyAdapter";
 import { stateFromOfferCard } from "./pickerAdapter";
 import { CONFIG } from "../sim/config";
+import { defaultNotificationState, emitNotification } from "../sim/notifications";
+import { julyJobsBanner } from "../sim/workGrid";
 import { createGame } from "../sim/simulation";
 import type { FarmOfferCard } from "../picker/types";
 import {
@@ -243,6 +245,7 @@ export class GameFlowService {
     };
     this.economy = createStoryEconomy(this.runtime.meta);
     this.runtime.gameState = state;
+    explainJulyJobs(state, this.runtime.meta.farmYear);
     this.pendingState = state;
     this.tutorialCardClosed = false;
     closePickerScreen();
@@ -260,6 +263,7 @@ export class GameFlowService {
     if (!slot) return;
     this.runtime.meta = slot.meta;
     this.runtime.gameState = slot.state;
+    explainJulyJobs(slot.state, this.runtime.meta.farmYear);
     this.pendingState = slot.state;
     this.economy = createStoryEconomy(this.runtime.meta);
   }
@@ -326,6 +330,7 @@ export class GameFlowService {
 
   onSimDayAdvanced(state: GameState): void {
     this.runtime.gameState = state;
+    explainJulyJobs(state, this.runtime.meta.farmYear);
     this.runtime.meta.milestones = detectMilestones(state, this.runtime.meta.milestones);
     // Month review is the card closeMonth queues on the last day. A second
     // publish here showed the same review again, including on day one.
@@ -365,10 +370,15 @@ export class GameFlowService {
     if (!this.runtime.gameState) return;
     this.runtime.meta.lastYearEndKey = seasonReviewKey(this.runtime.gameState.date);
     this.runtime.meta.farmYear += 1;
+    this.runtime.meta.milestones = defaultMilestones();
     if (this.runtime.gameState.story) {
       this.runtime.gameState.story.yearLedger = { incomeNad: 0, expenseNad: 0 };
       this.runtime.gameState.story.ledger.incomeNad = 0;
       this.runtime.gameState.story.ledger.expenseNad = 0;
+      this.runtime.gameState.story.soldBeforeDryPinch = false;
+      this.runtime.gameState.story.julyJobsExplained = false;
+      this.runtime.gameState.story.julyJobsSeen = false;
+      for (const camp of this.runtime.gameState.camps) camp.playerGrazed = false;
     }
     this.runtime.meta.yearBaseline = createYearBaseline(
       this.runtime.gameState,
@@ -588,6 +598,23 @@ export class GameFlowService {
       },
     };
   }
+}
+
+function explainJulyJobs(state: GameState, farmYear: number): void {
+  const story = state.story;
+  if (!story || story.julyJobsExplained) return;
+  story.julyJobsExplained = true;
+  const notes = state.notifications ?? defaultNotificationState();
+  state.notifications = notes;
+  emitNotification(notes, {
+    id: `july-score-jobs-${farmYear}`,
+    tier: "letter",
+    kind: "generic",
+    title: "July card",
+    body: julyJobsBanner(),
+    priority: 3,
+    at: { ...state.date },
+  });
 }
 
 export { defaultFlowMeta } from "./metaDefaults";
