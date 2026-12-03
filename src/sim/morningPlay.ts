@@ -81,6 +81,7 @@ const DECISION_COPY: Record<
 export function rollMorningDecision(state: GameState): void {
   const play = state.story?.dailyPlay;
   if (!play || play.morningDecisionAnswered) return;
+  if (play.morningDecisionId) return;
   if (state.date.hour < 6 || state.date.hour > 8) return;
   const options: MorningDecisionId[] = ["lick_batch", "water_round", "fence_first"];
   const pick = options[state.date.day % options.length];

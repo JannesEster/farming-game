@@ -44,6 +44,9 @@ export type NotificationState = {
 
 export const NOTIFICATION_LOG_CAP = 200;
 
+/** Unread letters on the button. A handful, so the count still means something. */
+export const LETTER_INBOX_CAP = 6;
+
 const CRITICAL_KINDS = new Set<NotificationKind>([
   "starvation_critical",
   "drought_choice",
@@ -111,7 +114,22 @@ export function emitNotification(
   pushLog(state, item);
 
   if (input.tier === "letter") {
+    const existing = state.letters.find((letter) => letter.title === input.title);
+    if (existing) {
+      existing.body = input.body;
+      existing.at = { ...input.at };
+      existing.priority = input.priority;
+      existing.kind = input.kind;
+      existing.read = false;
+      const index = state.letters.indexOf(existing);
+      if (index > 0) {
+        state.letters.splice(index, 1);
+        state.letters.unshift(existing);
+      }
+      return existing;
+    }
     state.letters.unshift(item);
+    if (state.letters.length > LETTER_INBOX_CAP) state.letters.length = LETTER_INBOX_CAP;
   }
 
   if (input.tier === "alert" && input.alertKey) {

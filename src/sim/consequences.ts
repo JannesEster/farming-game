@@ -1,6 +1,6 @@
 import { CONFIG, type GameConfig } from "./config";
 import { dayScaleFor, moveAdvice } from "./grazing";
-import { emitNotification, defaultNotificationState } from "./notifications";
+import { emitNotification, defaultNotificationState, markAlertCleared } from "./notifications";
 import { grazeableFraction } from "./pasture";
 import { findCamp } from "./simulation";
 import { syncHeadFromComposition } from "./economy";
@@ -170,9 +170,18 @@ export function queueHusbandryWarnings(state: GameState, config: GameConfig = CO
     });
   }
 
-  if (story.moveWarnCampId !== null && story.moveWarnCampId !== camp.id) story.moveWarnCampId = null;
+  if (story.moveWarnCampId !== null && story.moveWarnCampId !== camp.id) {
+    markAlertCleared(notes, `worn-${story.moveWarnCampId}`);
+    story.moveWarnCampId = null;
+  }
   const advice = moveAdvice(state.herd, camp, state.date, config, dayScaleFor(state, config));
-  if (!advice.shouldWarn) return;
+  if (!advice.shouldWarn) {
+    if (story.moveWarnCampId !== null) {
+      markAlertCleared(notes, `worn-${story.moveWarnCampId}`);
+      story.moveWarnCampId = null;
+    }
+    return;
+  }
   if (story.moveWarnCampId === camp.id) return;
   story.moveWarnCampId = camp.id;
   const body =

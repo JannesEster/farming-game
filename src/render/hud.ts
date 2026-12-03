@@ -20,7 +20,7 @@ import { findCamp } from "../sim/simulation";
 import { campHasTroughInPolygon, campHasWaterAccess } from "../sim/water";
 import { formatClockTime, type DayLengthSeconds } from "../sim/clock";
 import { CONFIG } from "../sim/config";
-import type { NotificationItem } from "../sim/notifications";
+import { LETTER_INBOX_CAP, type NotificationItem } from "../sim/notifications";
 import { herdMoveStatusLine } from "../sim/herding";
 import { seasonAimLine } from "../sim/playerLoop";
 import { dailyGoalKey, dailyGoalLine } from "../sim/workGrid";
@@ -663,14 +663,19 @@ export function mountHud(options: {
     update(state, ui) {
       lastState = state;
       const savedLetters = state.notifications?.letters ?? [];
-      let adopted = false;
-      for (let i = savedLetters.length - 1; i >= 0; i -= 1) {
-        const item = savedLetters[i];
-        if (inbox.some((letter) => letter.id === item.id)) continue;
-        inbox.unshift(item);
-        adopted = true;
+      const sameInbox =
+        inbox.length === savedLetters.length &&
+        inbox.every(
+          (item, index) =>
+            item.id === savedLetters[index]?.id &&
+            item.title === savedLetters[index]?.title &&
+            item.body === savedLetters[index]?.body,
+        );
+      if (!sameInbox) {
+        inbox.length = 0;
+        inbox.push(...savedLetters);
+        renderInbox();
       }
-      if (adopted) renderInbox();
       const seasonText = seasonLabelForHud(state);
       const dry = !isRainyMonth(state.date.month);
       const narrow = typeof window !== "undefined" && window.innerWidth <= 430;
@@ -852,8 +857,17 @@ export function mountHud(options: {
       herdLocator.dataset.edge = edge;
     },
     pushLetter(item) {
-      if (inbox.some((letter) => letter.id === item.id)) return;
+      const byId = inbox.findIndex((letter) => letter.id === item.id);
+      if (byId >= 0) {
+        inbox.splice(byId, 1);
+        inbox.unshift(item);
+        renderInbox();
+        return;
+      }
+      const byTitle = inbox.findIndex((letter) => letter.title === item.title);
+      if (byTitle >= 0) inbox.splice(byTitle, 1);
       inbox.unshift(item);
+      if (inbox.length > LETTER_INBOX_CAP) inbox.length = LETTER_INBOX_CAP;
       renderInbox();
     },
     syncAlerts(labels) {

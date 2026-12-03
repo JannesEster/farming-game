@@ -32,4 +32,26 @@ describe("notifications", () => {
     expect(second).toBeNull();
     expect(state.log.length).toBe(1);
   });
+
+  it("keeps one letter per title when the same note comes back on a later day", () => {
+    const state = defaultNotificationState();
+    const send = (day: number, id: string): void => {
+      emitNotification(state, {
+        id,
+        tier: "letter",
+        kind: "season",
+        title: "Morning choice",
+        body: `Morning ${day}`,
+        priority: 1,
+        at: { ...at, day },
+        cooldownDays: 1,
+        dedupeKey: "morning_choice",
+      });
+    };
+    send(2, "morning-2");
+    send(3, "morning-3");
+    expect(state.letters).toHaveLength(1);
+    expect(state.letters[0]?.body).toBe("Morning 3");
+    expect(state.letters[0]?.title).toBe("Morning choice");
+  });
 });
