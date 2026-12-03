@@ -58,8 +58,11 @@ describe("merged flow paths", () => {
   it("leaves a running farm scene alone when the next season starts", () => {
     expect(farmSceneHandoff({ active: true, paused: false, pending: false })).toBe("leave");
     expect(farmSceneHandoff({ active: true, paused: true, pending: false })).toBe("resume");
+    // Phaser's paused scene reports active: false. That still resumes.
+    expect(farmSceneHandoff({ active: false, paused: true, pending: false })).toBe("resume");
     expect(farmSceneHandoff({ active: false, paused: false, pending: true })).toBe("start");
     expect(farmSceneHandoff({ active: true, paused: true, pending: true })).toBe("start");
+    expect(farmSceneHandoff({ active: false, paused: false, pending: false })).toBe("start");
   });
 
   it("clears the pending farm once the scene has taken it", () => {
@@ -83,6 +86,8 @@ describe("merged flow paths", () => {
     if (state.clock) state.clock.speed = 3;
     flow.onSimDayAdvanced(state);
     expect(flow.getPhase()).toBe("yearEndReview");
+    expect(readSlot(getActiveSlotId())?.meta.lastYearEndKey).toBeNull();
+    expect(readSlot(getActiveSlotId())?.meta.farmYear).toBe(1);
     flow.onYearEndContinue();
     expect(flow.getPhase()).toBe("playing");
     const saved = readSlot(getActiveSlotId());
@@ -99,5 +104,50 @@ describe("merged flow paths", () => {
     expect(state.date.month).toBe(8);
     flow.onSimDayAdvanced(state);
     expect(flow.getPhase()).toBe("playing");
+    state.date = { year: 2028, month: 7, day: 1, hour: 6 };
+    flow.onSimDayAdvanced(state);
+    expect(flow.getPhase()).toBe("yearEndReview");
+    expect(readSlot(getActiveSlotId())?.meta.farmYear).toBe(2);
+    expect(readSlot(getActiveSlotId())?.meta.lastYearEndKey).toBe("2027-7-1");
+  });
+
+  it("shows the year-end card again when the player leaves before Next season", () => {
+    const flow = getGameFlow();
+    const card = generateFarmOffers(88004).find((offer) => offer.id === "otjozondjupa-ranch");
+    if (!card) throw new Error("missing offer");
+    const state = stateFromOfferCard(card);
+    flow.pickFarmPurchase(state, card);
+    state.date = { year: 2027, month: 7, day: 1, hour: 6 };
+    flow.onSimDayAdvanced(state);
+    expect(flow.getPhase()).toBe("yearEndReview");
+    flow.returnToStart();
+    expect(flow.getPhase()).toBe("start");
+    expect(readSlot(getActiveSlotId())?.meta.lastYearEndKey).toBeNull();
+    expect(readSlot(getActiveSlotId())?.meta.farmYear).toBe(1);
+    flow.dispatch({ type: "PRESS_CONTINUE", hasSave: true });
+    expect(flow.getPhase()).toBe("yearEndReview");
+    flow.onYearEndContinue();
+    expect(readSlot(getActiveSlotId())?.meta.farmYear).toBe(2);
+    expect(flow.getPhase()).toBe("playing");
+    flow.returnToStart();
+    flow.dispatch({ type: "PRESS_CONTINUE", hasSave: true });
+    expect(flow.getPhase()).toBe("playing");
+  });
+
+  it("hides the tutorial tip on the start screen so Continue can be clicked", () => {
+    const flow = getGameFlow();
+    flow.boot({ scene: { getScene: () => undefined } } as never);
+    const card = generateFarmOffers(88005).find((offer) => offer.id === "otjozondjupa-ranch");
+    if (!card) throw new Error("missing offer");
+    flow.pickFarmPurchase(stateFromOfferCard(card), card);
+    const tip = document.getElementById("flow-tutorial");
+    expect(tip?.hidden).toBe(false);
+    flow.returnToStart();
+    expect(flow.getPhase()).toBe("start");
+    expect(document.getElementById("flow-tutorial")?.hidden).toBe(true);
+    expect(document.querySelector("[data-test='start-screen']")).toBeTruthy();
+    flow.dispatch({ type: "PRESS_CONTINUE", hasSave: true });
+    expect(flow.getPhase()).toBe("playing");
+    expect(document.getElementById("flow-tutorial")?.hidden).toBe(false);
   });
 });

@@ -53,8 +53,12 @@ export function farmSceneHandoff(input: {
   paused: boolean;
   pending: boolean;
 }): "start" | "resume" | "leave" {
-  if (input.pending || !input.active) return "start";
+  // Phaser reports a paused scene as not active. Pending work still has to
+  // start, so a menu Continue reloads the slot. A pause with nothing new to
+  // load resumes. Restarting that scene was the year-end 'sys' crash.
+  if (input.pending) return "start";
   if (input.paused) return "resume";
+  if (!input.active) return "start";
   return "leave";
 }
 
@@ -212,6 +216,7 @@ export class GameFlowService {
           /* noop */
         }
         this.startOrResumeFarmScene();
+        this.reopenUnfinishedYearEnd();
         break;
       case "yearEndReview":
         // Leave the farm scene running. This branch runs from inside
@@ -340,14 +345,25 @@ export class GameFlowService {
   private openYearEnd(state: GameState): void {
     const key = seasonReviewKey(state.date);
     if (this.runtime.meta.lastYearEndKey === key) return;
+    if (this.runtime.phase === "yearEndReview") return;
     this.yearEndReport = this.economy.buildYearEndReport(state, this.runtime.meta.farmYear);
     this.runtime.gameState = state;
-    this.runtime.meta.lastYearEndKey = key;
+    // The morning is not finished until Next season. Writing the key here
+    // made a reload, or Main menu, skip the card and skip the year count.
     this.dispatch({ type: "YEAR_END_REACHED" });
+  }
+
+  /** The card was up, then the player left before Next season. Show it again. */
+  private reopenUnfinishedYearEnd(): void {
+    const state = this.runtime.gameState;
+    if (!state || this.runtime.phase !== "playing") return;
+    if (!isSeasonStart(state.date) || !this.runtime.meta.yearBaseline) return;
+    this.openYearEnd(state);
   }
 
   onYearEndContinue(): void {
     if (!this.runtime.gameState) return;
+    this.runtime.meta.lastYearEndKey = seasonReviewKey(this.runtime.gameState.date);
     this.runtime.meta.farmYear += 1;
     this.runtime.meta.yearBaseline = createYearBaseline(
       this.runtime.gameState,
@@ -474,6 +490,9 @@ export class GameFlowService {
     if (this.runtime.phase === "playing") {
       const step = activeStep(this.runtime.meta.tutorial);
       if (step) this.showTutorial(step);
+    } else {
+      // The tip sits above the start screen. Leaving it up blocks Continue.
+      this.ui?.hideTutorial();
     }
   }
 
