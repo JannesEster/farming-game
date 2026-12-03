@@ -365,6 +365,11 @@ export class GameFlowService {
     if (!this.runtime.gameState) return;
     this.runtime.meta.lastYearEndKey = seasonReviewKey(this.runtime.gameState.date);
     this.runtime.meta.farmYear += 1;
+    if (this.runtime.gameState.story) {
+      this.runtime.gameState.story.yearLedger = { incomeNad: 0, expenseNad: 0 };
+      this.runtime.gameState.story.ledger.incomeNad = 0;
+      this.runtime.gameState.story.ledger.expenseNad = 0;
+    }
     this.runtime.meta.yearBaseline = createYearBaseline(
       this.runtime.gameState,
       this.runtime.meta.farmYear,

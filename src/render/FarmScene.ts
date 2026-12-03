@@ -13,7 +13,8 @@ import { elementVisible, isSimBlocked as simClockBlocked, speedMultiplier, trans
 import { syncAlertStrip } from "../integration/notificationHub";
 import { readLetter } from "../sim/notifications";
 import { bfsCampRoute, campGateBetween } from "../sim/path";
-import { campIdAt, moveHerd, stepDay } from "../sim/simulation";
+import { campDaysRemaining, dayScaleFor } from "../sim/grazing";
+import { campIdAt, findCamp, moveHerd, stepDay } from "../sim/simulation";
 import { defaultWorkGrid, setWorkPriority, tickFarmhandWorld, WORK_JOB_LABELS } from "../sim/workGrid";
 import { hireFarmhand } from "../sim/workers";
 import type { DayLengthSeconds } from "../sim/clock";
@@ -129,7 +130,7 @@ import { palette } from "./palette";
 import { campLabelTile, campUnderHerdMarker, offsetsForHerd } from "./herdLayout";
 import { campLabelAnchor, campNamesShown, closeViewNeedsGateTicks, herdLabelWorldScale, roadStrokeMode } from "./zoomReadability";
 import { layoutAnimals } from "./animalLayout";
-import { filterAnimals, TOLLY_OVER_300 } from "../sim/animals";
+import { filterAnimals, TOLLY_BAND } from "../sim/animals";
 import { startEscape, tickEscapeWanderRealtime } from "../sim/escapes";
 import { cutOutHerderProgress, cutOutRearProgress, escapedAnimalIds, requestCutOut, tickCutOutRealtime } from "../sim/cutOut";
 import { boundsVisible, chunkCoordsForTile } from "./terrain";
@@ -1830,7 +1831,7 @@ export class FarmScene extends Phaser.Scene {
         head: this.state.herd.headCount,
         animals: this.state.story?.animals?.length ?? 0,
         out: (this.state.story?.animals ?? []).filter((animal) => animal.whereabouts === "escaped" || animal.whereabouts === "neighbour").length,
-        heavyTollies: filterAnimals(this.state.story?.animals ?? [], TOLLY_OVER_300).length,
+        heavyTollies: filterAnimals(this.state.story?.animals ?? [], TOLLY_BAND).length,
         cutPhase: this.state.story?.cutOut?.phase ?? null,
         cutProgress: this.state.story?.cutOut?.progress ?? null,
         salePhase: this.state.story?.saleConvoy?.phase ?? null,
@@ -1838,6 +1839,81 @@ export class FarmScene extends Phaser.Scene {
         transitPhase: this.state.herd.transit?.phase ?? null,
         transitProgress: this.state.herd.transit?.progress ?? null,
       }),
+      stepRanchDays: (count: number, mode: "stay" | "rotate" = "stay") => {
+        const flow = getGameFlow();
+        const moved: number[] = [];
+        let stepped = 0;
+        for (let i = 0; i < count; i += 1) {
+          const phase = flow.getPhase();
+          if (phase === "yearEndReview" || phase === "gameOver") break;
+          if (mode === "rotate") {
+            const scale = dayScaleFor(this.state);
+            const here = findCamp(this.state, this.state.herd.campId);
+            const left = here
+              ? campDaysRemaining(this.state.herd, here, this.state.date, CONFIG, scale)
+              : 0;
+            if (!here || left < 2) {
+              let best = here;
+              let bestDays = left;
+              for (const camp of this.state.camps) {
+                if (camp.id < 0 || camp.id === this.state.herd.campId) continue;
+                const days = campDaysRemaining(
+                  { ...this.state.herd, daysInCamp: 0 },
+                  camp,
+                  this.state.date,
+                  CONFIG,
+                  scale,
+                );
+                if (!best || days > bestDays) {
+                  best = camp;
+                  bestDays = days;
+                }
+              }
+              if (best && best.id !== this.state.herd.campId) {
+                this.state.herd.campId = best.id;
+                this.state.herd.daysInCamp = 0;
+                this.state.herd.transit = null;
+                for (const animal of this.state.story?.animals ?? []) {
+                  if (animal.whereabouts === "in_camp" && !animal.split) animal.campId = best.id;
+                }
+                moved.push(best.id);
+              }
+            }
+          }
+          stepDay(this.state);
+          stepped += 1;
+          flow.onSimDayAdvanced(this.state);
+          if (flow.getPhase() === "yearEndReview" || flow.getPhase() === "gameOver") break;
+        }
+        this.refreshGrass();
+        this.syncHud();
+        this.placeHerd(performance.now());
+        const here = findCamp(this.state, this.state.herd.campId);
+        const scale = dayScaleFor(this.state);
+        return {
+          stepped,
+          phase: flow.getPhase(),
+          date: { ...this.state.date },
+          cash: this.state.cashNad,
+          condition: this.state.herd.condition,
+          head: this.state.herd.headCount,
+          campId: this.state.herd.campId,
+          campName: here?.name ?? "",
+          grass: here?.standingDmKgPerHa ?? 0,
+          grassPct: here ? Math.round((here.standingDmKgPerHa / Math.max(1, here.peakDmKgPerHa)) * 100) : 0,
+          daysLeft: here ? campDaysRemaining(this.state.herd, here, this.state.date, CONFIG, scale) : 0,
+          seasonRainMm: this.state.seasonRainMm,
+          closedSeasonRainMm: this.state.closedSeasonRainMm ?? null,
+          todayRainMm: this.state.todayRainMm,
+          moves: moved.length,
+          camps: this.state.camps.map((camp) => ({
+            id: camp.id,
+            name: camp.name,
+            grass: Math.round(camp.standingDmKgPerHa),
+            rest: Math.round(camp.restDays),
+          })),
+        };
+      },
     };
     const flowBridge = getGameFlow().exposeCaptureApi();
     (window as Window & { __farmCapture?: typeof bridge & Record<string, unknown> }).__farmCapture = {
@@ -1945,7 +2021,14 @@ export class FarmScene extends Phaser.Scene {
     const spd = speedMultiplier(this.mode);
     if (!this.captureFreezeClock) {
       tickDrinkingRealtime(this.state, delta, spd);
+      const saleWasPaid = Boolean(this.state.story?.saleConvoy?.paid);
+      const saleHead = this.state.herd.headCount;
       tickSaleConvoyRealtime(this.state, delta, spd);
+      const saleNowPaid = Boolean(this.state.story?.saleConvoy?.paid);
+      if ((!saleWasPaid && saleNowPaid) || this.state.herd.headCount !== saleHead) {
+        this.syncHud();
+        this.persist();
+      }
       tickBakkieRealtime(this.state, delta, spd);
       tickCutOutRealtime(this.state, delta, this.mode);
       tickEscapeWanderRealtime(this.state, delta, spd);
@@ -3881,7 +3964,7 @@ export class FarmScene extends Phaser.Scene {
   private prepareMultiSelectCapture(): boolean {
     const story = this.state.story;
     if (!story?.animals) return false;
-    const matched = filterAnimals(story.animals, TOLLY_OVER_300).filter((animal) => animal.whereabouts === "in_camp");
+    const matched = filterAnimals(story.animals, TOLLY_BAND).filter((animal) => animal.whereabouts === "in_camp");
     if (matched.length < 2) return false;
     this.selected = true;
     this.syncHud();
@@ -3913,7 +3996,7 @@ export class FarmScene extends Phaser.Scene {
     this.hud.clearHint();
     clearHerdTransit(this.state);
     releaseCutOutAnimals(this.state);
-    const group = filterAnimals(story.animals ?? [], TOLLY_OVER_300).slice(0, 6);
+    const group = filterAnimals(story.animals ?? [], TOLLY_BAND).slice(0, 6);
     const use = group.length >= 3 ? group : (story.animals ?? []).filter((animal) => animal.whereabouts === "in_camp").slice(0, 6);
     if (use.length < 3) return false;
     const dest = this.state.camps.find((camp) => camp.id !== this.state.herd.campId);
@@ -4072,7 +4155,7 @@ export class FarmScene extends Phaser.Scene {
     clearHerdTransit(this.state);
     releaseCutOutAnimals(this.state);
     clearSaleConvoy(this.state);
-    const group = filterAnimals(story.animals ?? [], TOLLY_OVER_300).filter((animal) => animal.whereabouts === "in_camp").slice(0, 8);
+    const group = filterAnimals(story.animals ?? [], TOLLY_BAND).filter((animal) => animal.whereabouts === "in_camp").slice(0, 8);
     const use = group.length >= 5 ? group : (story.animals ?? []).filter((animal) => animal.whereabouts === "in_camp" && animal.stockClass !== "calf").slice(0, 8);
     if (use.length < 2) return false;
     story.selectedAnimalIds = use.map((animal) => animal.id);
@@ -4853,7 +4936,7 @@ export class FarmScene extends Phaser.Scene {
     }
     const matched =
       filter === "tolly300"
-        ? filterAnimals(story.animals, TOLLY_OVER_300)
+        ? filterAnimals(story.animals, TOLLY_BAND)
         : filterAnimals(story.animals, { outOnly: true });
     story.selectedAnimalIds = matched.map((animal) => animal.id);
     story.focusedAnimalId = matched[0]?.id ?? null;

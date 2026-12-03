@@ -35,6 +35,7 @@ export function setFarmhandJob(state: GameState, job: FarmhandJob): void {
   if (job) {
     for (const key of Object.keys(story.workGrid) as WorkJobId[]) story.workGrid[key] = 0;
     story.workGrid[map[job]] = 2;
+    if (job === "check_water") story.playerWaterChecks = true;
   }
 }
 

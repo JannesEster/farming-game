@@ -105,8 +105,9 @@ export function formatMoveWarning(
   camp: CampState,
   date: CalendarDate,
   config: GameConfig = CONFIG,
+  dayScale = 1,
 ): string {
-  const advice = moveAdvice(herd, camp, date, config);
+  const advice = moveAdvice(herd, camp, date, config, dayScale);
   if (!advice.shouldWarn) return "";
   if (advice.reason === "time") {
     return "Time to move. This camp has had its graze spell.";

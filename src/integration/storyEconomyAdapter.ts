@@ -26,18 +26,6 @@ export function createStoryEconomy(meta: FlowMeta): StoryEconomyPort {
         bankrupt: state.cashNad < 0,
         herdLost: state.herd.headCount <= 0,
       });
-      const ledger = state.story?.ledger;
-      if (ledger) {
-        const net = Math.round(ledger.incomeNad - ledger.expenseNad);
-        const money = (amount: number) => {
-          const rounded = Math.round(amount);
-          const sign = rounded < 0 ? "-" : "";
-          return `N$${sign}${Math.abs(rounded).toLocaleString("en-NA")}`;
-        };
-        report.summaryLines.unshift(
-          `Season ledger (open month) income ${money(ledger.incomeNad)}. Spend ${money(ledger.expenseNad)}. Net ${money(net)}.`,
-        );
-      }
       if (state.story?.starvation.totalDeathsSeason && state.story.starvation.totalDeathsSeason > 0) {
         report.summaryLines.push(`${state.story.starvation.totalDeathsSeason} deaths this season`);
       }

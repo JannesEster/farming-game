@@ -381,6 +381,20 @@ export type GameConfig = {
     /** assumption, tune by eye, not sourced. A painted gate sprite is used once the opening is at least this many pixels wide. */
     gateSpriteMinScreenPx: number;
   };
+  score: {
+    /** assumption, tune by eye, not sourced. Year score starts here and only falls. */
+    start: number;
+    /** assumption, tune by eye, not sourced. Each first-year goal the player missed. */
+    missedGoalPenalty: number;
+    /** assumption, tune by eye, not sourced. Each milestone still unpaid at the year card. */
+    unpaidMilestonePenalty: number;
+    /** assumption, tune by eye, not sourced. Points lost per condition point below the year start. */
+    conditionDropWeight: number;
+    /** assumption, tune by eye, not sourced. Cap on the condition drop penalty. */
+    conditionDropCap: number;
+    /** assumption, tune by eye, not sourced. Points lost when the whole starting cash is gone. A smaller loss scales down. */
+    cashLossWeight: number;
+  };
 };
 
 export const CONFIG: GameConfig = {
@@ -767,6 +781,16 @@ export const CONFIG: GameConfig = {
     minRoadScreenPx: 2.2,
     // assumption, tune by eye, not sourced. See GameConfig.view.gateSpriteMinScreenPx.
     gateSpriteMinScreenPx: 16,
+  },
+
+  score: {
+    // assumption, tune by eye, not sourced. See GameConfig.score.
+    start: 100,
+    missedGoalPenalty: 25,
+    unpaidMilestonePenalty: 15,
+    conditionDropWeight: 1,
+    conditionDropCap: 30,
+    cashLossWeight: 40,
   },
 };
 

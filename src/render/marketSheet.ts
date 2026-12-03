@@ -46,6 +46,17 @@ export function mountMarketSheet(options: {
     <div class="sheet-detail" id="market-detail">
       <p class="extra" id="market-cash"></p>
       <p class="extra" id="market-herd"></p>
+      <hr class="market-divider" />
+      <p class="extra"><strong>Farmhand</strong></p>
+      <p class="extra" id="market-worker"></p>
+      <button type="button" class="pill-btn ghost" id="market-hire-btn">Hire farmhand (N$${Math.round(CONFIG.economy.farmhandMonthlyCashNad).toLocaleString("en-NA")}/mo)</button>
+      <div class="market-jobs" id="market-jobs" hidden>
+        <button type="button" class="pill-btn ghost" data-job="check_water">Check water</button>
+        <button type="button" class="pill-btn ghost" data-job="move_herd">Help move herd</button>
+      </div>
+    </div>
+    <div class="market-actions">
+      <p class="market-class-name" id="market-class-name">Class</p>
       <label class="market-field">Class
         <select id="market-class" aria-describedby="market-class-tip"></select>
       </label>
@@ -60,16 +71,6 @@ export function mountMarketSheet(options: {
           <option value="feedlot">Feedlot buyer</option>
         </select>
       </label>
-      <hr class="market-divider" />
-      <p class="extra"><strong>Farmhand</strong></p>
-      <p class="extra" id="market-worker"></p>
-      <button type="button" class="pill-btn ghost" id="market-hire-btn">Hire farmhand (N$${Math.round(CONFIG.economy.farmhandMonthlyCashNad).toLocaleString("en-NA")}/mo)</button>
-      <div class="market-jobs" id="market-jobs" hidden>
-        <button type="button" class="pill-btn ghost" data-job="check_water">Check water</button>
-        <button type="button" class="pill-btn ghost" data-job="move_herd">Help move herd</button>
-      </div>
-    </div>
-    <div class="market-actions">
       <div id="market-drought" hidden>
         <p class="warn" id="market-drought-text"></p>
         <button type="button" class="pill-btn confirm" data-drought="sell_down">Sell tollies</button>
@@ -106,9 +107,11 @@ export function mountMarketSheet(options: {
     classSel.appendChild(opt);
   });
 
+  const classNameEl = sheet.querySelector<HTMLElement>("#market-class-name")!;
   const syncClassTip = (): void => {
     const stockClass = classSel.value as StockClass;
     classTip.textContent = STOCK_CLASS_TOOLTIPS[stockClass];
+    classNameEl.textContent = `Selling ${STOCK_CLASS_LABELS[stockClass]}`;
   };
 
   let open = false;
@@ -121,12 +124,12 @@ export function mountMarketSheet(options: {
     const q = quoteSale(state, stockClass, count, channel);
     syncClassTip();
     if ("reason" in q) {
-      quoteEl.textContent = q.reason;
+      quoteEl.textContent = `${STOCK_CLASS_LABELS[stockClass]}. ${q.reason}`;
       return;
     }
     const sale = q as SaleLine;
     const available = state.story?.composition[stockClass] ?? 0;
-    quoteEl.textContent = `${sale.pricePerKgLive.toFixed(2)} N$/kg live · about ${formatMoney(sale.totalNad)} after levies (${count} of ${available} head).`;
+    quoteEl.textContent = `${STOCK_CLASS_LABELS[stockClass]}. ${sale.pricePerKgLive.toFixed(2)} N$/kg live, about ${formatMoney(sale.totalNad)} after levies (${count} of ${available} head).`;
   };
 
   const refresh = (state: GameState): void => {

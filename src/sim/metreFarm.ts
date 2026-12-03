@@ -1,4 +1,5 @@
 import { CONFIG, type GameConfig } from "./config";
+import { ecologyScalePerGameDay } from "./clock";
 import { clamp, lerp } from "./math";
 import { dailyDemandKg, effectiveGrazingHectares, residualDmKgPerHa } from "./pasture";
 import { ensureAnimals } from "./animals";
@@ -303,18 +304,23 @@ export function buildMetreFarm(rng: Rng, config: GameConfig = CONFIG, seed = con
     host.tiles.push({ x: hostWater.trough.x, y: hostWater.trough.y });
   }
 
-  const demand = dailyDemandKg(
-    {
-      name: config.herd.name,
-      headCount: config.herd.headCount,
-      averageLiveweightKg: config.herd.averageLiveweightKg,
-      condition: config.herd.startingCondition,
-      campId: host.id,
-      daysInCamp: config.herd.startingDaysInCamp,
-      transit: null,
-    },
-    config,
+  const openingScale = ecologyScalePerGameDay(
+    config.calendar.daysPerMonthDefault,
+    config.calendar.ecologyReferenceDaysPerMonth,
   );
+  const demand =
+    dailyDemandKg(
+      {
+        name: config.herd.name,
+        headCount: config.herd.headCount,
+        averageLiveweightKg: config.herd.averageLiveweightKg,
+        condition: config.herd.startingCondition,
+        campId: host.id,
+        daysInCamp: config.herd.startingDaysInCamp,
+        transit: null,
+      },
+      config,
+    ) * openingScale;
   const grazeHa = effectiveGrazingHectares(host.hectares, config);
   const floor = residualDmKgPerHa(host.peakDmKgPerHa, config);
   if (demand > 0 && grazeHa > 0) {
@@ -363,7 +369,7 @@ export function buildMetreFarm(rng: Rng, config: GameConfig = CONFIG, seed = con
     road,
     farmWaterPoints: waterPoints,
     story: createStoryState(config.herd.headCount, config),
-    stateVersion: 10,
+    stateVersion: 11,
   };
   initStoryPeople(state, config);
   ensureAnimals(state, config);

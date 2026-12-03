@@ -1,5 +1,5 @@
 import { CONFIG, type GameConfig } from "./config";
-import { moveAdvice } from "./grazing";
+import { dayScaleFor, moveAdvice } from "./grazing";
 import { emitNotification, defaultNotificationState } from "./notifications";
 import { grazeableFraction } from "./pasture";
 import { findCamp } from "./simulation";
@@ -171,7 +171,7 @@ export function queueHusbandryWarnings(state: GameState, config: GameConfig = CO
   }
 
   if (story.moveWarnCampId !== null && story.moveWarnCampId !== camp.id) story.moveWarnCampId = null;
-  const advice = moveAdvice(state.herd, camp, state.date, config);
+  const advice = moveAdvice(state.herd, camp, state.date, config, dayScaleFor(state, config));
   if (!advice.shouldWarn) return;
   if (story.moveWarnCampId === camp.id) return;
   story.moveWarnCampId = camp.id;

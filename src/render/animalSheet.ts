@@ -1,11 +1,11 @@
-import { animalDetailCopy, animalListLine, filterAnimals, TOLLY_OVER_300, type AnimalFilter } from "../sim/animals";
+import { animalDetailCopy, animalListLine, filterAnimals, TOLLY_BAND, type AnimalFilter } from "../sim/animals";
 import type { AnimalRecord } from "../sim/storyTypes";
 import type { GameState } from "../sim/types";
 
 export type AnimalFilterId = "all" | "tolly300" | "out";
 
 export function filterForPreset(id: AnimalFilterId): AnimalFilter {
-  if (id === "tolly300") return TOLLY_OVER_300;
+  if (id === "tolly300") return TOLLY_BAND;
   if (id === "out") return { outOnly: true };
   return {};
 }

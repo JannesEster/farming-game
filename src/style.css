@@ -383,18 +383,19 @@ button.chip {
 }
 
 .overflow-menu {
-  position: absolute;
-  top: calc(44px + env(safe-area-inset-top));
+  position: fixed;
+  top: calc(var(--hud-top-chrome, 52px) + var(--year-line-block, 48px));
   right: max(6px, env(safe-area-inset-right));
   display: flex;
   flex-direction: column;
   gap: 4px;
   padding: 6px;
-  background: var(--panel);
+  background: #241a12;
   border: 1px solid var(--gold);
   border-radius: 10px;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
-  z-index: 5;
+  z-index: 8;
+  opacity: 1;
 }
 
 .overflow-menu button {
@@ -402,7 +403,7 @@ button.chip {
   padding: 8px 14px;
   border-radius: 8px;
   border: 1px solid rgba(226, 177, 90, 0.45);
-  background: rgba(255, 244, 220, 0.06);
+  background: #2c2118;
   color: var(--paper);
   font-size: 13px;
   text-align: left;
@@ -452,16 +453,44 @@ button.chip {
   position: fixed;
   left: max(6px, env(safe-area-inset-left));
   right: calc(98px + env(safe-area-inset-right));
-  bottom: env(safe-area-inset-bottom);
+  bottom: calc(env(safe-area-inset-bottom) + var(--minimap-clearance, 100px));
   background: var(--panel);
   color: var(--paper);
   border: 1px solid var(--gold);
   border-radius: 12px 12px 0 0;
   box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.22);
-  z-index: 3;
-  max-height: 40vh;
+  z-index: 11;
+  max-height: calc(100dvh - var(--hud-top-chrome, 52px) - var(--year-line-block, 48px) - var(--minimap-clearance, 100px) - 12px);
   display: flex;
   flex-direction: column;
+}
+
+.spend-confirm {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 10px;
+  background: #241a12;
+  border-bottom: 1px solid var(--gold);
+}
+
+.spend-confirm p {
+  flex: 1 0 100%;
+  margin: 0;
+  font-size: 14px;
+}
+
+.market-class-name {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+#hud-root:has(#market-sheet:not([hidden])) .herd-locator,
+#hud-root:has(#ops-sheet:not([hidden])) .herd-locator {
+  display: none;
 }
 
 .work-grid-row {
@@ -483,6 +512,10 @@ button.chip {
 
 .ops-sheet .sheet-detail {
   overflow-y: auto;
+}
+
+.ops-sheet .work-grid-row {
+  margin-bottom: 0.2rem;
 }
 
 .ops-sheet[data-focus="event"] .ops-hide-on-event-focus {
@@ -558,8 +591,8 @@ button.chip {
 }
 
 .market-sheet {
-  z-index: 10;
-  max-height: min(72vh, calc(100vh - var(--hud-top-chrome, 56px) - 8px));
+  z-index: 12;
+  max-height: calc(100dvh - var(--hud-top-chrome, 52px) - var(--year-line-block, 48px) - var(--minimap-clearance, 100px) - 12px);
   overflow: hidden;
 }
 
@@ -759,10 +792,11 @@ button.chip {
   }
 
   .sheet {
-    max-width: 340px;
+    max-width: 380px;
     right: auto;
-    width: min(320px, calc(100vw - 140px));
-    max-height: 32vh;
+    width: min(360px, calc(100vw - 140px));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    max-height: min(640px, calc(100dvh - var(--hud-top-chrome, 52px) - 24px));
     font-size: 15px;
   }
 

@@ -60,6 +60,7 @@ export function buildWorkerHouse(state: GameState, _config: GameConfig = CONFIG)
   const duplicate = state.features.some((f) => f.kind === "worker_house" && f.x === tile.x && f.y === tile.y);
   if (duplicate) return { ok: false, message: "That house is already built." };
   state.cashNad -= STEP3A.workerHouseBuildCostNad;
+  if (state.story) state.story.ledger.expenseNad += STEP3A.workerHouseBuildCostNad;
   state.features.push({ kind: "worker_house", x: tile.x, y: tile.y, scale: 1 });
   return { ok: true, message: "Worker house built. You can hire another hand when ready." };
 }

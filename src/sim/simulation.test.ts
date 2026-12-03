@@ -299,7 +299,7 @@ describe("calendar and rain", () => {
       for (let month = 1; month <= 12; month += 1) {
         const days = daysInMonth(year, month);
         for (let day = 1; day <= days; day += 1) {
-          totals[month] += dailyRainMm({ year, month, day, hour: 12 }, rng);
+          totals[month] += dailyRainMm({ year, month, day, hour: 12 }, rng, CONFIG, days);
         }
       }
     }

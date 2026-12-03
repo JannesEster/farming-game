@@ -43,8 +43,16 @@ export type AnimalFilter = {
   outOnly?: boolean;
 };
 
-/** Preset from the step 3c brief: tollies over 300 kg. */
-export const TOLLY_OVER_300: AnimalFilter = { stockClass: "tolly", minWeightKg: 300 };
+/** Tollies inside the market class table in config.cattle. Stoors start at the next kilogram. */
+export function tollyBandFilter(config: GameConfig = CONFIG): AnimalFilter {
+  return {
+    stockClass: "tolly",
+    minWeightKg: config.cattle.tollyWeightMinKg,
+    maxWeightKg: config.cattle.tollyWeightMaxKg,
+  };
+}
+
+export const TOLLY_BAND: AnimalFilter = tollyBandFilter();
 
 export function filterAnimals(animals: AnimalRecord[], filter: AnimalFilter): AnimalRecord[] {
   return animals.filter((animal) => {
@@ -124,9 +132,10 @@ function classBaseKg(stockClass: StockClass, state: GameState, config: GameConfi
 
 function weightForNew(state: GameState, stockClass: StockClass, salt: number, config: GameConfig): number {
   if (stockClass === "tolly") {
-    const already = (state.story?.animals ?? []).filter((animal) => animal.stockClass === "tolly").length;
-    const table = [312, 328, 246, 344, 274];
-    return table[already % table.length];
+    const min = config.cattle.tollyWeightMinKg;
+    const max = config.cattle.tollyWeightMaxKg;
+    const span = Math.max(0, max - min);
+    return Math.min(max, Math.max(min, Math.round(min + unitFromHash(salt) * span)));
   }
   const base = classBaseKg(stockClass, state, config);
   const jitter = (unitFromHash(salt) - 0.5) * 2 * STEP3C.weightJitterFraction * base;

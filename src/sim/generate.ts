@@ -1,4 +1,5 @@
 import { CONFIG, type GameConfig } from "./config";
+import { ecologyScalePerGameDay } from "./clock";
 import { clamp, lerp } from "./math";
 import {
   dailyDemandKg,
@@ -599,7 +600,7 @@ export function tryBuild(rng: Rng, config: GameConfig): { state: GameState; scor
   };
   initStoryPeople(state, config);
   ensureAnimals(state, config);
-  state.stateVersion = 10;
+  state.stateVersion = 11;
   return { state, score };
 }
 
@@ -614,7 +615,9 @@ function ensureOpeningCamp(camp: CampState, features: Feature[], config: GameCon
     daysInCamp: config.herd.startingDaysInCamp,
     transit: null,
   };
-  const demand = dailyDemandKg(herd, config);
+  const demand =
+    dailyDemandKg(herd, config) *
+    ecologyScalePerGameDay(config.calendar.daysPerMonthDefault, config.calendar.ecologyReferenceDaysPerMonth);
   const grazeHa = effectiveGrazingHectares(camp.hectares, config);
   const floor = residualDmKgPerHa(camp.peakDmKgPerHa, config);
   if (demand > 0 && grazeHa > 0) {

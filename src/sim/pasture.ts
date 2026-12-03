@@ -49,8 +49,19 @@ export function grazeableFraction(camp: CampState, config: GameConfig = CONFIG):
   return clamp((camp.standingDmKgPerHa - floor) / band, 0, 1);
 }
 
-export function grazingDaysLeft(camp: CampState, herd: HerdState, config: GameConfig = CONFIG): number {
-  const demand = dailyDemandKg(herd, config);
+/**
+ * Game days of feed left in this camp.
+ * dayScale is how many real feeding days one played day stands for
+ * (ecologyScalePerGameDay). The graze step uses the same scale, so this
+ * number is the days the player will actually see the grass last.
+ */
+export function grazingDaysLeft(
+  camp: CampState,
+  herd: HerdState,
+  config: GameConfig = CONFIG,
+  dayScale = 1,
+): number {
+  const demand = dailyDemandKg(herd, config) * Math.max(1e-9, dayScale);
   if (demand <= 0) return Number.POSITIVE_INFINITY;
   const floor = residualDmKgPerHa(camp.peakDmKgPerHa, config);
   const available =

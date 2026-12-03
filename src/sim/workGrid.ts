@@ -66,6 +66,7 @@ export function setWorkPriority(state: GameState, job: WorkJobId, priority: Work
   if (!story) return;
   if (!story.workGrid) story.workGrid = defaultWorkGrid();
   story.workGrid[job] = priority;
+  if (job === "check_water" && priority > 0) story.playerWaterChecks = true;
 }
 
 export function pickActiveJob(state: GameState): WorkJobId | null {

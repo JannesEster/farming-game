@@ -1,0 +1,336 @@
+import { describe, expect, it } from "vitest";
+import { createYearBaseline, buildYearEndReport, detectMilestones, evaluateFirstYearGoals, scoreFarm } from "../integration/goals";
+import { CONFIG } from "./config";
+import { expectedRainToDate, droughtWatchScore, tickDrought } from "./drought";
+import { quoteSale } from "./economy";
+import { formatNad } from "./format";
+import { campDaysRemaining, dayScaleFor, moveAdvice } from "./grazing";
+import { createRng } from "./rng";
+import { dailyRainMm } from "./rainfall";
+import { beginSaleConvoy, tickSaleConvoyRealtime } from "./sales";
+import { yearMoney, closeMonth } from "./seasonCycle";
+import { createStoryState } from "./story";
+import { buildWorkerHouse } from "./housing";
+import { findCamp, createGame, stepDay, stepDayWithRain } from "./simulation";
+import { STEP3C } from "./step3cConfig";
+import { ensureAnimals, filterAnimals, TOLLY_BAND } from "./animals";
+import { campDutyCounts } from "./yearFeel";
+import { gameDaysInMonth } from "./calendar";
+
+const OTJO_CENSUS_MEAN_MM = Math.round((548 + 287 + 503) / 3);
+
+describe("one rain number", () => {
+  it("keeps the farm card annual figure that is already in the repo", () => {
+    const table = CONFIG.rain.monthlyMeanMm.slice(1).reduce((sum, mm) => sum + mm, 0);
+    expect(table).toBe(446);
+    expect(OTJO_CENSUS_MEAN_MM).toBe(446);
+    expect(table).toBe(OTJO_CENSUS_MEAN_MM);
+  });
+
+  it("makes a played year average the same 446 mm", () => {
+    const months = [7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6];
+    let total = 0;
+    const seeds = 40;
+    for (let seed = 1; seed <= seeds; seed += 1) {
+      const rng = createRng(seed);
+      for (const month of months) {
+        const year = month >= 7 ? 2026 : 2027;
+        for (let day = 1; day <= 3; day += 1) {
+          total += dailyRainMm({ year, month, day, hour: 12 }, rng, CONFIG, 3);
+        }
+      }
+    }
+    const mean = total / seeds;
+    expect(mean).toBeGreaterThan(446 * 0.8);
+    expect(mean).toBeLessThan(446 * 1.2);
+  });
+
+  it("feeds soil the same millimetres the book records", () => {
+    const state = createGame(15);
+    const camp = findCamp(state, state.herd.campId);
+    if (!camp) throw new Error("expected camp");
+    camp.soilMoistureMm = 0;
+    const beforeSeason = state.seasonRainMm;
+    stepDayWithRain(state, 12);
+    expect(state.seasonRainMm - beforeSeason).toBeCloseTo(12);
+    expect(state.rainLog?.[state.rainLog.length - 1]?.mm).toBe(12);
+    expect(camp.soilMoistureMm).toBeCloseTo(12 * CONFIG.rain.moistureRetention, 5);
+    const eco = dayScaleFor(state);
+    expect(eco).toBeGreaterThan(1);
+    expect(camp.soilMoistureMm).not.toBeCloseTo(12 * eco * CONFIG.rain.moistureRetention, 1);
+  });
+
+  it("does not send a drought letter in November when the same rain is on track", () => {
+    const state = createGame(16);
+    state.story = createStoryState(state.herd.headCount);
+    state.date = { year: 2026, month: 11, day: 3, hour: 6 };
+    state.seasonRainMm = expectedRainToDate(state);
+    tickDrought(state);
+    expect(droughtWatchScore(state)).toBe(0);
+    expect(state.story?.pendingCards.some((card) => card.kind === "drought" || card.title === "Late rains")).toBe(
+      false,
+    );
+
+    state.seasonRainMm = 0;
+    tickDrought(state);
+    expect(droughtWatchScore(state)).toBeGreaterThan(CONFIG.story.droughtWatchThreshold);
+    expect(state.story?.drought.warnedAt).toBeNull();
+    expect(state.story?.pendingCards.some((card) => card.title === "Drought building")).toBe(false);
+  });
+
+  it("keeps the closed season total when July opens", () => {
+    const state = createGame(17);
+    state.date = { year: 2027, month: 6, day: 3, hour: 6 };
+    state.seasonRainMm = 410;
+    stepDayWithRain(state, 0);
+    expect(state.date.month).toBe(7);
+    expect(state.date.day).toBe(1);
+    expect(state.seasonRainMm).toBe(0);
+    expect(state.closedSeasonRainMm).toBe(410);
+  });
+});
+
+describe("grazing pressure", () => {
+  it("spends grass and then condition when the herd stays, and lets a rested camp recover", () => {
+    const state = createGame(18);
+    for (const camp of state.camps) camp.soilMoistureMm = 0;
+    const home = findCamp(state, state.herd.campId);
+    const away = state.camps.find((camp) => camp.id !== state.herd.campId);
+    if (!home || !away) throw new Error("expected two camps");
+    const startGrass = home.standingDmKgPerHa;
+    const startCondition = state.herd.condition;
+    for (let day = 0; day < 16; day += 1) stepDayWithRain(state, 0);
+    expect(home.standingDmKgPerHa).toBeLessThan(startGrass - 40);
+    expect(state.herd.condition).toBeLessThan(startCondition);
+
+    const low = home.standingDmKgPerHa;
+    const awayBefore = away.standingDmKgPerHa;
+    state.herd.campId = away.id;
+    state.herd.daysInCamp = 0;
+    state.herd.transit = null;
+    home.soilMoistureMm = 0;
+    for (let day = 0; day < 6; day += 1) stepDayWithRain(state, 18);
+    expect(home.standingDmKgPerHa).toBeGreaterThan(low + 15);
+    expect(away.standingDmKgPerHa).toBeLessThan(awayBefore);
+    expect(home.playerGrazed).toBe(true);
+    expect(home.id).not.toBe(state.herd.campId);
+  });
+
+  it("uses one days-left number for the grass line and due to move", () => {
+    const state = createGame(19);
+    const camp = findCamp(state, state.herd.campId);
+    if (!camp) throw new Error("expected camp");
+    const scale = dayScaleFor(state);
+    const daysLeft = campDaysRemaining(state.herd, camp, state.date, CONFIG, scale);
+    const advice = moveAdvice(state.herd, camp, state.date, CONFIG, scale);
+    const duty = campDutyCounts(state);
+    expect(advice.shouldWarn).toBe(daysLeft < 2);
+    expect(duty.due > 0).toBe(daysLeft < 2);
+
+    camp.standingDmKgPerHa = 0;
+    state.herd.daysInCamp = 0;
+    const bareDays = campDaysRemaining(state.herd, camp, state.date, CONFIG, scale);
+    const bareAdvice = moveAdvice(state.herd, camp, state.date, CONFIG, scale);
+    const bareDuty = campDutyCounts(state);
+    expect(bareDays).toBeLessThan(2);
+    expect(bareAdvice.shouldWarn).toBe(true);
+    expect(bareDuty.due).toBe(1);
+  });
+});
+
+describe("year card truth", () => {
+  it("formats a loss as -N$ and can score well below 100", () => {
+    expect(formatNad(-330413)).toBe("-N$330,413");
+    expect(formatNad(12500)).toBe("N$12,500");
+    expect(formatNad(-330413)).not.toContain("N$-");
+
+    const state = createGame(20);
+    const baseline = createYearBaseline(state, 1);
+    state.herd.condition = 30;
+    state.cashNad = baseline.cashNad * 0.35;
+    const milestones = { restCamp: false, sellBeforeDrought: false, keepWaterRunning: false };
+    const goals = evaluateFirstYearGoals(state, baseline);
+    const scored = scoreFarm(state, goals, milestones, baseline);
+    expect(scored.score).toBeLessThan(60);
+    expect(scored.score).toBeLessThan(100);
+
+    const held = createGame(21);
+    const heldBase = createYearBaseline(held, 1);
+    held.herd.headCount += 1;
+    const perfect = scoreFarm(
+      held,
+      evaluateFirstYearGoals(held, heldBase),
+      { restCamp: true, sellBeforeDrought: true, keepWaterRunning: true },
+      heldBase,
+    );
+    expect(perfect.score).toBe(100);
+
+    const unpaidOnly = scoreFarm(
+      held,
+      evaluateFirstYearGoals(held, heldBase),
+      milestones,
+      heldBase,
+    );
+    expect(unpaidOnly.score).toBe(100 - 3 * CONFIG.score.unpaidMilestonePenalty);
+    expect(unpaidOnly.score).toBeLessThan(100);
+  });
+
+  it("matches the year ledger to the cash that actually moved", () => {
+    const state = createGame(22);
+    const start = state.cashNad;
+    const built = buildWorkerHouse(state);
+    expect(built.ok).toBe(true);
+    state.date.day = gameDaysInMonth(state);
+    closeMonth(state);
+    const books = yearMoney(state);
+    expect(books.expenseNad).toBeGreaterThan(0);
+    expect(books.netNad).toBeCloseTo(state.cashNad - start, 0);
+    state.closedSeasonRainMm = 400;
+    state.date = { year: 2027, month: 7, day: 1, hour: 6 };
+    state.cashNad = start - 50000;
+    const report = buildYearEndReport(
+      state,
+      1,
+      createYearBaseline({ ...state, cashNad: start, herd: { ...state.herd } }, 1),
+      { restCamp: false, sellBeforeDrought: false, keepWaterRunning: false },
+      { bankrupt: false, herdLost: false },
+    );
+    const text = report.summaryLines.join(" ");
+    expect(text).toContain("-N$50,000");
+    expect(text).not.toMatch(/N\$-/);
+    expect(text).toContain("Rain this year 400 mm");
+    expect(text).toContain("Income");
+    expect(text).toContain("Spend");
+  });
+
+  it("does not tick water or rest just because the farm opened that way", () => {
+    const state = createGame(23);
+    const flags = { restCamp: false, sellBeforeDrought: false, keepWaterRunning: false };
+    const next = detectMilestones(state, flags);
+    expect(next.keepWaterRunning).toBe(false);
+    expect(next.restCamp).toBe(false);
+    expect(state.features.some((feature) => feature.kind === "windmill")).toBe(true);
+  });
+});
+
+function runPlayedYear(seed: number, mode: "stay" | "rotate") {
+  const state = createGame(seed);
+  const homeId = state.herd.campId;
+  let guard = 0;
+  while (guard < 80) {
+    guard += 1;
+    if (guard > 1 && state.date.month === 7 && state.date.day === 1) break;
+    if (mode === "rotate") {
+      const scale = dayScaleFor(state);
+      const here = findCamp(state, state.herd.campId);
+      const left = here ? campDaysRemaining(state.herd, here, state.date, CONFIG, scale) : 0;
+      if (!here || left < 2) {
+        let best = here;
+        let bestDays = left;
+        for (const camp of state.camps) {
+          if (!best || camp.id === best.id) continue;
+          const days = campDaysRemaining({ ...state.herd, daysInCamp: 0 }, camp, state.date, CONFIG, scale);
+          if (days > bestDays) {
+            best = camp;
+            bestDays = days;
+          }
+        }
+        if (best && best.id !== state.herd.campId) {
+          state.herd.campId = best.id;
+          state.herd.daysInCamp = 0;
+          state.herd.transit = null;
+        }
+      }
+    }
+    stepDay(state);
+  }
+  const home = findCamp(state, homeId);
+  return {
+    date: { ...state.date },
+    condition: state.herd.condition,
+    head: state.herd.headCount,
+    cash: state.cashNad,
+    rain: state.closedSeasonRainMm ?? state.seasonRainMm,
+    homeGrass: home?.standingDmKgPerHa ?? 0,
+    homePeak: home?.peakDmKgPerHa ?? 1,
+  };
+}
+
+describe("a stayed year and a rotated year", () => {
+  it("ends with different grass, condition, and a stay score under 100", () => {
+    const stay = runPlayedYear(31, "stay");
+    const moved = runPlayedYear(31, "rotate");
+    expect(stay.date).toEqual({ year: 2027, month: 7, day: 1, hour: 6 });
+    expect(moved.date).toEqual(stay.date);
+    expect(stay.condition).toBeGreaterThan(1);
+    expect(moved.condition).toBeGreaterThan(stay.condition + 5);
+    expect(stay.homeGrass / stay.homePeak).toBeLessThan(moved.homeGrass / moved.homePeak);
+    expect(stay.head).toBeGreaterThan(0);
+    expect(moved.rain).toBeCloseTo(stay.rain, 5);
+
+    const state = createGame(31);
+    const baseline = createYearBaseline(state, 1);
+    state.herd.condition = stay.condition;
+    state.cashNad = stay.cash;
+    state.herd.headCount = stay.head;
+    const stayScore = scoreFarm(
+      state,
+      evaluateFirstYearGoals(state, baseline),
+      { restCamp: false, sellBeforeDrought: false, keepWaterRunning: false },
+      baseline,
+    ).score;
+    state.herd.condition = moved.condition;
+    const movedScore = scoreFarm(
+      state,
+      evaluateFirstYearGoals(state, baseline),
+      { restCamp: true, sellBeforeDrought: false, keepWaterRunning: false },
+      baseline,
+    ).score;
+    expect(stayScore).toBeLessThan(100);
+    expect(movedScore).toBeGreaterThan(stayScore);
+  });
+});
+
+describe("one tolly table", () => {
+  it("generates tollies inside config.cattle and the herd filter uses that band", () => {
+    expect("tollyWeightMaxKg" in STEP3C).toBe(false);
+    expect("tollyWeightMinKg" in STEP3C).toBe(false);
+    const state = createGame(24);
+    ensureAnimals(state);
+    const tollies = (state.story?.animals ?? []).filter((animal) => animal.stockClass === "tolly");
+    expect(tollies.length).toBeGreaterThan(0);
+    expect(filterAnimals(state.story?.animals ?? [], TOLLY_BAND)).toEqual(tollies);
+    for (const animal of tollies) {
+      expect(animal.weightKg).toBeGreaterThanOrEqual(CONFIG.cattle.tollyWeightMinKg);
+      expect(animal.weightKg).toBeLessThanOrEqual(CONFIG.cattle.tollyWeightMaxKg);
+      expect(animal.weightKg).toBeLessThan(CONFIG.cattle.stoorWeightMinKg);
+    }
+  });
+});
+
+describe("sale head count", () => {
+  it("keeps the head count until the sale is paid, and says why a sale is refused", () => {
+    const state = createGame(25);
+    const before = state.herd.headCount;
+    const refused = quoteSale(state, "pregnant_heifer", 2, "auction");
+    expect("reason" in refused).toBe(true);
+    if ("reason" in refused) {
+      expect(refused.reason.toLowerCase()).toContain("pregnant heifers");
+      expect(refused.reason.toLowerCase()).toMatch(/no pregnant heifers|have \d+ pregnant heifers/);
+    }
+    expect(state.herd.headCount).toBe(before);
+    const line = quoteSale(state, "tolly", 1, "auction");
+    expect("reason" in line).toBe(false);
+    if ("reason" in line) return;
+    const began = beginSaleConvoy(state, "tolly", 1, "auction", line);
+    expect(began.ok).toBe(true);
+    expect(state.herd.headCount).toBe(before);
+    if (state.story?.saleConvoy) {
+      state.story.saleConvoy.phase = "truck_depart";
+      state.story.saleConvoy.phaseProgress = 0;
+    }
+    tickSaleConvoyRealtime(state, 1_000_000, 1);
+    expect(state.story?.saleConvoy?.paid).toBe(true);
+    expect(state.herd.headCount).toBe(before - 1);
+  });
+});

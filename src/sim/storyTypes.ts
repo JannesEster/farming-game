@@ -154,6 +154,10 @@ export type StoryState = {
   supplementDaysLeft: number;
   lastMonthKey: string;
   ledger: MonthLedger;
+  /** Income and spend folded at each month end. The open month stays on ledger until then. */
+  yearLedger?: { incomeNad: number; expenseNad: number };
+  /** The player set water checks. A windmill that was already on the farm does not set this. */
+  playerWaterChecks?: boolean;
   pendingCards: UiCard[];
   lastDailyNote: string | null;
   seasonEventsFired: string[];

@@ -63,6 +63,8 @@ export function createStoryState(headCount: number, config: GameConfig = CONFIG)
     supplementDaysLeft: 0,
     lastMonthKey: "",
     ledger: { incomeNad: 0, expenseNad: 0, sales: [], deathCount: 0, notes: [] },
+    yearLedger: { incomeNad: 0, expenseNad: 0 },
+    playerWaterChecks: false,
     pendingCards: [],
     lastDailyNote: null,
     seasonEventsFired: [],

@@ -1,5 +1,6 @@
 import { CONFIG, type GameConfig } from "./config";
 import {
+  STOCK_CLASS_LABELS,
   tollyNadPerKgLive,
   totalCompositionHead,
 } from "./cattleClasses";
@@ -255,7 +256,11 @@ export function quoteSale(
   const story = state.story;
   if (!story) return { reason: "missing story" };
   const available = story.composition[stockClass] ?? 0;
-  if (count <= 0 || count > available) return { reason: "not enough animals" };
+  if (count <= 0 || count > available) {
+    const label = STOCK_CLASS_LABELS[stockClass].toLowerCase();
+    if (available <= 0) return { reason: `You have no ${label} to sell.` };
+    return { reason: `You have ${available} ${label}. You asked to sell ${count}.` };
+  }
   const base = baseLivePrice(stockClass, config, state);
   const lw = classLiveweightKg(stockClass, state, config);
   const unit =

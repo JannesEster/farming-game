@@ -93,7 +93,7 @@ describe("merged flow paths", () => {
     const saved = readSlot(getActiveSlotId());
     expect(saved?.meta.farmYear).toBe(2);
     expect(saved?.meta.lastYearEndKey).toBe("2027-7-1");
-    expect(saved?.version).toBe(5);
+    expect(saved?.version).toBe(6);
     flow.onSimDayAdvanced(state);
     expect(flow.getPhase()).toBe("playing");
     const moved = tickRanchClock(state.date, state.clock!, 20_000, false);
