@@ -624,6 +624,15 @@ export function mountHud(options: {
     },
     update(state, ui) {
       lastState = state;
+      const savedLetters = state.notifications?.letters ?? [];
+      let adopted = false;
+      for (let i = savedLetters.length - 1; i >= 0; i -= 1) {
+        const item = savedLetters[i];
+        if (inbox.some((letter) => letter.id === item.id)) continue;
+        inbox.unshift(item);
+        adopted = true;
+      }
+      if (adopted) renderInbox();
       const seasonText = seasonLabelForHud(state);
       const dry = !isRainyMonth(state.date.month);
       const narrow = typeof window !== "undefined" && window.innerWidth <= 430;

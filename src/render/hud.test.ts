@@ -2,9 +2,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, beforeEach, vi } from "vitest";
 import "../style.css";
+import { readLetter, type NotificationItem } from "../sim/notifications";
 import { initialGameState } from "../sim/persist";
 import { freshDailyPlay } from "../sim/workGrid";
-import type { NotificationItem } from "../sim/notifications";
 
 vi.mock("./colour", () => ({
   paintMinimap: () => {},
@@ -271,6 +271,47 @@ describe("compact phone HUD", () => {
     hud.update(state, ui);
     expect(document.getElementById("daily-goal-strip")!.hidden).toBe(false);
     expect(text.textContent).not.toContain("trough");
+    hud.destroy();
+  });
+
+  it("puts saved letters back in the inbox after a reload", () => {
+    const state = initialGameState();
+    const letter = (id: string, title: string): NotificationItem => ({
+      id,
+      tier: "letter",
+      kind: "season",
+      title,
+      body: `${title} body`,
+      priority: 1,
+      at: state.date,
+      read: false,
+    });
+    state.notifications!.letters = [letter("drought", "Drought building"), letter("diary", "Farm diary")];
+    const hud = mountHud({
+      onSpeed: () => {},
+      onMinimap: () => {},
+      onNewFarm: () => {},
+      onHome: () => {},
+      onDeselect: () => {},
+      onConfirmMove: () => {},
+      onCancelMove: () => {},
+      onOpenMarket: () => {},
+      onDismissLetter: (id) => {
+        readLetter(state.notifications!, id);
+      },
+    });
+    const ui = { selected: false, pendingCampId: null, pendingCampName: "" };
+    hud.update(state, ui);
+    const inbox = document.getElementById("letter-inbox")!;
+    expect(inbox.hidden).toBe(false);
+    expect(inbox.textContent).toBe("Letters (2)");
+    expect(document.querySelectorAll(".letter-title")[0]?.textContent).toBe("Drought building");
+    hud.update(state, ui);
+    expect(document.querySelectorAll(".letter-title")).toHaveLength(2);
+    document.querySelector<HTMLButtonElement>(".letter-dismiss")!.click();
+    hud.update(state, ui);
+    expect(inbox.textContent).toBe("1 letter");
+    expect(state.notifications!.letters.map((item) => item.id)).toEqual(["diary"]);
     hud.destroy();
   });
 });
