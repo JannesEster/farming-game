@@ -9,9 +9,9 @@ import { hasBlockingCard, popNextCard } from "../sim/story";
 import { droughtChoiceBody, mayForageBudget, mayForageCardBody, restWarningBody } from "../sim/yearFeel";
 import { presentStoryCard } from "./storyPresent";
 import { formatClockTime, isDaylightHour, nightOverlayAlpha, realMsPerGameHour, sceneDaylightBlend, shouldPersistMovingClock, tickRanchClock } from "../sim/clock";
-import { elementVisible, isSimBlocked as simClockBlocked, speedMultiplier, transitMayAdvance } from "./simGate";
+import { elementVisible, isSimBlocked as simClockBlocked, playerPromptBlocksClock, sheetHidesPrompt, speedMultiplier, transitMayAdvance } from "./simGate";
 import { syncAlertStrip } from "../integration/notificationHub";
-import { readLetter } from "../sim/notifications";
+import { defaultNotificationState, emitNotification, readLetter } from "../sim/notifications";
 import { bfsCampRoute, campGateBetween } from "../sim/path";
 import { campDaysRemaining, dayScaleFor } from "../sim/grazing";
 import { campIdAt, findCamp, moveHerd, stepDay } from "../sim/simulation";
@@ -19,11 +19,13 @@ import {
   acknowledgeWaterRound,
   activePrompt,
   bestGrassCampId,
+  bookedSalesNad,
   chooseSeasonLick,
   cutMonthlyBill,
   declineWaterRound,
   dismissWarning,
   pumpWaterRound,
+  settleHiredWaterRound,
   startWaterRound,
   suggestSale,
   type PlayerPrompt,
@@ -119,6 +121,7 @@ import { mountOpsSheet, type OpsSheet } from "./opsSheet";
 import { doubleTapGoesHome } from "./tap";
 import { resolveGroundTap, resolveHerdTap } from "./selection";
 import { isoLayout, tileCenter, tileTop, worldToTile, type IsoLayout } from "./iso";
+import { frameWaterCheck } from "./waterFrame";
 import { farmMapView, liveCameraView, paintCampShapes, paintMidWater, paintSimpleRoad, paintTwoTrack, syncMetreChunks } from "./metreView";
 import {
   CANOPY_SHADOW,
@@ -306,7 +309,8 @@ export class FarmScene extends Phaser.Scene {
   private promptPaused = false;
   private heldSpeed: SpeedMode | null = null;
   private promptKey = "";
-  private waterFramed = false;
+  private waterDoneMark?: Phaser.GameObjects.Text;
+  private waterRing?: Phaser.GameObjects.Graphics;
   private nightOverlay?: Phaser.GameObjects.Rectangle;
   private homesteadGlow?: Phaser.GameObjects.Graphics;
   private homesteadLight?: { x: number; y: number };
@@ -586,6 +590,18 @@ export class FarmScene extends Phaser.Scene {
       })
       .setOrigin(0.5, 1)
       .setDepth(32000);
+    this.waterRing = this.add.graphics().setDepth(30000);
+    this.waterDoneMark = this.add
+      .text(0, 0, "✓ Done", {
+        fontFamily: "system-ui, sans-serif",
+        fontSize: "28px",
+        color: "#14301f",
+        backgroundColor: "#d8f3c4",
+        padding: { x: 12, y: 6 },
+      })
+      .setOrigin(0.5, 1)
+      .setDepth(33000)
+      .setVisible(false);
     this.bindPlayerPrompt();
     flow.attachFarmHud(this.hud);
     this.hud.setSpeed(this.mode);
@@ -1772,7 +1788,9 @@ export class FarmScene extends Phaser.Scene {
         return this.state.story.pendingCards.length;
       },
       openNotificationsDemo: () => {
-        this.hud.pushLetter({
+        const notes = this.state.notifications ?? defaultNotificationState();
+        this.state.notifications = notes;
+        const item = emitNotification(notes, {
           id: "demo-letter",
           tier: "letter",
           kind: "drought_watch",
@@ -1780,8 +1798,8 @@ export class FarmScene extends Phaser.Scene {
           body: "Season rain is 42 mm, below a normal start.",
           priority: 2,
           at: { ...this.state.date },
-          read: false,
         });
+        if (item) this.hud.pushLetter(item);
         this.hud.syncAlerts(["Camp 8 worn", "Camp 3 no trough"]);
         this.hud.pushNewsLog([
           "Late rains: Season rain is 42 mm, below a normal start.",
@@ -1953,7 +1971,7 @@ export class FarmScene extends Phaser.Scene {
       saleGap: () => {
         const loop = this.state.story?.playerLoop;
         if (!loop) return 0;
-        return Math.max(0, Math.round(loop.aims.rains.costTargetNad - loop.saleIncomeBeforeMayNad));
+        return Math.max(0, Math.round(loop.aims.rains.costTargetNad - bookedSalesNad(this.state)));
       },
       suggestSale: () => suggestSale(this.state),
       openSale: (stockClass: string, count: number) => {
@@ -1992,9 +2010,11 @@ export class FarmScene extends Phaser.Scene {
           aim: document.getElementById("aim-line")?.textContent ?? "",
           yearCard: document.getElementById("flow-yearend")?.innerText ?? "",
           gameOver: document.getElementById("flow-gameover")?.innerText ?? "",
-          saleGap: loop ? Math.max(0, Math.round(loop.aims.rains.costTargetNad - loop.saleIncomeBeforeMayNad)) : 0,
+          saleGap: loop ? Math.max(0, Math.round(loop.aims.rains.costTargetNad - bookedSalesNad(this.state))) : 0,
           waterDone: loop?.waterRoundsDone ?? 0,
           waterMissedDry: loop?.waterRoundsMissedDry ?? 0,
+          letters: this.state.notifications?.letters.length ?? 0,
+          letterTitles: (this.state.notifications?.letters ?? []).map((letter) => letter.title),
           prompt: activePrompt(this.state)?.kind ?? null,
         };
       },
@@ -2126,9 +2146,7 @@ export class FarmScene extends Phaser.Scene {
     this.placeHerd(time);
     this.placeFarmhand();
     this.placeFarmer();
-    if (this.state.story?.playerLoop?.waterStatus === "walking" && this.farmerSprite?.visible) {
-      this.cameras.main.centerOn(this.farmerSprite.x, this.farmerSprite.y);
-    }
+    this.frameWaterRound();
     this.refreshCampLabelScale();
     this.cullProps();
     this.syncGroundFill();
@@ -2220,7 +2238,9 @@ export class FarmScene extends Phaser.Scene {
       gameOver: elementVisible(document, "flow-gameover"),
       market: elementVisible(document, "market-sheet"),
       startOrPicker: elementVisible(document, "picker-root"),
-      playerPrompt: elementVisible(document, "player-prompt"),
+      playerPrompt:
+        elementVisible(document, "player-prompt") &&
+        playerPromptBlocksClock(this.mode, activePrompt(this.state)?.kind ?? null),
     });
   }
 
@@ -5701,13 +5721,81 @@ export class FarmScene extends Phaser.Scene {
     const before = this.state.story?.playerLoop?.waterStatus;
     pumpWaterRound(this.state, delta);
     const after = this.state.story?.playerLoop?.waterStatus;
-    if (after === "walking" && !this.waterFramed) {
-      this.waterFramed = true;
-      this.focusOnHerd();
+    if (before === "walking" && after === "done") this.syncHud();
+  }
+
+  /** Keep the farmer and the trough in one readable view, with a done mark at the water. */
+  private frameWaterRound(): void {
+    const loop = this.state.story?.playerLoop;
+    const walking = loop?.waterStatus === "walking";
+    const showingDone = Boolean(loop && (loop.waterJustFinished || loop.waterStatus === "done"));
+    const mark = this.waterDoneMark;
+    const ring = this.waterRing;
+    if (!walking && !showingDone) {
+      mark?.setVisible(false);
+      ring?.clear();
+      if (this.farmerNameTag && this.farmerNameTag.scaleX !== 1) this.farmerNameTag.setScale(1);
+      return;
     }
-    if (before === "walking" && after === "done") {
-      this.waterFramed = false;
-      this.syncHud();
+    const farmer = this.farmerSprite;
+    if (!farmer?.visible || !loop) {
+      mark?.setVisible(false);
+      ring?.clear();
+      return;
+    }
+    const trough = tileCenter(loop.waterToX, loop.waterToY, this.layout, this.groundTileW, this.groundTileH);
+    const camera = this.cameras.main;
+    this.refreshZoomLimits();
+    const insets = viewportCameraInsets();
+    const extraTop = 150;
+    const viewW = Math.max(1, camera.width - insets.left - insets.right);
+    const viewH = Math.max(1, camera.height - insets.top - extraTop - insets.bottom);
+    const framed = frameWaterCheck({
+      farmerX: farmer.x,
+      farmerY: farmer.y,
+      troughX: trough.x,
+      troughY: trough.y,
+      viewW,
+      viewH,
+      farmerWorldPx: Math.max(8, farmer.displayHeight),
+      minFarmerScreenPx: CONFIG.play.waterFarmerMinPx,
+      marginPx: 28,
+      minZoom: this.minZoom,
+      maxZoom: this.maxZoom,
+    });
+    this.refreshZoomLimits();
+    const zoom = clampZoom(framed.zoom, this.minZoom, this.maxZoom);
+    if (zoom !== camera.zoom) camera.setZoom(zoom);
+    const next = scrollToWorldPointInClearBand(
+      framed.centerX,
+      framed.centerY,
+      this.layout.width,
+      this.layout.height,
+      camera.width,
+      camera.height,
+      camera.zoom,
+      { ...insets, top: insets.top + extraTop },
+    );
+    camera.scrollX = next.scrollX;
+    camera.scrollY = next.scrollY;
+    this.panVel = null;
+    if (ring) {
+      ring.clear();
+      const radius = 22 / Math.max(0.05, camera.zoom);
+      ring.lineStyle(3 / Math.max(0.05, camera.zoom), 0xd8f3c4, 1);
+      ring.strokeCircle(trough.x, trough.y, radius);
+      ring.fillStyle(0xd8f3c4, showingDone ? 0.35 : 0.16);
+      ring.fillCircle(trough.x, trough.y, radius * 0.72);
+    }
+    if (mark) {
+      mark.setVisible(showingDone);
+      mark.setPosition(trough.x, trough.y - 28 / Math.max(0.05, camera.zoom));
+      const screenPx = 32;
+      mark.setScale(screenPx / (28 * Math.max(0.05, camera.zoom)));
+    }
+    if (this.farmerNameTag) {
+      const tagPx = 18;
+      this.farmerNameTag.setScale(tagPx / (14 * Math.max(0.05, camera.zoom)));
     }
   }
 
@@ -5717,6 +5805,7 @@ export class FarmScene extends Phaser.Scene {
     const body = document.getElementById("player-prompt-body");
     const actions = document.getElementById("player-prompt-actions");
     if (!card || !title || !body || !actions) return;
+    settleHiredWaterRound(this.state);
     const prompt = activePrompt(this.state);
     if (!prompt) {
       card.hidden = true;
@@ -5724,10 +5813,23 @@ export class FarmScene extends Phaser.Scene {
       this.releasePromptPause();
       return;
     }
+    if (
+      sheetHidesPrompt({
+        market: elementVisible(document, "market-sheet"),
+        ops: elementVisible(document, "ops-sheet"),
+        yearEnd: elementVisible(document, "flow-yearend"),
+        gameOver: elementVisible(document, "flow-gameover"),
+        eventCard: elementVisible(document, "event-card"),
+      })
+    ) {
+      card.hidden = true;
+      return;
+    }
     card.hidden = false;
     const strip = document.getElementById("daily-goal-strip");
     if (strip) strip.hidden = true;
-    this.holdPromptPause();
+    if (prompt.kind === "water" && this.mode === "x3") this.releasePromptPause();
+    else this.holdPromptPause();
     const key = this.promptSignature(prompt);
     title.textContent = prompt.title;
     body.textContent = prompt.body;
@@ -5778,7 +5880,6 @@ export class FarmScene extends Phaser.Scene {
   private onPlayerAct(act: string): void {
     if (act === "water-go") {
       startWaterRound(this.state);
-      this.waterFramed = false;
     } else if (act === "water-skip") {
       this.hud.setHint(declineWaterRound(this.state));
     } else if (act === "water-ok") {
