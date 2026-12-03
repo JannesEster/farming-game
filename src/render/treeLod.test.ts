@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
+import { CONFIG } from "../sim/config";
 import { generateFarm } from "../sim/generate";
-import { treesInRect } from "../sim/vegetation";
+import { bushesInRect, treesInRect } from "../sim/vegetation";
 import { PIXELS_PER_METRE } from "./worldScale";
 import {
   TREE_DOT_GRAPHICS_MAX,
   TREE_SPRITE_BUDGET,
   TREE_SPRITE_ZOOM,
+  bushCanopyMarks,
+  canopyDrawn,
   canopyWidthPx,
   treeCanopyMarks,
   treeFileAt,
@@ -103,5 +106,24 @@ describe("tree LOD visibility per zoom", () => {
     expect(coverage).toBeGreaterThan(0.08);
     expect(coverage).toBeLessThan(0.22);
     expect(treeLodMode(0.9, sample.length)).toBe("sprites");
+  });
+
+  it("keeps every tree and bush as a visible speck at phone-wide zoom", () => {
+    const bushes = bushesInRect(state, 1800, 1800, 2400, 2400);
+    expect(bushes.length).toBeGreaterThan(10);
+    const phoneZoom = 0.0035;
+    for (const zoom of [phoneZoom, 0.01, 0.05, 0.1, 0.16]) {
+      const trees = treeCanopyMarks(sample, zoom);
+      const bushMarks = bushCanopyMarks(bushes, zoom);
+      expect(trees.every((mark) => mark.width > 0), `trees ${zoom}`).toBe(true);
+      expect(bushMarks.every((mark) => mark.width > 0), `bushes ${zoom}`).toBe(true);
+      for (const mark of trees) {
+        expect(canopyDrawn(mark.species, 1, zoom)).toBe(true);
+        expect(mark.width * zoom).toBeGreaterThanOrEqual(CONFIG.view.minTreeScreenPx * CONFIG.map.treeScaleMin - 0.001);
+      }
+      for (const mark of bushMarks) {
+        expect(mark.width * zoom).toBeGreaterThanOrEqual(CONFIG.view.minBushScreenPx * CONFIG.map.bushScaleMin - 0.001);
+      }
+    }
   });
 });

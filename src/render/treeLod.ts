@@ -1,3 +1,4 @@
+import { CONFIG } from "../sim/config";
 import { TREE_SPACING_M } from "../sim/vegetation";
 import {
   BUSH_DENSE_METRES,
@@ -63,19 +64,20 @@ const CROWN_WIDTH_M = {
 const CROWN_HEIGHT_OF_WIDTH = 0.58;
 
 const MIN_ZOOM = 0.0002;
-/** Below this on-screen width a bush is just a tint, so it stays off the map. */
-const MIN_MARK_SCREEN_PX = 1.15;
 /**
  * Whole-farm specks. Big trees stay in the 1.5–2 px range on a desktop map.
  * The cap is a fraction of the on-screen gap, so a phone's smaller map does
- * not turn the same dots into a solid green sheet.
+ * not turn the same dots into a solid green sheet. Nothing drops below the
+ * screen floors in config, including bushes.
  */
 const LARGE_SPECK_PX = 1.85;
 const SMALL_SPECK_PX = 1.05;
-const SPECK_STYLE: Record<"large" | "small" | "shepherd", { fill: number; alpha: number }> = {
+const SPECK_STYLE: Record<VegSpecies, { fill: number; alpha: number }> = {
   large: { fill: 0x31401f, alpha: 0.94 },
   small: { fill: 0x5a6048, alpha: 0.52 },
   shepherd: { fill: 0x5c5e50, alpha: 0.48 },
+  bushDense: { fill: 0x6a5a3e, alpha: 0.72 },
+  bushSparse: { fill: 0x7a6848, alpha: 0.62 },
 };
 
 export type TreeLodMode = "sprites" | "dots";
@@ -146,12 +148,15 @@ export function canopyScreenGap(zoom: number): number {
   return TREE_SPACING_M * (PIXELS_PER_METRE / 2) * safeZoom(zoom);
 }
 
-/** Minimum on-screen width. Zero for bushes, which are not inflated. */
+/** Minimum on-screen width. Bushes and trees both hold a speck; neither is dropped. */
 export function speckFloorPx(species: VegSpecies, zoom: number): number {
   const gap = canopyScreenGap(zoom);
-  if (species === "large") return Math.min(LARGE_SPECK_PX, gap * 0.58);
-  if (species === "small" || species === "shepherd") return Math.min(SMALL_SPECK_PX, gap * 0.34);
-  return 0;
+  const bush = species === "bushDense" || species === "bushSparse";
+  const cap = species === "large" ? LARGE_SPECK_PX : bush ? CONFIG.view.minBushScreenPx : SMALL_SPECK_PX;
+  const fraction = species === "large" ? 0.58 : species === "bushDense" ? 0.28 : species === "bushSparse" ? 0.2 : 0.34;
+  const fitted = Math.min(cap, gap * fraction);
+  const keep = bush ? CONFIG.view.minBushScreenPx : CONFIG.view.minTreeScreenPx;
+  return Math.max(keep, fitted);
 }
 
 /**
@@ -169,9 +174,8 @@ export function canopyWidthPx(species: VegSpecies, scale: number, zoom: number):
 }
 
 export function canopyDrawn(species: VegSpecies, scale: number, zoom: number): boolean {
-  if (speckFloorPx(species, zoom) > 0.35) return true;
-  const jitter = Number.isFinite(scale) && scale > 0 ? scale : 1;
-  return CROWN_WIDTH_M[species] * jitter * PIXELS_PER_METRE * safeZoom(zoom) >= MIN_MARK_SCREEN_PX;
+  const screen = canopyWidthPx(species, scale, zoom) * safeZoom(zoom);
+  return screen >= 0.5;
 }
 
 function markFor(
@@ -185,8 +189,8 @@ function markFor(
   const drawn = canopyDrawn(species, scale, zoom);
   const width = drawn ? canopyWidthPx(species, scale, zoom) : 0;
   const screen = width * safeZoom(zoom);
-  const dot = species === "large" || species === "small" || species === "shepherd" ? SPECK_STYLE[species] : null;
-  const speck = Boolean(dot) && screen < 2.55;
+  const dot = SPECK_STYLE[species];
+  const speck = screen < 2.55;
   const ink = speck && dot ? dot : null;
   return {
     x,

@@ -677,7 +677,8 @@ export function drawFarFences(graphics: Phaser.GameObjects.Graphics, segments: F
   }
 }
 
-function drawGateBars(graphics: Phaser.GameObjects.Graphics, segments: FenceSegment[], zoom: number): void {
+/** Gate bars only. Does not clear the graphics, so close-up wires can stay. */
+export function drawFenceGateTicks(graphics: Phaser.GameObjects.Graphics, segments: FenceSegment[], zoom: number): void {
   const z = Math.max(zoom, 0.0004);
   const reach = FENCE_FAR_TICK_PX / z;
   for (const gate of segments) {
@@ -724,7 +725,7 @@ export function drawFences(
       graphics.lineTo(segment.x2, segment.y2);
       graphics.strokePath();
     }
-    if (paintGates) drawGateBars(graphics, segments, cameraZoom);
+    if (paintGates) drawFenceGateTicks(graphics, segments, cameraZoom);
     return;
   }
   const zoomBoost = Math.max(1, 0.62 / Math.max(cameraZoom, 0.12));
@@ -760,7 +761,7 @@ export function drawFences(
     palette.fenceSelected,
     1,
   );
-  if (paintGates) drawGateBars(graphics, segments, cameraZoom);
+  if (paintGates) drawFenceGateTicks(graphics, segments, cameraZoom);
 
   if (options.posts === false) return;
   const spacing = FENCE_POST_SPACING_METRES * PIXELS_PER_METRE;

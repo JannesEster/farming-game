@@ -364,6 +364,20 @@ export type GameConfig = {
     gateGapScreenPx: number;
     /** assumption, tune by eye, not sourced. Below this on-screen cow length, draw a herd marker instead of specks. */
     herdMarkerBelowCowPx: number;
+    /** assumption, tune by eye, not sourced. Camp names stay up until the cows are large enough to read the ground. */
+    campLabelMaxZoom: number;
+    /** assumption, tune by eye, not sourced. A camp name stays this many pixels inside the screen when its home is off-camera. */
+    campLabelPinScreenPx: number;
+    /** assumption, tune by eye, not sourced. A tree speck never shrinks below this, even on a phone-wide map. */
+    minTreeScreenPx: number;
+    /** assumption, tune by eye, not sourced. A bush speck never shrinks below this. */
+    minBushScreenPx: number;
+    /** assumption, tune by eye, not sourced. Below this zoom the two sandy ruts are thinner than a pixel, so the road is one thickened line. */
+    twoTrackMinZoom: number;
+    /** assumption, tune by eye, not sourced. That thickened road stays at least this many pixels on screen. */
+    minRoadScreenPx: number;
+    /** assumption, tune by eye, not sourced. A painted gate sprite is used once the opening is at least this many pixels wide. */
+    gateSpriteMinScreenPx: number;
   };
 };
 
@@ -735,6 +749,20 @@ export const CONFIG: GameConfig = {
     gateGapScreenPx: 9,
     // assumption, tune by eye, not sourced. See GameConfig.view.herdMarkerBelowCowPx.
     herdMarkerBelowCowPx: 8,
+    // assumption, tune by eye, not sourced. See GameConfig.view.campLabelMaxZoom.
+    campLabelMaxZoom: 0.55,
+    // assumption, tune by eye, not sourced. See GameConfig.view.campLabelPinScreenPx.
+    campLabelPinScreenPx: 36,
+    // assumption, tune by eye, not sourced. See GameConfig.view.minTreeScreenPx.
+    minTreeScreenPx: 0.95,
+    // assumption, tune by eye, not sourced. See GameConfig.view.minBushScreenPx.
+    minBushScreenPx: 0.85,
+    // assumption, tune by eye, not sourced. See GameConfig.view.twoTrackMinZoom.
+    twoTrackMinZoom: 0.18,
+    // assumption, tune by eye, not sourced. See GameConfig.view.minRoadScreenPx.
+    minRoadScreenPx: 2.2,
+    // assumption, tune by eye, not sourced. See GameConfig.view.gateSpriteMinScreenPx.
+    gateSpriteMinScreenPx: 16,
   },
 };
 
