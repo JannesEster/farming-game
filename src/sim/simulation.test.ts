@@ -288,8 +288,9 @@ describe("calendar and rain", () => {
     expect(state.seasonRainMm).toBeCloseTo(205);
     expect(state.date).toEqual({ year: 2027, month: 6, day: 30, hour: 6 });
     stepDayWithRain(state, 3);
-    expect(state.seasonRainMm).toBeCloseTo(3);
     expect(state.date).toEqual({ year: 2027, month: 7, day: 1, hour: 6 });
+    expect(state.closedSeasonRainMm).toBeCloseTo(208);
+    expect(state.seasonRainMm).toBe(0);
   });
 
   it("puts most rain in November to April and none in July", () => {
@@ -299,7 +300,7 @@ describe("calendar and rain", () => {
       for (let month = 1; month <= 12; month += 1) {
         const days = daysInMonth(year, month);
         for (let day = 1; day <= days; day += 1) {
-          totals[month] += dailyRainMm({ year, month, day, hour: 12 }, rng);
+          totals[month] += dailyRainMm({ year, month, day, hour: 12 }, rng, CONFIG, days);
         }
       }
     }

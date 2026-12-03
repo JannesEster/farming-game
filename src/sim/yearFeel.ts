@@ -1,6 +1,6 @@
 import { CONFIG, type GameConfig } from "./config";
 import { daysBetween, isRainyMonth, seasonOpenedOn } from "./calendar";
-import { moveAdvice } from "./grazing";
+import { campDaysRemaining, dayScaleFor } from "./grazing";
 import { consumableDmKgInCamp, dailyDemandKg, grazeableFraction, grazingDaysLeft } from "./pasture";
 import type { CalendarDate, CampState, GameState, HerdState, RainLogEntry } from "./types";
 import type { UiCard } from "./storyTypes";
@@ -129,9 +129,10 @@ export function mayForageCardBody(budget: ForageBudget): string {
 }
 
 export function greenerCampLines(state: GameState, config: GameConfig = CONFIG, limit = 3): string[] {
+  const scale = dayScaleFor(state, config);
   return state.camps
     .filter((camp) => camp.id !== state.herd.campId)
-    .map((camp) => ({ camp, days: grazingDaysLeft(camp, state.herd, config) }))
+    .map((camp) => ({ camp, days: grazingDaysLeft(camp, state.herd, config, scale) }))
     .sort((a, b) => b.days - a.days)
     .slice(0, limit)
     .map(({ camp, days }) => {
@@ -160,12 +161,12 @@ export type CampDuty = { resting: number; due: number };
 export function campDutyCounts(state: GameState, config: GameConfig = CONFIG): CampDuty {
   let resting = 0;
   let due = 0;
+  const scale = dayScaleFor(state, config);
   for (const camp of state.camps) {
     if (camp.id !== state.herd.campId && camp.restDays > 0) resting += 1;
     if (camp.id !== state.herd.campId) continue;
-    const advice = moveAdvice(state.herd, camp, state.date, config);
-    const owed = Boolean(camp.restOwedAfterRain);
-    if (advice.shouldWarn || owed) due += 1;
+    const daysLeft = campDaysRemaining(state.herd, camp, state.date, config, scale);
+    if (daysLeft < 2) due += 1;
   }
   return { resting, due };
 }
@@ -214,10 +215,11 @@ export function rainBookModel(state: GameState, config: GameConfig = CONFIG): Ra
   }
   const latest = log[0];
   const days = daysBetween({ year: latest.year, month: latest.month, day: latest.day, hour: 0 }, state.date);
+  const season = `Season total ${Math.round(state.seasonRainMm)} mm.`;
   const headline =
     days === 1
-      ? `Yesterday: ${Math.round(latest.mm)} mm.`
-      : `Last reading: ${Math.round(latest.mm)} mm on ${shortDate(latest)}.`;
+      ? `Yesterday: ${Math.round(latest.mm)} mm. ${season}`
+      : `Last reading: ${Math.round(latest.mm)} mm on ${shortDate(latest)}. ${season}`;
   return {
     headline,
     lines: log.map((entry) => `${shortDate(entry)} ${entry.year}: ${Math.round(entry.mm)} mm`),

@@ -15,7 +15,7 @@ import {
 } from "../sim/format";
 import { compositionSummaryLine } from "../sim/cattleClasses";
 import { seasonLabelForHud } from "../sim/story";
-import { moveAdvice } from "../sim/grazing";
+import { campDaysRemaining, dayScaleFor, moveAdvice } from "../sim/grazing";
 import { findCamp } from "../sim/simulation";
 import { campHasTroughInPolygon, campHasWaterAccess } from "../sim/water";
 import { formatClockTime, type DayLengthSeconds } from "../sim/clock";
@@ -24,7 +24,7 @@ import type { NotificationItem } from "../sim/notifications";
 import { herdMoveStatusLine } from "../sim/herding";
 import { dailyGoalKey, dailyGoalLine } from "../sim/workGrid";
 import { DEFAULT_PLAYER_DISPLAY_NAME } from "../sim/playerName";
-import { grazeableFraction, grazingDaysLeft } from "../sim/pasture";
+import { grazeableFraction } from "../sim/pasture";
 import { isRainyMonth } from "../sim/calendar";
 import { formatRainChip, formatYearLine, rainBookModel } from "../sim/yearFeel";
 import { renderAnimalPanel, type AnimalFilterId } from "./animalSheet";
@@ -200,7 +200,7 @@ export function mountHud(options: {
         <div class="animal-panel" id="animal-panel">
           <div class="animal-filters" role="group" aria-label="Animal filters">
             <button type="button" class="chip" id="animal-filter-all">All</button>
-            <button type="button" class="chip" id="animal-filter-tolly300">Tollies over 300 kg</button>
+            <button type="button" class="chip" id="animal-filter-tolly300">Tollies ${CONFIG.cattle.tollyWeightMinKg} to ${CONFIG.cattle.tollyWeightMaxKg} kg</button>
             <button type="button" class="chip" id="animal-filter-out">Out</button>
           </div>
           <article id="animal-detail" hidden>
@@ -612,7 +612,13 @@ export function mountHud(options: {
     root.style.setProperty("--hud-top-chrome", `${clearTop}px`);
     root.style.setProperty("--hud-bottom-chrome", `${clearBottom}px`);
     const yearLineBox = yearLine.hidden ? null : yearLine.getBoundingClientRect();
+    const yearBlock = yearLineBox ? yearLineBox.height + 8 : 0;
+    root.style.setProperty("--year-line-block", `${yearBlock}px`);
+    const miniH = minimap.getBoundingClientRect().height || 90;
+    root.style.setProperty("--minimap-clearance", `${miniH + 8}px`);
     const goalBox = dailyGoalStrip.hidden ? null : dailyGoalStrip.getBoundingClientRect();
+    const stackBottom = Math.max(clearTop, yearLineBox?.bottom ?? 0, goalBox?.bottom ?? 0);
+    root.style.setProperty("--sheet-top-limit", `${Math.ceil(stackBottom + 8)}px`);
     const railTop = Math.max(clearTop + 8, yearLineBox?.bottom ?? 0, goalBox?.bottom ?? 0) + 8;
     root.style.setProperty("--news-rail-top", `${railTop}px`);
     const toastLift = clearBottom + (expanded ? 12 : 8);
@@ -641,7 +647,7 @@ export function mountHud(options: {
       if (!camp) return "";
       if (!campHasWaterAccess(lastState, camp)) return "No water";
       if (!campHasTroughInPolygon(lastState, camp) && campId !== lastState.herd.campId) return "Shared water";
-      const advice = moveAdvice(lastState.herd, camp, lastState.date);
+      const advice = moveAdvice(lastState.herd, camp, lastState.date, CONFIG, dayScaleFor(lastState));
       return formatCampBadge(advice, campId === lastState.herd.campId);
     },
     update(state, ui) {
@@ -714,7 +720,8 @@ export function mountHud(options: {
         const camp = findCamp(state, state.herd.campId);
         const fraction = camp ? grazeableFraction(camp) : 0;
         const pct = Math.round(fraction * 100);
-        const warn = camp ? formatMoveWarning(state.herd, camp, state.date).length > 0 : false;
+        const scale = dayScaleFor(state);
+        const warn = camp ? formatMoveWarning(state.herd, camp, state.date, CONFIG, scale).length > 0 : false;
         const moveSummary = herdMoveStatusLine(state);
         sheetLine.textContent = moveSummary
           ? `${formatHerdSheetSummary(state.herd.headCount, camp?.name ?? "Camp", pct)} · ${moveSummary}`
@@ -722,7 +729,7 @@ export function mountHud(options: {
         warnDot.hidden = !warn;
 
         if (camp) {
-          const daysLeft = grazingDaysLeft(camp, state.herd);
+          const daysLeft = campDaysRemaining(state.herd, camp, state.date, CONFIG, scale);
           nameEl.textContent = state.herd.name;
           campEl.textContent = formatCampLine(camp.name, camp.hectares);
           headEl.textContent = formatHead(state.herd.headCount);
@@ -736,7 +743,7 @@ export function mountHud(options: {
           grassBar.style.background = toCss(grassTint(fraction));
           grassValue.textContent = formatGrassPercent(fraction);
           daysEl.textContent = formatDaysInCamp(state.herd.daysInCamp);
-          const moveWarn = formatMoveWarning(state.herd, camp, state.date);
+          const moveWarn = formatMoveWarning(state.herd, camp, state.date, CONFIG, scale);
           moveWarnEl.textContent = moveWarn;
           moveWarnEl.hidden = moveWarn.length === 0;
           recoveryEl.textContent = moveWarn.length > 0 ? COPY.moveRecovery : "";

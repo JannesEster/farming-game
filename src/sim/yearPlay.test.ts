@@ -3,6 +3,7 @@ import { CONFIG } from "./config";
 import { stateFromOfferCard } from "../integration/pickerAdapter";
 import { generateFarmOffers } from "../picker/generateOffers";
 import { applySale, quoteSale } from "./economy";
+import { campDaysRemaining, dayScaleFor } from "./grazing";
 import { grazeableFraction, grazingDaysLeft } from "./pasture";
 import { findCamp, stepDay } from "./simulation";
 import type { GameState } from "./types";
@@ -42,9 +43,8 @@ function rotateToBetterGrass(state: GameState): void {
   const camp = findCamp(state, state.herd.campId);
   if (!camp) return;
   const here = grazeableFraction(camp);
-  const days = grazingDaysLeft(camp, state.herd);
-  const stay =
-    here >= 0.25 && days >= 3 && state.herd.daysInCamp < CONFIG.pasture.maxGrazingDaysDrySeason;
+  const days = campDaysRemaining(state.herd, camp, state.date, CONFIG, dayScaleFor(state));
+  const stay = here >= 0.25 && days >= 2;
   if (stay) return;
   let best = camp;
   let bestFraction = here;

@@ -32,12 +32,12 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   {
     id: "sellAtMarket",
     title: "Plan a sale",
-    body: "Open the top right menu and tap Sell / market. Choose auction, out of hand, or a feedlot buyer, then tap Sell.",
+    body: "Open the top right menu and tap Sell / market. Choose auction, out of hand, or a feedlot buyer, then tap Sell. A sale is how this farm earns cash. Selling before May keeps those July card points.",
   },
   {
     id: "dismissDone",
     title: "You are set",
-    body: "Tap Got it and the days start. Skip closes these tips for good. This browser remembers that choice.",
+    body: "Tap Got it and the days start. Skip closes these tips for good. This browser remembers that choice. Check water already starts above Off. Leave it there through the dry.",
   },
 ];
 

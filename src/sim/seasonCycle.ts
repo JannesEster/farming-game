@@ -139,6 +139,10 @@ export function closeMonth(state: GameState, config: GameConfig = CONFIG): void 
   });
   story.monthDiary = [];
 
+  if (!story.yearLedger) story.yearLedger = { incomeNad: 0, expenseNad: 0 };
+  story.yearLedger.incomeNad += story.ledger.incomeNad;
+  story.yearLedger.expenseNad += story.ledger.expenseNad;
+
   story.ledger = {
     incomeNad: 0,
     expenseNad: 0,
@@ -146,6 +150,15 @@ export function closeMonth(state: GameState, config: GameConfig = CONFIG): void 
     deathCount: 0,
     notes: [],
   };
+}
+
+/** Year totals: months already closed, plus the month that is still open. */
+export function yearMoney(state: GameState): { incomeNad: number; expenseNad: number; netNad: number } {
+  const year = state.story?.yearLedger ?? { incomeNad: 0, expenseNad: 0 };
+  const month = state.story?.ledger ?? { incomeNad: 0, expenseNad: 0 };
+  const incomeNad = year.incomeNad + month.incomeNad;
+  const expenseNad = year.expenseNad + month.expenseNad;
+  return { incomeNad, expenseNad, netNad: incomeNad - expenseNad };
 }
 
 export function weeklyDigest(state: GameState, config: GameConfig = CONFIG): void {

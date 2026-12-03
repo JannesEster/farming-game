@@ -84,6 +84,28 @@ describe("save slots and migration", () => {
     expect(loaded?.state.date.month).toBe(state.date.month);
   });
 
+  it("loads v3, v4 and v5 saves and fills the year ledger", () => {
+    for (const version of [3, 4, 5]) {
+      const state = createGame(version + 2);
+      delete state.story?.yearLedger;
+      delete state.closedSeasonRainMm;
+      for (const camp of state.camps) delete camp.playerGrazed;
+      const parsed = parseSlotPayload(
+        JSON.stringify({
+          version,
+          savedAt: "2026-08-01T06:00:00.000Z",
+          slotId: 0,
+          meta: defaultFlowMeta(),
+          state,
+        }),
+      );
+      expect(parsed?.version).toBe(SAVE_FORMAT_VERSION);
+      expect(parsed?.state.story?.yearLedger).toEqual({ incomeNad: 0, expenseNad: 0 });
+      expect(parsed?.state.story?.playerWaterChecks).toBe(false);
+      expect(parsed?.state.camps.every((camp) => camp.playerGrazed === false)).toBe(true);
+    }
+  });
+
   it("clears a slot", () => {
     const state = createGame(2);
     writeSlot(1, {

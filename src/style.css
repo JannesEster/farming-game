@@ -383,18 +383,19 @@ button.chip {
 }
 
 .overflow-menu {
-  position: absolute;
-  top: calc(44px + env(safe-area-inset-top));
+  position: fixed;
+  top: var(--sheet-top-limit, calc(var(--hud-top-chrome, 52px) + var(--year-line-block, 48px)));
   right: max(6px, env(safe-area-inset-right));
   display: flex;
   flex-direction: column;
   gap: 4px;
   padding: 6px;
-  background: var(--panel);
+  background: #241a12;
   border: 1px solid var(--gold);
   border-radius: 10px;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
-  z-index: 5;
+  z-index: 8;
+  opacity: 1;
 }
 
 .overflow-menu button {
@@ -402,7 +403,7 @@ button.chip {
   padding: 8px 14px;
   border-radius: 8px;
   border: 1px solid rgba(226, 177, 90, 0.45);
-  background: rgba(255, 244, 220, 0.06);
+  background: #2c2118;
   color: var(--paper);
   font-size: 13px;
   text-align: left;
@@ -452,16 +453,44 @@ button.chip {
   position: fixed;
   left: max(6px, env(safe-area-inset-left));
   right: calc(98px + env(safe-area-inset-right));
-  bottom: env(safe-area-inset-bottom);
-  background: var(--panel);
+  bottom: calc(env(safe-area-inset-bottom) + var(--minimap-clearance, 100px));
+  background: #241a12;
   color: var(--paper);
   border: 1px solid var(--gold);
   border-radius: 12px 12px 0 0;
   box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.22);
-  z-index: 3;
-  max-height: 40vh;
+  z-index: 11;
+  max-height: calc(100dvh - var(--sheet-top-limit, 160px) - var(--minimap-clearance, 100px));
   display: flex;
   flex-direction: column;
+}
+
+.spend-confirm {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 10px;
+  background: #241a12;
+  border-bottom: 1px solid var(--gold);
+}
+
+.spend-confirm p {
+  flex: 1 0 100%;
+  margin: 0;
+  font-size: 14px;
+}
+
+.market-class-name {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+#hud-root:has(#market-sheet:not([hidden])) .herd-locator,
+#hud-root:has(#ops-sheet:not([hidden])) .herd-locator {
+  display: none;
 }
 
 .work-grid-row {
@@ -483,6 +512,10 @@ button.chip {
 
 .ops-sheet .sheet-detail {
   overflow-y: auto;
+}
+
+.ops-sheet .work-grid-row {
+  margin-bottom: 0.2rem;
 }
 
 .ops-sheet[data-focus="event"] .ops-hide-on-event-focus {
@@ -558,32 +591,28 @@ button.chip {
 }
 
 .market-sheet {
-  z-index: 10;
-  max-height: min(72vh, calc(100vh - var(--hud-top-chrome, 56px) - 8px));
+  z-index: 12;
+  max-height: calc(100dvh - var(--sheet-top-limit, 160px) - var(--minimap-clearance, 100px));
   overflow: hidden;
-}
-
-.market-status {
-  margin: 0;
-  min-height: 1.2em;
-  font-size: 14px;
-  color: var(--gold);
 }
 
 .market-sheet .sheet-detail {
   flex: 1 1 auto;
   min-height: 0;
+  max-height: none;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
-.market-actions {
-  flex: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 8px 10px max(14px, env(safe-area-inset-bottom));
-  background: var(--panel);
-  border-top: 1px solid rgba(247, 240, 226, 0.1);
-  box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.18);
+.market-status {
+  margin: 0;
+  min-height: 0;
+  font-size: 14px;
+  color: var(--gold);
+}
+
+.market-status:empty {
+  display: none;
 }
 
 .sheet-summary {
@@ -759,10 +788,11 @@ button.chip {
   }
 
   .sheet {
-    max-width: 340px;
+    max-width: 380px;
     right: auto;
-    width: min(320px, calc(100vw - 140px));
-    max-height: 32vh;
+    width: min(360px, calc(100vw - 140px));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    max-height: min(640px, calc(100dvh - var(--sheet-top-limit, 120px) - 12px));
     font-size: 15px;
   }
 
@@ -1410,6 +1440,17 @@ button.chip {
 
 .flow-list-muted {
   color: #d8ccb8;
+}
+
+.flow-list-plain {
+  list-style: none;
+  padding-left: 0;
+  color: #d8ccb8;
+}
+
+.flow-card {
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y: auto;
 }
 
 .flow-tutorial {

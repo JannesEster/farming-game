@@ -166,6 +166,56 @@ describe("compact phone HUD", () => {
     hud.destroy();
   });
 
+  it("says a refused sale once in a single market column", () => {
+    const hud = mountHud({
+      onSpeed: () => {},
+      onMinimap: () => {},
+      onNewFarm: () => {},
+      onHome: () => {},
+      onDeselect: () => {},
+      onConfirmMove: () => {},
+      onCancelMove: () => {},
+      onOpenMarket: () => {},
+    });
+    const state = initialGameState();
+    let toasts = 0;
+    const market = mountMarketSheet({
+      getState: () => state,
+      onChange: () => {},
+      onToast: () => {
+        toasts += 1;
+      },
+    });
+    market.open();
+    const classSel = document.querySelector<HTMLSelectElement>("#market-class")!;
+    classSel.value = "pregnant_heifer";
+    classSel.dispatchEvent(new Event("change"));
+    document.getElementById("market-sell-btn")!.click();
+    const quote = document.getElementById("market-quote")!.textContent ?? "";
+    const status = document.getElementById("market-status")!.textContent ?? "";
+    expect(quote.toLowerCase()).toContain("no pregnant heifers");
+    expect(status).toBe("");
+    expect(toasts).toBe(0);
+    expect(document.getElementById("market-worker")).toBeNull();
+    expect(document.getElementById("market-hire-btn")).toBeNull();
+    const column = document.getElementById("market-detail")!;
+    const order = ["market-herd", "market-class", "market-channel", "market-quote", "market-sell-btn"];
+    let previous: HTMLElement | null = null;
+    for (const id of order) {
+      const node = document.getElementById(id)!;
+      expect(column.contains(node)).toBe(true);
+      if (previous) {
+        expect(previous.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      }
+      previous = node;
+    }
+    const css = readFileSync("src/style.css", "utf8");
+    expect(css).toMatch(/\.sheet\s*\{[^}]*background:\s*#241a12/);
+    expect(css).toContain("--sheet-top-limit");
+    market.destroy();
+    hud.destroy();
+  });
+
   it("lets the herd button, season bar, and rain book take the click", () => {
     const css = readFileSync("src/style.css", "utf8");
     expect(css).toMatch(/\.herd-locator,\s*\.year-line,\s*\.rain-book,[\s\S]*?pointer-events:\s*auto/);

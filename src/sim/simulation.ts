@@ -1,7 +1,7 @@
 import { CONFIG, type GameConfig } from "./config";
 import { defaultRanchClock, ecologyScalePerGameDay, rollGameDayFromState } from "./clock";
 import { defaultNotificationState } from "./notifications";
-import { isSeasonStart, gameDaysInMonth } from "./calendar";
+import { isSeasonStart, gameDaysInMonth, seasonOpenedOn } from "./calendar";
 import {
   createGameFromDefinition,
   isFarmDefinition,
@@ -18,7 +18,7 @@ import {
   residualDmKgPerHa,
   tramplingLossKgPerHa,
 } from "./pasture";
-import { dailyRainMm } from "./rainfall";
+import { dailyRainMm, seasonRainFactorFromUnit } from "./rainfall";
 import { applyRestAfterRain, ensureYearFeel, recordDayRain } from "./yearFeel";
 import { rngFromState } from "./rng";
 import { afterFeedDay } from "./story";
@@ -98,18 +98,24 @@ export function stepDayWithRain(state: GameState, rainMm: number, config: GameCo
   recordDayRain(state, state.date, rainMm, config);
   const usefulRain = rainMm >= config.rain.usefulRainMm;
   const nextDate = rollGameDayFromState(state, config);
-  if (isSeasonStart(nextDate, config)) state.seasonRainMm = 0;
   state.todayRainMm = rainMm;
   const dpm = gameDaysInMonth(state, config);
   const eco = ecologyScalePerGameDay(dpm, config.calendar.ecologyReferenceDaysPerMonth);
   state.seasonRainMm += rainMm;
+  if (isSeasonStart(nextDate, config)) {
+    state.closedSeasonRainMm = state.seasonRainMm;
+    state.seasonRainMm = 0;
+  }
 
-  const demand = dailyDemandKg(state.herd, config);
+  // One played day stands for `eco` real days. Offtake uses that scale.
+  // The rain millimetres above are already the month's rain, so soil gets
+  // rainMm itself. Growth still uses eco so a short month can regrow.
+  const demand = dailyDemandKg(state.herd, config) * eco;
   const walking = herdInTransit(state.herd);
   let eaten = 0;
   for (const camp of state.camps) {
     const occupied = !walking && camp.id === state.herd.campId;
-    const soil = nextSoil(camp.soilMoistureMm, rainMm * eco, config);
+    const soil = nextSoil(camp.soilMoistureMm, rainMm, config);
     let growth = growthKgPerHa(soil.soilForGrowth, camp.restDays, occupied, config) * eco;
     const droughtMul = state.story?.drought.forageMultiplier ?? 1;
     growth *= droughtMul;
@@ -131,11 +137,13 @@ export function stepDayWithRain(state: GameState, rainMm: number, config: GameCo
         camp.standingDmKgPerHa - eatenKg / Math.max(1, camp.hectares),
       );
       eaten = eatenKg;
-      const trample = tramplingLossKgPerHa(camp.hectares, state.herd, config);
+      const trample = tramplingLossKgPerHa(camp.hectares, state.herd, config) * eco;
       camp.standingDmKgPerHa = Math.max(floor, camp.standingDmKgPerHa - trample);
+      camp.playerGrazed = true;
       camp.restDays = 0;
     } else {
-      camp.restDays += 1;
+      // fullRestDays is the NAU six weeks. Counting real days lets a camp finish that rest in a played year.
+      camp.restDays += eco;
     }
     applyRestAfterRain(camp, occupied, usefulRain, config);
   }
@@ -152,7 +160,14 @@ export function stepDayWithRain(state: GameState, rainMm: number, config: GameCo
 
 export function stepDay(state: GameState, config: GameConfig = CONFIG): void {
   const rng = rngFromState(state.rngState);
-  const rain = dailyRainMm(state.date, rng, config);
+  const seasonYear = seasonOpenedOn(state.date, config).year;
+  let factor = state.seasonRainFactor;
+  if (factor === undefined || state.seasonRainFactorYear !== seasonYear) {
+    factor = seasonRainFactorFromUnit(rng.next(), config);
+    state.seasonRainFactor = factor;
+    state.seasonRainFactorYear = seasonYear;
+  }
+  const rain = dailyRainMm(state.date, rng, config, gameDaysInMonth(state, config), factor);
   state.rngState = rng.getState();
   stepDayWithRain(state, rain, config);
 }

@@ -18,6 +18,7 @@ export function hireFarmhand(state: GameState, config: GameConfig = CONFIG): { o
   story.farmhand.job = "check_water";
   if (!story.workGrid) story.workGrid = defaultWorkGrid();
   story.workGrid.check_water = 2;
+  story.playerWaterChecks = true;
   ensureStep2State(state);
   return { ok: true, message: "Hired Piet. Set his jobs on the work grid in Ranch ops." };
 }
@@ -35,6 +36,7 @@ export function setFarmhandJob(state: GameState, job: FarmhandJob): void {
   if (job) {
     for (const key of Object.keys(story.workGrid) as WorkJobId[]) story.workGrid[key] = 0;
     story.workGrid[map[job]] = 2;
+    story.playerWaterChecks = job === "check_water";
   }
 }
 

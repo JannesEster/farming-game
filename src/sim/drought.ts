@@ -1,3 +1,4 @@
+import { gameDaysInMonth } from "./calendar";
 import { CONFIG, type GameConfig } from "./config";
 import { droughtSupplementCostNad, syncHeadFromComposition } from "./economy";
 import { emitNotification, defaultNotificationState } from "./notifications";
@@ -9,16 +10,50 @@ export function expectedRainByMonth(month: number, config: GameConfig = CONFIG):
   return config.rain.monthlyMeanMm[month] ?? 0;
 }
 
+/** July is 0, June is 11. January is after December, not before November. */
+export function seasonRank(month: number, seasonStart: number): number {
+  return (month - seasonStart + 12) % 12;
+}
+
+export function seasonMonthReached(current: number, target: number, seasonStart: number): boolean {
+  return seasonRank(current, seasonStart) >= seasonRank(target, seasonStart);
+}
+
+/** Months from the season opening through the current month, in season order. */
+export function monthsThroughSeason(month: number, seasonStart: number): number[] {
+  const out: number[] = [];
+  let cursor = seasonStart;
+  for (let i = 0; i < 12; i += 1) {
+    out.push(cursor);
+    if (cursor === month) break;
+    cursor = cursor === 12 ? 1 : cursor + 1;
+  }
+  return out;
+}
+
+/**
+ * Rain the book should already have recorded if every month so far matched its mean.
+ * The current month counts only the share of its played days that have fallen.
+ * Future months are not included. November is not compared with March.
+ */
+export function expectedRainToDate(state: GameState, config: GameConfig = CONFIG): number {
+  const start = config.calendar.seasonStartMonth;
+  const months = monthsThroughSeason(state.date.month, start);
+  const played = Math.max(1, gameDaysInMonth(state, config));
+  const fraction = Math.min(1, Math.max(0, state.date.day) / played);
+  let expected = 0;
+  for (const month of months) {
+    const mean = expectedRainByMonth(month, config);
+    expected += month === state.date.month ? mean * fraction : mean;
+  }
+  return expected;
+}
+
 export function droughtWatchScore(state: GameState, config: GameConfig = CONFIG): number {
   const month = state.date.month;
   const inRainWindow = month >= config.story.droughtWatchStartMonth || month <= 4;
   if (!inRainWindow) return 0;
-  const expected =
-    expectedRainByMonth(11, config) +
-    expectedRainByMonth(12, config) +
-    (month >= 1 ? expectedRainByMonth(1, config) : 0) +
-    (month >= 2 ? expectedRainByMonth(2, config) : 0) +
-    (month >= 3 ? expectedRainByMonth(3, config) : 0);
+  const expected = expectedRainToDate(state, config);
   const deficit = expected - state.seasonRainMm;
   if (deficit <= config.story.droughtDeficitWarnMm) return 0;
   return Math.min(1, deficit / (expected || 1));
@@ -36,10 +71,11 @@ export function tickDrought(state: GameState, config: GameConfig = CONFIG): void
   }
 
   const month = state.date.month;
+  const seasonStart = config.calendar.seasonStartMonth;
   if (
     story.drought.watchActive &&
     !story.drought.warnedAt &&
-    month >= config.story.droughtWarnMonth
+    seasonMonthReached(month, config.story.droughtWarnMonth, seasonStart)
   ) {
     story.drought.warnedAt = { ...state.date };
     const notes = state.notifications ?? defaultNotificationState();
@@ -49,7 +85,7 @@ export function tickDrought(state: GameState, config: GameConfig = CONFIG): void
       tier: "letter",
       kind: "drought_watch",
       title: "Late rains",
-      body: `Season rain is ${Math.round(state.seasonRainMm)} mm, below a normal start. The outlook flagged a hot, drier 2026/27 season.`,
+      body: `Season rain is ${Math.round(state.seasonRainMm)} mm. A normal total by today is about ${Math.round(expectedRainToDate(state, config))} mm. The rains are behind.`,
       priority: 4,
       at: { ...state.date },
       cooldownDays: 14,
@@ -61,7 +97,7 @@ export function tickDrought(state: GameState, config: GameConfig = CONFIG): void
     story.drought.watchActive &&
     score >= config.story.droughtChoiceScore &&
     story.drought.choicePending === null &&
-    month >= config.story.droughtChoiceMonth
+    seasonMonthReached(month, config.story.droughtChoiceMonth, seasonStart)
   ) {
     story.drought.choicePending = "sell_down";
     story.pendingCards.push({

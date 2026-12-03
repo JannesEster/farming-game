@@ -1,7 +1,8 @@
-import { isRainyMonth } from "./calendar";
+import { gameDaysInMonth, isRainyMonth } from "./calendar";
+import { ecologyScalePerGameDay } from "./clock";
 import { CONFIG, type GameConfig } from "./config";
-import { grazeableFraction, grazingDaysLeft } from "./pasture";
-import type { CalendarDate, CampState, HerdState } from "./types";
+import { grazingDaysLeft } from "./pasture";
+import type { CalendarDate, CampState, GameState, HerdState } from "./types";
 
 export type MoveAdvice = {
   shouldWarn: boolean;
@@ -14,19 +15,43 @@ export function maxGrazingDaysInCamp(date: CalendarDate, config: GameConfig = CO
     : config.pasture.maxGrazingDaysDrySeason;
 }
 
+/** Real days represented by one played day. Grazing offtake uses this same scale. */
+export function dayScaleFor(state: GameState, config: GameConfig = CONFIG): number {
+  return ecologyScalePerGameDay(gameDaysInMonth(state, config), config.calendar.ecologyReferenceDaysPerMonth);
+}
+
+/**
+ * Days left before this camp should be left.
+ * The forage runway and the NAU graze spell are the same number: the smaller one.
+ * "Due to move" is this number under 2 days. Nothing else sets that flag.
+ */
+export function campDaysRemaining(
+  herd: HerdState,
+  camp: CampState,
+  date: CalendarDate,
+  config: GameConfig = CONFIG,
+  dayScale = 1,
+): number {
+  const forage = grazingDaysLeft(camp, herd, config, dayScale);
+  const spell = Math.max(0, maxGrazingDaysInCamp(date, config) - herd.daysInCamp);
+  if (!Number.isFinite(forage)) return spell;
+  return Math.min(forage, spell);
+}
+
 export function moveAdvice(
   herd: HerdState,
   camp: CampState,
   date: CalendarDate,
   config: GameConfig = CONFIG,
+  dayScale = 1,
 ): MoveAdvice {
-  const maxDays = maxGrazingDaysInCamp(date, config);
-  const timeDue = herd.daysInCamp >= maxDays;
-  const fraction = grazeableFraction(camp, config);
-  const daysLeft = grazingDaysLeft(camp, herd, config);
-  const forageDue = fraction <= config.pasture.moveWarnGrazeableFraction || daysLeft < 2;
-  if (timeDue && forageDue) return { shouldWarn: true, reason: "both" };
-  if (timeDue) return { shouldWarn: true, reason: "time" };
-  if (forageDue) return { shouldWarn: true, reason: "forage" };
-  return { shouldWarn: false, reason: "none" };
+  const daysLeft = campDaysRemaining(herd, camp, date, config, dayScale);
+  if (daysLeft >= 2) return { shouldWarn: false, reason: "none" };
+  const forage = grazingDaysLeft(camp, herd, config, dayScale);
+  const spell = Math.max(0, maxGrazingDaysInCamp(date, config) - herd.daysInCamp);
+  const time = spell <= forage;
+  const food = forage <= spell;
+  if (time && food) return { shouldWarn: true, reason: "both" };
+  if (time) return { shouldWarn: true, reason: "time" };
+  return { shouldWarn: true, reason: "forage" };
 }

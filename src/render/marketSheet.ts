@@ -1,4 +1,3 @@
-import { CONFIG } from "../sim/config";
 import {
   SELL_STOCK_CLASSES,
   STOCK_CLASS_LABELS,
@@ -12,7 +11,6 @@ import { isDaylightHour } from "../sim/clock";
 import { resolveDroughtChoice } from "../sim/drought";
 import { greenerCampLines } from "../sim/yearFeel";
 import { formatHudMoney, formatMoney } from "../sim/format";
-import { hireFarmhand, setFarmhandJob } from "../sim/workers";
 import type { DroughtChoiceId, SaleChannel, SaleLine, StockClass } from "../sim/storyTypes";
 import type { GameState } from "../sim/types";
 
@@ -43,13 +41,13 @@ export function mountMarketSheet(options: {
       <span class="sheet-line" id="market-title">Sell & market</span>
       <button type="button" class="icon-btn sheet-close" id="market-close" aria-label="Close market">×</button>
     </div>
-    <div class="sheet-detail" id="market-detail">
+    <div class="sheet-detail market-column" id="market-detail">
       <p class="extra" id="market-cash"></p>
       <p class="extra" id="market-herd"></p>
+      <p class="market-class-name" id="market-class-name">Class</p>
       <label class="market-field">Class
-        <select id="market-class" aria-describedby="market-class-tip"></select>
+        <select id="market-class"></select>
       </label>
-      <p class="extra market-class-tip" id="market-class-tip"></p>
       <label class="market-field">How many
         <input id="market-count" type="number" min="1" value="1" inputmode="numeric" />
       </label>
@@ -60,16 +58,6 @@ export function mountMarketSheet(options: {
           <option value="feedlot">Feedlot buyer</option>
         </select>
       </label>
-      <hr class="market-divider" />
-      <p class="extra"><strong>Farmhand</strong></p>
-      <p class="extra" id="market-worker"></p>
-      <button type="button" class="pill-btn ghost" id="market-hire-btn">Hire farmhand (N$${Math.round(CONFIG.economy.farmhandMonthlyCashNad).toLocaleString("en-NA")}/mo)</button>
-      <div class="market-jobs" id="market-jobs" hidden>
-        <button type="button" class="pill-btn ghost" data-job="check_water">Check water</button>
-        <button type="button" class="pill-btn ghost" data-job="move_herd">Help move herd</button>
-      </div>
-    </div>
-    <div class="market-actions">
       <div id="market-drought" hidden>
         <p class="warn" id="market-drought-text"></p>
         <button type="button" class="pill-btn confirm" data-drought="sell_down">Sell tollies</button>
@@ -84,19 +72,16 @@ export function mountMarketSheet(options: {
   root.appendChild(sheet);
 
   const classSel = sheet.querySelector<HTMLSelectElement>("#market-class")!;
-  const classTip = sheet.querySelector<HTMLElement>("#market-class-tip")!;
   const countEl = sheet.querySelector<HTMLInputElement>("#market-count")!;
   const channelSel = sheet.querySelector<HTMLSelectElement>("#market-channel")!;
   const quoteEl = sheet.querySelector<HTMLElement>("#market-quote")!;
+  const statusEl = sheet.querySelector<HTMLElement>("#market-status");
   const cashEl = sheet.querySelector<HTMLElement>("#market-cash")!;
   const herdEl = sheet.querySelector<HTMLElement>("#market-herd")!;
-  const workerEl = sheet.querySelector<HTMLElement>("#market-worker")!;
-  const jobsEl = sheet.querySelector<HTMLElement>("#market-jobs")!;
   const droughtBox = sheet.querySelector<HTMLElement>("#market-drought")!;
   const droughtText = sheet.querySelector<HTMLElement>("#market-drought-text")!;
   const closeBtn = sheet.querySelector<HTMLButtonElement>("#market-close")!;
   const sellBtn = sheet.querySelector<HTMLButtonElement>("#market-sell-btn")!;
-  const hireBtn = sheet.querySelector<HTMLButtonElement>("#market-hire-btn")!;
 
   SELL_STOCK_CLASSES.forEach((c) => {
     const opt = document.createElement("option");
@@ -106,9 +91,11 @@ export function mountMarketSheet(options: {
     classSel.appendChild(opt);
   });
 
-  const syncClassTip = (): void => {
+  const classNameEl = sheet.querySelector<HTMLElement>("#market-class-name")!;
+  const syncClassName = (): void => {
     const stockClass = classSel.value as StockClass;
-    classTip.textContent = STOCK_CLASS_TOOLTIPS[stockClass];
+    classSel.title = STOCK_CLASS_TOOLTIPS[stockClass];
+    classNameEl.textContent = `Selling ${STOCK_CLASS_LABELS[stockClass]}`;
   };
 
   let open = false;
@@ -119,14 +106,15 @@ export function mountMarketSheet(options: {
     const count = Math.max(1, Number.parseInt(countEl.value, 10) || 1);
     const channel = channelSel.value as SaleChannel;
     const q = quoteSale(state, stockClass, count, channel);
-    syncClassTip();
+    syncClassName();
     if ("reason" in q) {
-      quoteEl.textContent = q.reason;
+      quoteEl.textContent = `${STOCK_CLASS_LABELS[stockClass]}. ${q.reason}`;
+      if (statusEl) statusEl.textContent = "";
       return;
     }
     const sale = q as SaleLine;
     const available = state.story?.composition[stockClass] ?? 0;
-    quoteEl.textContent = `${sale.pricePerKgLive.toFixed(2)} N$/kg live · about ${formatMoney(sale.totalNad)} after levies (${count} of ${available} head).`;
+    quoteEl.textContent = `${STOCK_CLASS_LABELS[stockClass]}. ${sale.pricePerKgLive.toFixed(2)} N$/kg live, about ${formatMoney(sale.totalNad)} after levies (${count} of ${available} head).`;
   };
 
   const refresh = (state: GameState): void => {
@@ -134,19 +122,6 @@ export function mountMarketSheet(options: {
     const comp = state.story?.composition;
     if (comp) {
       herdEl.textContent = compositionSummaryLine(comp);
-    }
-    const fh = state.story?.farmhand;
-    if (fh?.hired) {
-      hireBtn.hidden = true;
-      jobsEl.hidden = false;
-      const presence = state.story?.farmhandPresence;
-      workerEl.textContent = presence
-        ? `Piet · ${presence.activityLabel}. Set priorities in Ranch ops.`
-        : "Piet on the payroll. Open Ranch ops for the work grid.";
-    } else {
-      hireBtn.hidden = false;
-      jobsEl.hidden = true;
-      workerEl.textContent = "No farmhand hired.";
     }
     const drought = state.story?.drought;
     if (drought?.choicePending) {
@@ -172,7 +147,6 @@ export function mountMarketSheet(options: {
   channelSel.addEventListener("change", updateQuote);
   countEl.addEventListener("input", updateQuote);
 
-  const statusEl = sheet.querySelector<HTMLElement>("#market-status");
   const say = (text: string): void => {
     if (statusEl) statusEl.textContent = text;
     options.onToast(text);
@@ -185,7 +159,7 @@ export function mountMarketSheet(options: {
     const channel = channelSel.value as SaleChannel;
     const q = quoteSale(state, stockClass, count, channel);
     if ("reason" in q) {
-      say(q.reason);
+      updateQuote();
       return;
     }
     if (saleConvoyActive(state)) {
@@ -197,24 +171,6 @@ export function mountMarketSheet(options: {
     if (!begin.ok) return;
     options.onChange();
     refresh(state);
-  });
-
-  hireBtn.addEventListener("click", () => {
-    const state = options.getState();
-    const res = hireFarmhand(state);
-    options.onToast(res.message);
-    if (res.ok) options.onChange();
-    refresh(state);
-  });
-
-  jobsEl.querySelectorAll<HTMLButtonElement>("button[data-job]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const job = btn.dataset.job as "check_water" | "move_herd";
-      setFarmhandJob(options.getState(), job);
-      options.onToast(`Farmhand set to ${job === "check_water" ? "check water" : "help move herd"}.`);
-      options.onChange();
-      refresh(options.getState());
-    });
   });
 
   droughtBox.querySelectorAll<HTMLButtonElement>("button[data-drought]").forEach((btn) => {

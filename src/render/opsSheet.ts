@@ -1,10 +1,11 @@
+import { formatNad } from "../sim/format";
 import { CONFIG } from "../sim/config";
 import { STEP2 } from "../sim/step2Config";
 import { payForSolarUpgrade, seasonAppropriateLick } from "../sim/levers";
 import { answerMorningDecision } from "../sim/morningPlay";
 import { resolvePlayerEvent } from "../sim/playerEvents";
 import type { LickChoice, MaintenanceMode, PumpChoice, WorkJobId, WorkPriority } from "../sim/storyTypes";
-import { setWorkPriority, WORK_JOB_LABELS, defaultWorkGrid } from "../sim/workGrid";
+import { setWorkPriority, WORK_JOB_LABELS, defaultWorkGrid, julyWaterLine } from "../sim/workGrid";
 import { buildWorkerHouse, countWorkerHouses, freeWorkerHouseSlots } from "../sim/housing";
 import { STEP3A } from "../sim/step3aConfig";
 import { hireFarmhand } from "../sim/workers";
@@ -40,6 +41,11 @@ export function mountOpsSheet(options: {
       <span class="sheet-line" id="ops-title">Ranch ops</span>
       <button type="button" class="icon-btn sheet-close" id="ops-close" aria-label="Close ranch ops">×</button>
     </div>
+    <div id="ops-spend-confirm" class="spend-confirm" hidden>
+      <p id="ops-spend-text"></p>
+      <button type="button" class="pill-btn confirm" id="ops-spend-yes">Confirm</button>
+      <button type="button" class="pill-btn ghost" id="ops-spend-no">Cancel</button>
+    </div>
     <div class="sheet-detail" id="ops-detail">
       <div id="ops-event" class="ops-event-top ops-hide-on-lever-focus ops-hide-on-grid-focus" hidden>
         <h3 class="ops-heading" id="ops-event-title"></h3>
@@ -47,21 +53,22 @@ export function mountOpsSheet(options: {
         <p class="extra warn" id="ops-event-ignore"></p>
         <div id="ops-event-actions"></div>
       </div>
-      <p class="extra ops-hide-on-event-focus ops-hide-on-lever-focus" id="ops-goal"></p>
-      <p class="extra ops-hide-on-event-focus ops-hide-on-lever-focus" id="ops-farmhand-status"></p>
-      <p class="extra ops-hide-on-event-focus ops-hide-on-lever-focus" id="ops-housing-status"></p>
-      <button type="button" class="pill-btn ghost ops-hide-on-event-focus ops-hide-on-lever-focus" id="ops-hire-btn">Hire farmhand (N$${Math.round(CONFIG.economy.farmhandMonthlyCashNad).toLocaleString("en-NA")}/mo)</button>
-      <button type="button" class="pill-btn ghost ops-hide-on-event-focus ops-hide-on-lever-focus" id="ops-build-house-btn">Build worker house (N$${STEP3A.workerHouseBuildCostNad.toLocaleString("en-NA")})</button>
-      <h3 class="ops-heading ops-hide-on-event-focus ops-hide-on-lever-focus" id="ops-heading-grid">Work grid</h3>
+      <h3 class="ops-heading ops-hide-on-event-focus ops-hide-on-lever-focus" id="ops-heading-grid">Jobs</h3>
+      <p class="extra ops-hide-on-event-focus ops-hide-on-lever-focus" id="ops-july"></p>
       <div class="work-grid ops-hide-on-event-focus ops-hide-on-lever-focus" id="work-grid"></div>
-      <h3 class="ops-heading" id="ops-heading-levers">Cost levers</h3>
-      <label class="market-field ops-hide-on-grid-focus">Lick type
+      <label class="market-field ops-hide-on-event-focus" id="ops-lick-field">Lick
         <select id="lever-lick">
           <option value="summer_phosphate_p6">Summer phosphate P6</option>
           <option value="summer_phosphate_p12">Summer phosphate P12</option>
           <option value="winter_protein_urea">Winter protein urea</option>
         </select>
       </label>
+      <p class="extra ops-hide-on-event-focus ops-hide-on-lever-focus" id="ops-goal"></p>
+      <p class="extra ops-hide-on-event-focus ops-hide-on-lever-focus" id="ops-farmhand-status"></p>
+      <p class="extra ops-hide-on-event-focus ops-hide-on-lever-focus" id="ops-housing-status"></p>
+      <button type="button" class="pill-btn ghost ops-hide-on-event-focus ops-hide-on-lever-focus" id="ops-hire-btn">Hire farmhand (N$${Math.round(CONFIG.economy.farmhandMonthlyCashNad).toLocaleString("en-NA")}/mo)</button>
+      <button type="button" class="pill-btn ghost ops-hide-on-event-focus ops-hide-on-lever-focus" id="ops-build-house-btn">Build worker house (${formatNad(STEP3A.workerHouseBuildCostNad)})</button>
+      <h3 class="ops-heading" id="ops-heading-levers">Other costs</h3>
       <label class="market-field ops-hide-on-grid-focus">Water pumping
         <select id="lever-pump">
           <option value="windmill">Windmill (low running cost)</option>
@@ -69,7 +76,7 @@ export function mountOpsSheet(options: {
           <option value="solar">Solar pump (upfront + low fuel)</option>
         </select>
       </label>
-      <button type="button" class="pill-btn ghost ops-hide-on-grid-focus" id="lever-solar-pay">Pay solar install (N$${STEP2.solarPumpUpfrontNad.toLocaleString("en-NA")})</button>
+      <button type="button" class="pill-btn ghost ops-hide-on-grid-focus" id="lever-solar-pay">Pay solar install (${formatNad(STEP2.solarPumpUpfrontNad)})</button>
       <label class="market-field ops-hide-on-grid-focus">Bakkie runs per month
         <input id="lever-runs" type="number" min="${STEP2.bakkieRunsMin}" max="${STEP2.bakkieRunsMax}" value="${STEP2.bakkieRunsDefault}" />
       </label>
@@ -94,6 +101,7 @@ export function mountOpsSheet(options: {
   const housingStatus = sheet.querySelector<HTMLElement>("#ops-housing-status")!;
   const workGridEl = sheet.querySelector<HTMLElement>("#work-grid")!;
   const goalEl = sheet.querySelector<HTMLElement>("#ops-goal")!;
+  const julyEl = sheet.querySelector<HTMLElement>("#ops-july")!;
   const farmhandStatus = sheet.querySelector<HTMLElement>("#ops-farmhand-status")!;
   const lickSel = sheet.querySelector<HTMLSelectElement>("#lever-lick")!;
   const pumpSel = sheet.querySelector<HTMLSelectElement>("#lever-pump")!;
@@ -157,6 +165,7 @@ export function mountOpsSheet(options: {
     if (play) {
       goalEl.textContent = play.goalMet ? `Today: ${play.goalText} (done)` : `Today: ${play.goalText}`;
     }
+    julyEl.textContent = julyWaterLine();
     const fh = state.story?.farmhand;
     const presence = state.story?.farmhandPresence;
     const houses = countWorkerHouses(state);
@@ -249,6 +258,8 @@ export function mountOpsSheet(options: {
   const close = (): void => {
     open = false;
     sheet.hidden = true;
+    const confirm = sheet.querySelector<HTMLElement>("#ops-spend-confirm");
+    if (confirm) confirm.hidden = true;
     options.onClose?.();
   };
 
@@ -260,11 +271,45 @@ export function mountOpsSheet(options: {
     if (res.ok) options.onChange();
     refresh(state);
   });
-  buildHouseBtn.addEventListener("click", () => {
+  const spendBox = sheet.querySelector<HTMLElement>("#ops-spend-confirm")!;
+  const spendText = sheet.querySelector<HTMLElement>("#ops-spend-text")!;
+  const spendYes = sheet.querySelector<HTMLButtonElement>("#ops-spend-yes")!;
+  const spendNo = sheet.querySelector<HTMLButtonElement>("#ops-spend-no")!;
+  let pendingSpend: "house" | "solar" | null = null;
+
+  const hideSpend = (): void => {
+    pendingSpend = null;
+    spendBox.hidden = true;
+  };
+
+  const askSpend = (kind: "house" | "solar"): void => {
     const state = options.getState();
-    const res = buildWorkerHouse(state);
-    options.onToast(res.message);
-    if (res.ok) options.onChange();
+    const cost = kind === "house" ? STEP3A.workerHouseBuildCostNad : STEP2.solarPumpUpfrontNad;
+    const what = kind === "house" ? "the worker house" : "the solar pump";
+    const after = state.cashNad - cost;
+    pendingSpend = kind;
+    spendText.textContent = `Pay ${formatNad(cost)} for ${what}? Cash after that is ${formatNad(after)}.`;
+    spendBox.hidden = false;
+  };
+
+  buildHouseBtn.addEventListener("click", () => askSpend("house"));
+  spendNo.addEventListener("click", hideSpend);
+  spendYes.addEventListener("click", () => {
+    const state = options.getState();
+    const kind = pendingSpend;
+    hideSpend();
+    if (kind === "house") {
+      const res = buildWorkerHouse(state);
+      options.onToast(res.message);
+      if (res.ok) options.onChange();
+    } else if (kind === "solar") {
+      const res = payForSolarUpgrade(state);
+      options.onToast(res.message);
+      if (res.ok) {
+        pumpSel.value = "solar";
+        options.onChange();
+      }
+    }
     refresh(state);
   });
   for (const el of [lickSel, pumpSel, maintSel]) {
@@ -277,23 +322,15 @@ export function mountOpsSheet(options: {
     applyLeversFromUi(options.getState());
     options.onChange();
   });
-  solarBtn.addEventListener("click", () => {
-    const state = options.getState();
-    const res = payForSolarUpgrade(state);
-    options.onToast(res.message);
-    if (res.ok) {
-      pumpSel.value = "solar";
-      options.onChange();
-    }
-    refresh(state);
-  });
+  solarBtn.addEventListener("click", () => askSpend("solar"));
 
   return {
     open(focus: OpsFocus = "default") {
       open = true;
       sheet.hidden = false;
       sheet.dataset.focus = focus;
-      refresh(options.getState());
+      const state = options.getState();
+      refresh(state);
       if (focus === "levers") {
         const anchor = sheet.querySelector("#ops-heading-levers");
         anchor?.scrollIntoView({ block: "start" });

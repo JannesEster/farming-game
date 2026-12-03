@@ -44,15 +44,31 @@ export function freshDailyPlay(): DailyPlayState {
 export const WATER_CHECK_GLOSS =
   "A water check means someone walks to the trough and makes sure the cattle can drink.";
 
+/** Shown from the first morning until the player closes it. The point cost lives in config.score. */
+export function julyJobsBanner(config: GameConfig = CONFIG): string {
+  const points = config.score.unpaidMilestonePenalty;
+  return `July card: sell stock before May. That is how the farm earns. Check water already starts above Off. Leave it there through the dry. Each miss costs ${points} points.`;
+}
+
+export function julyWaterLine(config: GameConfig = CONFIG): string {
+  const points = config.score.unpaidMilestonePenalty;
+  return `Check water starts above Off. Leave it there through the dry months. Turning it Off costs ${points} points.`;
+}
+
+export function julySaleLine(config: GameConfig = CONFIG): string {
+  const points = config.score.unpaidMilestonePenalty;
+  return `July card: sell stock before May. A sale is how the farm earns cash. Missing it costs ${points} points.`;
+}
+
 /** Today's goal line. The water-check words are added the first time that job is on the banner. */
 export function dailyGoalLine(state: GameState): string | null {
   const play = state.story?.dailyPlay;
   if (!play) return null;
   const base = play.goalMet ? `Goal done: ${play.goalText}` : play.goalText;
-  if (play.goalTarget === "water_check" && !state.story?.waterCheckExplained) {
-    return `${base} ${WATER_CHECK_GLOSS}`;
-  }
-  return base;
+  const gloss =
+    play.goalTarget === "water_check" && !state.story?.waterCheckExplained ? ` ${WATER_CHECK_GLOSS}` : "";
+  const jobs = state.story?.julyJobsSeen ? "" : ` ${julyJobsBanner()}`;
+  return `${base}${gloss}${jobs}`;
 }
 
 export function dailyGoalKey(state: GameState): string {
@@ -66,6 +82,7 @@ export function setWorkPriority(state: GameState, job: WorkJobId, priority: Work
   if (!story) return;
   if (!story.workGrid) story.workGrid = defaultWorkGrid();
   story.workGrid[job] = priority;
+  if (job === "check_water") story.playerWaterChecks = priority > 0;
 }
 
 export function pickActiveJob(state: GameState): WorkJobId | null {

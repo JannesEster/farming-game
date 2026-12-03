@@ -27,13 +27,6 @@ export const STEP3C = {
   neighbourHours: 40,
   /** A. TODO assumption. Small neighbour call-out, in N$. Charged once per escape. */
   neighbourCostNad: 450,
-  /**
-   * A. TODO assumption. Tolly weights are spread across 300 kg so a player can filter
-   * "tollies over 300 kg". The class note in cattleClasses still treats a tolly as the
-   * young steer band; these individuals can sit a little heavy until the next weigh-in.
-   */
-  tollyWeightMinKg: 230,
-  tollyWeightMaxKg: 348,
   /** A. TODO assumption. Other classes vary this fraction around the class average. */
   weightJitterFraction: 0.07,
   /** A. TODO assumption. How fast an escape walks, in tiles per real second at 1x. */

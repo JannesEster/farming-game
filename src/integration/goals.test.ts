@@ -44,11 +44,7 @@ describe("goals and farm score", () => {
     expect(report.score).toBeGreaterThanOrEqual(0);
     expect(report.score).toBeLessThanOrEqual(100);
     expect(["Struggling", "Steady", "Thriving"]).toContain(report.rating);
-    const { rating, score } = scoreFarm(
-      state,
-      report.goalResults,
-      milestones,
-    );
+    const { rating, score } = scoreFarm(state, report.goalResults, milestones, baseline);
     expect(score).toBe(report.score);
     expect(rating).toBe(report.rating);
   });

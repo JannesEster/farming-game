@@ -93,7 +93,14 @@ describe("merged flow paths", () => {
     const saved = readSlot(getActiveSlotId());
     expect(saved?.meta.farmYear).toBe(2);
     expect(saved?.meta.lastYearEndKey).toBe("2027-7-1");
-    expect(saved?.version).toBe(5);
+    expect(saved?.version).toBe(6);
+    expect(saved?.meta.milestones).toEqual({
+      restCamp: false,
+      sellBeforeDrought: false,
+      keepWaterRunning: false,
+    });
+    expect(saved?.state.story?.yearLedger).toEqual({ incomeNad: 0, expenseNad: 0 });
+    expect(saved?.state.story?.soldBeforeDryPinch).toBe(false);
     flow.onSimDayAdvanced(state);
     expect(flow.getPhase()).toBe("playing");
     const moved = tickRanchClock(state.date, state.clock!, 20_000, false);
@@ -105,8 +112,11 @@ describe("merged flow paths", () => {
     flow.onSimDayAdvanced(state);
     expect(flow.getPhase()).toBe("playing");
     state.date = { year: 2028, month: 7, day: 1, hour: 6 };
+    state.closedSeasonRainMm = 400;
     flow.onSimDayAdvanced(state);
     expect(flow.getPhase()).toBe("yearEndReview");
+    expect(flow.getYearEndReport()?.seasonLabel).toContain("Year 2");
+    expect(flow.getYearEndReport()?.summaryLines.join(" ")).toContain("Rain this year 400 mm");
     expect(readSlot(getActiveSlotId())?.meta.farmYear).toBe(2);
     expect(readSlot(getActiveSlotId())?.meta.lastYearEndKey).toBe("2027-7-1");
   });

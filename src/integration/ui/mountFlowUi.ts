@@ -1,3 +1,4 @@
+import { CONFIG } from "../../sim/config";
 import type { FlowPhase, GameOverReason, YearEndReport } from "../types";
 import type { TutorialStep } from "../tutorial";
 
@@ -38,7 +39,7 @@ export function mountFlowUi(handlers: FlowUiHandlers): FlowUi {
         <h2 class="flow-title" id="flow-yearend-rating"></h2>
         <p class="flow-score" id="flow-yearend-score"></p>
         <ul class="flow-list" id="flow-yearend-goals"></ul>
-        <ul class="flow-list flow-list-muted" id="flow-yearend-milestones"></ul>
+        <ul class="flow-list flow-list-plain" id="flow-yearend-milestones"></ul>
         <button type="button" class="flow-btn flow-btn-primary" id="flow-yearend-continue">Next season</button>
       </div>
     </section>
@@ -91,14 +92,17 @@ export function mountFlowUi(handlers: FlowUiHandlers): FlowUi {
         goals.innerHTML = "";
         for (const g of model.yearEnd.goalResults) {
           const li = document.createElement("li");
-          li.textContent = `${g.met ? "Yes" : "No"}. ${g.label}. ${g.detail}`;
+          const cost = g.met
+            ? "No points lost."
+            : `Cost ${CONFIG.score.missedGoalPenalty} points.`;
+          li.textContent = `${g.met ? "Yes" : "No"}. ${g.label}. ${g.detail} ${cost}`;
           goals.appendChild(li);
         }
         const miles = required(root, "flow-yearend-milestones");
         miles.innerHTML = "";
         for (const m of model.yearEnd.milestoneResults) {
           const li = document.createElement("li");
-          li.textContent = `${m.met ? "✓" : "·"} ${m.label}`;
+          li.textContent = m.note;
           miles.appendChild(li);
         }
         for (const line of model.yearEnd.summaryLines) {

@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { stateFromOfferCard } from "../integration/pickerAdapter";
 import { generateFarmOffers } from "../picker/generateOffers";
 import { cowOctantFromScreen } from "../render/sprites";
-import { ensureAnimals, animalDetailCopy, filterAnimals, TOLLY_OVER_300 } from "./animals";
+import { CONFIG } from "./config";
+import { ensureAnimals, animalDetailCopy, filterAnimals, TOLLY_BAND } from "./animals";
 import { cutOutHerderProgress, cutOutRearProgress, requestCutOut, tickCutOutRealtime } from "./cutOut";
 import { advanceEscapeTime, escapeDailyChance, startEscape, tryDailyEscape } from "./escapes";
 import { defaultCostLevers } from "./levers";
@@ -27,8 +28,8 @@ describe("step 3c animals, escapes, and cut-out", () => {
     delete legacy.story?.animals;
     delete legacy.stateVersion;
     const loaded = parseLegacySaved(JSON.stringify({ version: 2, savedAt: "2026-08-01", state: legacy }));
-    expect(GAME_STATE_VERSION).toBe(10);
-    expect(loaded?.stateVersion).toBe(10);
+    expect(GAME_STATE_VERSION).toBe(11);
+    expect(loaded?.stateVersion).toBe(GAME_STATE_VERSION);
     expect(loaded?.story?.animals?.length).toBe(loaded?.herd.headCount);
     const copy = animalDetailCopy(loaded!.story!.animals![0]);
     expect(copy.title.startsWith("Tag ")).toBe(true);
@@ -75,21 +76,25 @@ describe("step 3c animals, escapes, and cut-out", () => {
     expect(state.notifications?.log.some((item) => item.body.includes(animal!.id))).toBe(false);
   });
 
-  it("selects tollies over 300 kg and leaves the lighter ones", () => {
+  it("selects tollies inside the market weight table", () => {
     const state = createGame(22);
     ensureAnimals(state);
-    const heavy = filterAnimals(state.story!.animals ?? [], TOLLY_OVER_300);
-    const light = (state.story?.animals ?? []).filter((animal) => animal.stockClass === "tolly" && animal.weightKg < 300);
-    expect(heavy.length).toBeGreaterThan(0);
-    expect(light.length).toBeGreaterThan(0);
-    expect(heavy.every((animal) => animal.stockClass === "tolly" && animal.weightKg >= 300)).toBe(true);
+    const band = filterAnimals(state.story!.animals ?? [], TOLLY_BAND);
+    const tollies = (state.story?.animals ?? []).filter((animal) => animal.stockClass === "tolly");
+    expect(tollies.length).toBeGreaterThan(0);
+    expect(band).toEqual(tollies);
+    for (const animal of tollies) {
+      expect(animal.weightKg).toBeGreaterThanOrEqual(CONFIG.cattle.tollyWeightMinKg);
+      expect(animal.weightKg).toBeLessThanOrEqual(CONFIG.cattle.tollyWeightMaxKg);
+      expect(animal.weightKg).toBeLessThan(CONFIG.cattle.stoorWeightMinKg);
+    }
   });
 
   it("queues a night cut-out and then walks it without teleporting", () => {
     const state = createGame(23);
     const dest = state.camps.find((camp) => camp.id !== state.herd.campId);
     expect(dest).toBeTruthy();
-    const ids = filterAnimals(state.story!.animals ?? [], TOLLY_OVER_300)
+    const ids = filterAnimals(state.story!.animals ?? [], TOLLY_BAND)
       .slice(0, 3)
       .map((animal) => animal.id);
     expect(ids.length).toBeGreaterThan(1);

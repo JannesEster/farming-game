@@ -86,6 +86,8 @@ export type CampState = {
   restDaysAfterRain?: number;
   /** True after a useful rain until the camp has been empty for fullRestDays. */
   restOwedAfterRain?: boolean;
+  /** The herd has grazed this camp during play. Opening rest does not set this. */
+  playerGrazed?: boolean;
   /** Sample points (corners and anchor). Membership for a metre camp is `rect`, not this list. */
   tiles: TilePoint[];
   anchor: TilePoint;
@@ -123,6 +125,18 @@ export type GameState = {
   /** Notification log, letters, and persistent alerts. */
   notifications?: NotificationState;
   seasonRainMm: number;
+  /**
+   * Rain total for the season that just closed, snapshotted before 1 July resets the book.
+   * Missing on older saves until the next season boundary.
+   */
+  closedSeasonRainMm?: number;
+  /**
+   * This season's rainfall as a fraction of the census mean.
+   * Drawn once per season so every day, the book, and the year card share it.
+   */
+  seasonRainFactor?: number;
+  /** `seasonOpenedOn(date).year` for the factor above. */
+  seasonRainFactorYear?: number;
   todayRainMm: number;
   /** Homestead rain book. Date and mm. Older saves omit it until migration. */
   rainLog?: RainLogEntry[];

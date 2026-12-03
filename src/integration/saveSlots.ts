@@ -4,9 +4,9 @@ import { migrateState, parseLegacySaved } from "../sim/stateMigrate";
 import type { FlowMeta } from "./types";
 import { defaultFlowMeta } from "./metaDefaults";
 
-export const SAVE_FORMAT_VERSION = 5;
-/** Slot payloads from these versions still load. 5 adds a live clock write and the year-end key. */
-const READABLE_SLOT_VERSIONS = new Set([3, 4, 5]);
+export const SAVE_FORMAT_VERSION = 6;
+/** Slot payloads from these versions still load. 6 adds the closed season rain and the year ledger. */
+const READABLE_SLOT_VERSIONS = new Set([3, 4, 5, 6]);
 export const SLOT_COUNT = 3;
 const SLOT_PREFIX = "farming-game-slot-";
 const ACTIVE_SLOT_KEY = "farming-game-active-slot";
