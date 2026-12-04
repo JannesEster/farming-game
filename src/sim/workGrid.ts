@@ -47,7 +47,7 @@ export const WATER_CHECK_GLOSS =
 /** Shown from the first morning until the player closes it. The point cost lives in config.score. */
 export function julyJobsBanner(config: GameConfig = CONFIG): string {
   const points = config.score.missedGoalPenalty;
-  return `July card: sell stock before May. That is how the farm earns. Check water when the round is due. Each miss costs ${points} points.`;
+  return `July card: sell this year's weaners and culls. That is how the farm earns. Check water when the round is due. Each miss costs ${points} points.`;
 }
 
 export function julyWaterLine(config: GameConfig = CONFIG): string {
@@ -57,7 +57,7 @@ export function julyWaterLine(config: GameConfig = CONFIG): string {
 
 export function julySaleLine(config: GameConfig = CONFIG): string {
   const points = config.score.unpaidMilestonePenalty;
-  return `July card: sell stock before May. A sale is how the farm earns cash. Missing it costs ${points} points.`;
+  return `July card: sell this year's weaners and culls. A sale is how the farm earns cash. Missing it costs ${points} points.`;
 }
 
 /** Today's goal line. The water-check words are added the first time that job is on the banner. */

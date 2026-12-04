@@ -104,7 +104,24 @@ export type GameConfig = {
      * is not charged as if it were 13,000 ha and 500 head.
      */
     operatingCostHaExponent: number;
+    /**
+     * assumption, tune by eye, not sourced.
+     * How strongly the monthly bill follows head count. The Reuben anchor
+     * (500 head) is unchanged. A lower number charges a small herd more.
+     */
     operatingCostHeadExponent: number;
+    /**
+     * assumption, tune by eye, not sourced.
+     * Share of the cow herd sold as culls once each sale season.
+     * Not a published Namibian cull rate.
+     */
+    offtakeCullShareOfCows: number;
+    /**
+     * assumption, tune by eye, not sourced.
+     * Heifers kept as replacements, as a share of the cows.
+     * Heifers above this are surplus weaners.
+     */
+    offtakeHeiferKeepShareOfCows: number;
     operatingCostShareLabour: number;
     operatingCostShareLick: number;
     operatingCostShareDiesel: number;
@@ -416,6 +433,12 @@ export type GameConfig = {
     waterFarmerMinPx: number;
     /** assumption, tune by eye, not sourced. How long the trough walk takes on screen, in real milliseconds. */
     waterRoundWalkMs: number;
+    /** assumption, tune by eye, not sourced. Trough sits this many metres off the fence, into the camp. */
+    waterStandOffM: number;
+    /** assumption, tune by eye, not sourced. Pump sits this many metres beside the trough. */
+    waterPumpSpacingM: number;
+    /** assumption, tune by eye, not sourced. Trough width on screen during a water round. */
+    waterTroughMinScreenPx: number;
     /** assumption, tune by eye, not sourced. Warn when cash covers this many months or fewer at the current bill. */
     cashWarnMonths: number;
     /** assumption, tune by eye, not sourced. Warn again when cash covers this many months or fewer. */
@@ -545,9 +568,15 @@ export const CONFIG: GameConfig = {
     operatingCostAnchorHectares: 13000,
     operatingCostAnchorHead: 500,
     operatingCostAnchorMonthlyNad: 90000,
-    // A. TODO: exponents are a fit, not a published NAU formula. See the type comment.
+    // A. TODO: the hectare exponent is a fit, not a published NAU formula. See the type comment.
     operatingCostHaExponent: 0.52,
-    operatingCostHeadExponent: 0.62,
+    // assumption, tune by eye, not sourced. Was 0.62. Raised so a weaner-and-cull
+    // cheque can pay the year on this starter herd. The 500 head anchor is unchanged.
+    operatingCostHeadExponent: 0.8,
+    // assumption, tune by eye, not sourced. See GameConfig.economy.offtakeCullShareOfCows.
+    offtakeCullShareOfCows: 0.12,
+    // assumption, tune by eye, not sourced. See GameConfig.economy.offtakeHeiferKeepShareOfCows.
+    offtakeHeiferKeepShareOfCows: 0.37,
     // S-ish: Ox Production 2025 cost mix (labour, feeds, fuel, repairs, other).
     operatingCostShareLabour: 0.16,
     operatingCostShareLick: 0.2,
@@ -848,6 +877,9 @@ export const CONFIG: GameConfig = {
     waterApproachTiles: 8,
     waterFarmerMinPx: 48,
     waterRoundWalkMs: 2800,
+    waterStandOffM: 18,
+    waterPumpSpacingM: 10,
+    waterTroughMinScreenPx: 128,
     cashWarnMonths: 4,
     cashWarnUrgentMonths: 2,
     grassWarnDays: 2,

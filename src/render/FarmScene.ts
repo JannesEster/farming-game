@@ -122,6 +122,7 @@ import { doubleTapGoesHome } from "./tap";
 import { resolveGroundTap, resolveHerdTap } from "./selection";
 import { isoLayout, tileCenter, tileTop, worldToTile, type IsoLayout } from "./iso";
 import { frameWaterCheck } from "./waterFrame";
+import { waterInstallation } from "../sim/waterVisit";
 import { farmMapView, liveCameraView, paintCampShapes, paintMidWater, paintSimpleRoad, paintTwoTrack, syncMetreChunks } from "./metreView";
 import {
   CANOPY_SHADOW,
@@ -2007,6 +2008,7 @@ export class FarmScene extends Phaser.Scene {
           cash: Math.round(this.state.cashNad),
           condition: Math.round(this.state.herd.condition * 10) / 10,
           head: this.state.herd.headCount,
+          stock: this.state.story?.composition ?? null,
           aim: document.getElementById("aim-line")?.textContent ?? "",
           yearCard: document.getElementById("flow-yearend")?.innerText ?? "",
           gameOver: document.getElementById("flow-gameover")?.innerText ?? "",
@@ -5734,6 +5736,7 @@ export class FarmScene extends Phaser.Scene {
     if (!walking && !showingDone) {
       mark?.setVisible(false);
       ring?.clear();
+      this.scaleWaterGear(false);
       if (this.farmerNameTag && this.farmerNameTag.scaleX !== 1) this.farmerNameTag.setScale(1);
       return;
     }
@@ -5741,9 +5744,13 @@ export class FarmScene extends Phaser.Scene {
     if (!farmer?.visible || !loop) {
       mark?.setVisible(false);
       ring?.clear();
+      this.scaleWaterGear(false);
       return;
     }
-    const trough = tileCenter(loop.waterToX, loop.waterToY, this.layout, this.groundTileW, this.groundTileH);
+    const markX = loop.waterMarkX || loop.waterToX;
+    const markY = loop.waterMarkY || loop.waterToY;
+    const trough = tileCenter(markX, markY, this.layout, this.groundTileW, this.groundTileH);
+    const pump = this.waterPumpWorld();
     const camera = this.cameras.main;
     this.refreshZoomLimits();
     const insets = viewportCameraInsets();
@@ -5755,6 +5762,7 @@ export class FarmScene extends Phaser.Scene {
       farmerY: farmer.y,
       troughX: trough.x,
       troughY: trough.y,
+      also: pump ? [pump] : [],
       viewW,
       viewH,
       farmerWorldPx: Math.max(8, farmer.displayHeight),
@@ -5781,21 +5789,57 @@ export class FarmScene extends Phaser.Scene {
     this.panVel = null;
     if (ring) {
       ring.clear();
-      const radius = 22 / Math.max(0.05, camera.zoom);
+      const radius = (CONFIG.play.waterTroughMinScreenPx * 0.34) / Math.max(0.05, camera.zoom);
       ring.lineStyle(3 / Math.max(0.05, camera.zoom), 0xd8f3c4, 1);
       ring.strokeCircle(trough.x, trough.y, radius);
-      ring.fillStyle(0xd8f3c4, showingDone ? 0.35 : 0.16);
-      ring.fillCircle(trough.x, trough.y, radius * 0.72);
     }
     if (mark) {
       mark.setVisible(showingDone);
-      mark.setPosition(trough.x, trough.y - 28 / Math.max(0.05, camera.zoom));
+      const lift = (CONFIG.play.waterTroughMinScreenPx * 0.85) / Math.max(0.05, camera.zoom);
+      mark.setPosition(trough.x, trough.y - lift);
       const screenPx = 32;
       mark.setScale(screenPx / (28 * Math.max(0.05, camera.zoom)));
     }
     if (this.farmerNameTag) {
       const tagPx = 18;
       this.farmerNameTag.setScale(tagPx / (14 * Math.max(0.05, camera.zoom)));
+    }
+    this.scaleWaterGear(true);
+  }
+
+  /** Pump beside the trough the round is walking to, in world pixels. */
+  private waterPumpWorld(): { x: number; y: number } | null {
+    const campId = this.state.herd.campId;
+    const point = this.state.farmWaterPoints?.find((water) => water.servedCampIds.includes(campId));
+    const pump = point ? waterInstallation(point, this.state.camps).pump : null;
+    if (!pump) return null;
+    return tileCenter(pump.x, pump.y, this.layout, this.groundTileW, this.groundTileH);
+  }
+
+  /** Keep the trough readable while the round is on screen, then put the real size back. */
+  private scaleWaterGear(active: boolean): void {
+    const zoom = Math.max(0.05, this.cameras.main.zoom);
+    for (const sprite of this.propSprites) {
+      const role = sprite.getData("waterRole");
+      const base = sprite.getData("baseScale");
+      if (typeof role !== "string" || typeof base !== "number") continue;
+      const homeX = sprite.getData("homeX");
+      const homeY = sprite.getData("homeY");
+      if (!active || role !== "trough") {
+        sprite.setScale(base);
+        if (typeof homeX === "number" && typeof homeY === "number") sprite.setPosition(homeX, homeY);
+        continue;
+      }
+      const need = CONFIG.play.waterTroughMinScreenPx / Math.max(1, sprite.width * zoom);
+      sprite.setScale(Math.max(base, need));
+      const tileX = sprite.getData("tileX");
+      const tileY = sprite.getData("tileY");
+      if (typeof tileX !== "number" || typeof tileY !== "number") continue;
+      const at = tileCenter(tileX, tileY, this.layout, this.groundTileW, this.groundTileH);
+      sprite.setPosition(
+        at.x - (0.5 - sprite.originX) * sprite.displayWidth,
+        at.y - (0.5 - sprite.originY) * sprite.displayHeight,
+      );
     }
   }
 

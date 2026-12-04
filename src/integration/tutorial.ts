@@ -32,7 +32,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   {
     id: "sellAtMarket",
     title: "Plan a sale",
-    body: "Open the top right menu and tap Sell / market. Choose auction, out of hand, or a feedlot buyer, then tap Sell. A sale is how this farm earns cash. Selling before May keeps those July card points.",
+    body: "Open the top right menu and tap Sell / market. Choose auction, out of hand, or a feedlot buyer, then tap Sell. A sale is how this farm earns cash. Selling this year's weaners and culls keeps those July card points.",
   },
   {
     id: "dismissDone",

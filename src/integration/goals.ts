@@ -17,7 +17,7 @@ import type {
 
 export const FIRST_YEAR_GOALS: { id: FirstYearGoalId; label: string }[] = [
   { id: "lateDry", label: "Keep condition at 55 or better through the dry" },
-  { id: "saleBeforeMay", label: "Sell enough stock before May to cover May and June" },
+  { id: "saleBeforeMay", label: "Sell this year's weaners and culls to cover the year" },
   { id: "earlyDry", label: "Keep condition at 55 or better through the early dry" },
   { id: "seasonLick", label: "Choose the season lick when the season turns" },
 ];
@@ -31,7 +31,7 @@ export const MILESTONE_LABELS: Record<MilestoneId, string> = {
 /** Plain meaning, shown on the year card next to the point cost. */
 export const MILESTONE_MISSED_DETAIL: Record<MilestoneId, string> = {
   restCamp: "Leave a grazed camp empty until it has rested.",
-  sellBeforeDrought: "Sell before May. A sale is how the farm earns cash.",
+  sellBeforeDrought: "Sell this year's weaners and culls. A sale is how the farm earns cash.",
   keepWaterRunning: "A water round in the dry was left undone. Send someone to the troughs.",
 };
 

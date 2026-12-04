@@ -277,9 +277,9 @@ export function quoteSale(
   };
 }
 
-/** May and June are the early dry after the rains. A paid sale before that counts. */
+/** Any paid sale in the July to June year counts, including May and June weaners. */
 export function saleCountsBeforeDryPinch(month: number): boolean {
-  return month !== 5 && month !== 6;
+  return month >= 1 && month <= 12;
 }
 
 function noteSaleBeforeDryPinch(state: GameState): void {
@@ -289,14 +289,24 @@ function noteSaleBeforeDryPinch(state: GameState): void {
   story.soldBeforeDryPinch = true;
 }
 
-/** The season aim counts a paid sale now, not on the next dawn. */
-function noteSaleOnAim(state: GameState, totalNad: number): void {
+/** The season aim counts a paid sale now, including May and June weaner sales. */
+function noteSaleOnAim(state: GameState, totalNad: number, stockClass?: StockClass, count = 0): void {
   const loop = state.story?.playerLoop;
   if (!loop || loop.aims.rains.locked) return;
-  if (!saleCountsBeforeDryPinch(state.date.month)) return;
   if (!(totalNad > 0)) return;
-  loop.saleIncomeBeforeMayNad += totalNad;
-  loop.aims.rains.salesNad = loop.saleIncomeBeforeMayNad;
+  if (stockClass === "cow") loop.cowsSold = (loop.cowsSold ?? 0) + count;
+  if (
+    stockClass === "cow" ||
+    stockClass === "heifer" ||
+    stockClass === "tolly" ||
+    stockClass === "stoor" ||
+    stockClass === "ox"
+  ) {
+    loop.offtakeSoldHead = (loop.offtakeSoldHead ?? 0) + count;
+  }
+  const income = (state.story?.yearLedger?.incomeNad ?? 0) + (state.story?.ledger.incomeNad ?? 0);
+  loop.saleIncomeBeforeMayNad = income;
+  loop.aims.rains.salesNad = income;
 }
 
 export function applySale(state: GameState, line: SaleLine): void {
@@ -307,7 +317,7 @@ export function applySale(state: GameState, line: SaleLine): void {
   story.ledger.incomeNad += line.totalNad;
   story.ledger.sales.push(line);
   noteSaleBeforeDryPinch(state);
-  noteSaleOnAim(state, line.totalNad);
+  noteSaleOnAim(state, line.totalNad, line.stockClass, line.count);
   syncHeadFromComposition(state);
 }
 
@@ -328,7 +338,7 @@ export function applySaleLines(state: GameState, lines: SaleLine[], animalIds?: 
     story.ledger.incomeNad += line.totalNad;
     story.ledger.sales.push(line);
     noteSaleBeforeDryPinch(state);
-    noteSaleOnAim(state, line.totalNad);
+    noteSaleOnAim(state, line.totalNad, line.stockClass, line.count);
   }
   if (animalIds?.length && story.animals) {
     const drop = new Set(animalIds);

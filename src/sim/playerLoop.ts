@@ -1,7 +1,9 @@
 import { isRainyMonth } from "./calendar";
 import { STOCK_CLASS_LABELS } from "./cattleClasses";
 import { CONFIG, type GameConfig } from "./config";
-import { monthlyOperatingCosts, quoteSale, saleCountsBeforeDryPinch } from "./economy";
+import { monthlyOperatingCosts, quoteSale } from "./economy";
+import { waterInstallation } from "./waterVisit";
+import { offtakeSentence, yearRunningBillNad, yearlyOfftake } from "./offtake";
 import { formatNad } from "./format";
 import { campDaysRemaining, dayScaleFor } from "./grazing";
 import { grazingDaysLeft } from "./pasture";
@@ -14,7 +16,7 @@ import type { GameState } from "./types";
 /**
  * One aim for each stretch of the July to June year.
  * late_dry: July to October, keep condition up through the dry.
- * rains: November to April, sell before May.
+ * rains: November to June, sell this year's weaners and culls.
  * early_dry: May and June, keep condition up after the rains.
  */
 export type SeasonAimId = "late_dry" | "rains" | "early_dry";
@@ -27,6 +29,8 @@ export type SeasonAimRecord = {
   locked: boolean;
   salesNad: number;
   costTargetNad: number;
+  /** Head the sale aim is asking for. Recomputed until the aim locks. */
+  offtakeHead: number;
 };
 
 export type PlayerLoopState = {
@@ -39,6 +43,9 @@ export type PlayerLoopState = {
   waterFromY: number;
   waterToX: number;
   waterToY: number;
+  /** Trough the ring marks. The walker stops a few metres short of it. */
+  waterMarkX: number;
+  waterMarkY: number;
   waterRoundsDone: number;
   waterRoundsMissed: number;
   waterRoundsMissedDry: number;
@@ -50,6 +57,11 @@ export type PlayerLoopState = {
   lickMatched: number;
   lickMissed: number;
   saleIncomeBeforeMayNad: number;
+  /** Cows to cull this sale season. Null until the season asks. */
+  cullTargetHead: number | null;
+  cowsSold: number;
+  /** Weaners, steers, surplus heifers and culls already sold this year. */
+  offtakeSoldHead: number;
   warningShown: string | null;
   aims: Record<SeasonAimId, SeasonAimRecord>;
 };
@@ -74,23 +86,13 @@ export type PlayerPrompt =
       moveName: string;
     };
 
-const SALE_ORDER: StockClass[] = ["tolly", "ox", "heifer", "stoor", "cow"];
-
 export function conditionLine(config: GameConfig = CONFIG): number {
   return config.story.breedingResumeCondition;
 }
 
-/** May and June are still in the July to June year, and a sale then is not "before May". */
-export function monthsAfterSaleDeadline(): number {
-  let count = 0;
-  for (let month = 1; month <= 12; month += 1) {
-    if (!saleCountsBeforeDryPinch(month)) count += 1;
-  }
-  return Math.max(1, count);
-}
-
+/** The sale aim covers a full year of the bill, not only May and June. */
 export function restOfYearBillNad(state: GameState, config: GameConfig = CONFIG): number {
-  return monthlyOperatingCosts(state, config).total * monthsAfterSaleDeadline();
+  return yearRunningBillNad(state, config);
 }
 
 export function aimForMonth(month: number): SeasonAimId {
@@ -101,7 +103,7 @@ export function aimForMonth(month: number): SeasonAimId {
 
 export function aimTitle(id: SeasonAimId, config: GameConfig = CONFIG): string {
   const line = conditionLine(config);
-  if (id === "rains") return "Sell enough stock before May to cover May and June.";
+  if (id === "rains") return "Sell this year's weaners and culls to cover the year.";
   if (id === "early_dry") return `Keep condition at ${line} or better through the early dry.`;
   return `Keep condition at ${line} or better through the dry.`;
 }
@@ -113,6 +115,7 @@ function blankAim(condition: number, target: number): SeasonAimRecord {
     locked: false,
     salesNad: 0,
     costTargetNad: target,
+    offtakeHead: 0,
   };
 }
 
@@ -130,6 +133,8 @@ export function createPlayerLoop(state: GameState, config: GameConfig = CONFIG):
     waterFromY: 0,
     waterToX: 0,
     waterToY: 0,
+    waterMarkX: 0,
+    waterMarkY: 0,
     waterRoundsDone: 0,
     waterRoundsMissed: 0,
     waterRoundsMissedDry: 0,
@@ -140,6 +145,9 @@ export function createPlayerLoop(state: GameState, config: GameConfig = CONFIG):
     lickMatched: 0,
     lickMissed: 0,
     saleIncomeBeforeMayNad: 0,
+    cullTargetHead: null,
+    cowsSold: 0,
+    offtakeSoldHead: 0,
     warningShown: null,
     aims: {
       late_dry: blankAim(condition, target),
@@ -155,7 +163,14 @@ export function ensurePlayerLoop(state: GameState, config: GameConfig = CONFIG):
     throw new Error("player loop needs a story");
   }
   if (!story.playerLoop) story.playerLoop = createPlayerLoop(state, config);
-  return story.playerLoop;
+  const loop = story.playerLoop;
+  if (loop.cullTargetHead === undefined) loop.cullTargetHead = null;
+  if (loop.cowsSold === undefined) loop.cowsSold = 0;
+  if (loop.offtakeSoldHead === undefined) loop.offtakeSoldHead = 0;
+  if (loop.waterMarkX === undefined) loop.waterMarkX = 0;
+  if (loop.waterMarkY === undefined) loop.waterMarkY = 0;
+  if (loop.aims.rains.offtakeHead === undefined) loop.aims.rains.offtakeHead = 0;
+  return loop;
 }
 
 export function resetPlayerLoopForNewYear(state: GameState, config: GameConfig = CONFIG): void {
@@ -170,7 +185,7 @@ function herdCamp(state: GameState) {
 function waterTarget(state: GameState): { x: number; y: number } {
   const camp = herdCamp(state);
   const point = state.farmWaterPoints?.find((water) => camp && water.servedCampIds.includes(camp.id));
-  if (point) return { x: point.trough.x, y: point.trough.y };
+  if (point) return { ...waterInstallation(point, state.camps).trough };
   if (camp) {
     const trough = state.features.find(
       (feature) => feature.kind === "trough" && camp.tiles.some((tile) => tile.x === feature.x && tile.y === feature.y),
@@ -311,16 +326,19 @@ export function tickPlayerLoop(state: GameState, config: GameConfig = CONFIG): v
   if ((aim === "late_dry" || aim === "early_dry") && !record.locked) {
     record.lowCondition = Math.min(record.lowCondition, state.herd.condition);
   }
-  if (saleCountsBeforeDryPinch(month) && !loop.aims.rains.locked) {
+  if (!loop.aims.rains.locked) {
     const income = yearMoney(state).incomeNad;
+    const offer = yearlyOfftake(state, config);
     loop.saleIncomeBeforeMayNad = income;
     loop.aims.rains.salesNad = income;
-    loop.aims.rains.costTargetNad = restOfYearBillNad(state, config);
+    const asked = offer.head + loop.offtakeSoldHead;
+    if (asked > loop.aims.rains.offtakeHead) loop.aims.rains.offtakeHead = asked;
+    loop.aims.rains.costTargetNad = yearRunningBillNad(state, config);
   }
   if (aim !== "late_dry" && !loop.aims.late_dry.locked) {
     lockAim(loop.aims.late_dry, loop.aims.late_dry.lowCondition >= line);
   }
-  if ((month === 5 || month === 6) && !loop.aims.rains.locked) {
+  if (month === 7 && loop.daysPlayed > 20 && !loop.aims.rains.locked) {
     lockAim(loop.aims.rains, Math.round(loop.aims.rains.salesNad) >= Math.round(loop.aims.rains.costTargetNad));
   }
   syncLickPrompt(state);
@@ -379,10 +397,13 @@ export function startWaterRound(state: GameState, config: GameConfig = CONFIG): 
   if (!loop || loop.waterStatus !== "due") return { ok: false, message: "No water round is waiting." };
   const to = waterTarget(state);
   const from = waterApproachFrom(walkerStart(state), to, config.play.waterApproachTiles);
+  const stand = waterApproachFrom(from, to, 4);
   loop.waterFromX = from.x;
   loop.waterFromY = from.y;
-  loop.waterToX = to.x;
-  loop.waterToY = to.y;
+  loop.waterToX = stand.x;
+  loop.waterToY = stand.y;
+  loop.waterMarkX = to.x;
+  loop.waterMarkY = to.y;
   loop.waterProgress = 0;
   loop.waterStatus = "walking";
   loop.waterJustFinished = false;
@@ -538,31 +559,16 @@ export function bestGrassCampId(state: GameState, config: GameConfig = CONFIG): 
 }
 
 export function suggestSale(state: GameState, config: GameConfig = CONFIG): SuggestedSale | null {
-  const loop = state.story?.playerLoop;
-  const outlook = failureOutlook(state, config);
-  const saleGap = loop ? Math.max(0, loop.aims.rains.costTargetNad - bookedSalesNad(state)) : 0;
-  const cashGap = outlook.cashWarn ? Math.max(0, outlook.bill * config.play.cashWarnMonths - state.cashNad) : 0;
-  const need = Math.max(saleGap, cashGap, 1);
-  for (const stockClass of SALE_ORDER) {
-    const have = state.story?.composition[stockClass] ?? 0;
-    if (have <= 0) continue;
-    let chosen = 0;
-    let total = 0;
-    for (let count = 1; count <= have; count += 1) {
-      const quote = quoteSale(state, stockClass, count, "auction", config);
-      if ("reason" in quote) break;
-      chosen = count;
-      total = quote.totalNad;
-      if (quote.totalNad >= need) break;
-    }
-    if (chosen > 0 && (total >= need || stockClass === "cow")) {
-      return {
-        stockClass,
-        count: chosen,
-        label: STOCK_CLASS_LABELS[stockClass].toLowerCase(),
-        totalNad: total,
-      };
-    }
+  const offer = yearlyOfftake(state, config);
+  for (const line of offer.lines) {
+    const quote = quoteSale(state, line.stockClass, line.count, "auction", config);
+    if (!("totalNad" in quote) || line.count <= 0) continue;
+    return {
+      stockClass: line.stockClass,
+      count: line.count,
+      label: STOCK_CLASS_LABELS[line.stockClass].toLowerCase(),
+      totalNad: quote.totalNad,
+    };
   }
   return null;
 }
@@ -595,14 +601,13 @@ export function cutMonthlyBill(state: GameState): string {
 }
 
 /**
- * Sales counted toward the May aim.
+ * Sales counted toward the year's offtake.
  * A cheque paid today is included before the next dawn.
  */
 export function bookedSalesNad(state: GameState): number {
   const loop = state.story?.playerLoop;
-  const booked = loop?.saleIncomeBeforeMayNad ?? 0;
-  if (!saleCountsBeforeDryPinch(state.date.month)) return booked;
-  return Math.max(booked, yearMoney(state).incomeNad);
+  if (loop?.aims.rains.locked) return loop.aims.rains.salesNad;
+  return Math.max(loop?.saleIncomeBeforeMayNad ?? 0, yearMoney(state).incomeNad);
 }
 
 export function seasonAimLine(state: GameState, config: GameConfig = CONFIG): string {
@@ -612,11 +617,14 @@ export function seasonAimLine(state: GameState, config: GameConfig = CONFIG): st
   const line = conditionLine(config);
   const record = loop.aims[id];
   let aim: string;
-  if (id === "rains") {
+  const month = state.date.month;
+  const saleMonths = month === 5 || month === 6 || month >= 11 || month <= 4;
+  if (saleMonths) {
     const sales = Math.round(bookedSalesNad(state));
-    const target = Math.round(record.costTargetNad || restOfYearBillNad(state, config));
-    const mark = record.locked ? (record.met ? "Aim met." : "Aim missed.") : "Aim:";
-    aim = `${mark} Sell enough before May to cover May and June. Sold ${formatNad(sales)} of ${formatNad(target)}.`;
+    const target = Math.round(loop.aims.rains.costTargetNad || yearRunningBillNad(state, config));
+    const head = Math.max(0, Math.round(loop.aims.rains.offtakeHead || yearlyOfftake(state, config).head));
+    const mark = loop.aims.rains.locked ? (loop.aims.rains.met ? "Aim met." : "Aim missed.") : "Aim:";
+    aim = `${mark} ${offtakeSentence(head)} Sold ${formatNad(sales)} of ${formatNad(target)}.`;
   } else {
     const now = Math.round(state.herd.condition);
     const low = Math.round(record.lowCondition);
@@ -648,7 +656,7 @@ export function activePrompt(state: GameState, config: GameConfig = CONFIG): Pla
       kind: "warning",
       key: outlook.warningKey,
       title: outlook.cashUrgent ? "Cash is running out" : "Trouble ahead",
-      body: `${outlook.line} Sell stock, cut the monthly bill, or move the herd before this becomes final.`,
+      body: `${outlook.line} ${offtakeSentence(loop.aims.rains.offtakeHead || yearlyOfftake(state, config).head)} Cut the monthly bill or move the herd before this becomes final.`,
       sale,
       moveCampId: move && move.id !== state.herd.campId ? move.id : null,
       moveName: move && move.id !== state.herd.campId ? move.name : "",
@@ -729,13 +737,14 @@ export function yearAimLines(state: GameState, config: GameConfig = CONFIG): Aim
   };
   const sales = Math.round(loop.aims.rains.salesNad);
   const target = Math.round(loop.aims.rains.costTargetNad);
+  const head = Math.max(0, Math.round(loop.aims.rains.offtakeHead));
   const lickMet = loop.lickMatched > 0 && loop.lickMissed === 0;
   return [
     dry("late_dry", "lateDry", `Keep condition at ${line} or better through the dry`),
     {
       id: "saleBeforeMay",
       met: loop.aims.rains.met === true,
-      label: "Sell enough stock before May to cover May and June",
+      label: offtakeSentence(head).replace(/\.$/, ""),
       detail: `Sold ${formatNad(sales)} of ${formatNad(target)}.`,
     },
     dry("early_dry", "earlyDry", `Keep condition at ${line} or better through the early dry`),

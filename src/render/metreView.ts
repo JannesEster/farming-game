@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { CONFIG } from "../sim/config";
 import { grazeableFraction } from "../sim/pasture";
+import { waterInstallation } from "../sim/waterVisit";
 import type { GameState } from "../sim/types";
 import { tileCenter, type IsoLayout } from "./iso";
 import { campFillColour, palette } from "./palette";
@@ -91,7 +92,8 @@ export function paintCampShapes(
     graphics.strokePath();
   }
   for (const point of state.farmWaterPoints ?? []) {
-    const at = tileCenter(point.trough.x, point.trough.y, layout, tileW, tileH);
+    const spot = waterInstallation(point, state.camps).trough;
+    const at = tileCenter(spot.x, spot.y, layout, tileW, tileH);
     const radius = (zoom < 0.2 ? 12 : 7) / Math.max(zoom, 0.002);
     graphics.fillStyle(palette.water, 0.95);
     graphics.fillCircle(at.x, at.y, radius);
@@ -113,7 +115,8 @@ export function paintMidWater(
   graphics.clear();
   const size = 28 / Math.max(zoom, 0.004);
   for (const point of state.farmWaterPoints ?? []) {
-    const at = tileCenter(point.trough.x, point.trough.y, layout, tileW, tileH);
+    const spot = waterInstallation(point, state.camps).trough;
+    const at = tileCenter(spot.x, spot.y, layout, tileW, tileH);
     const footY = at.y + size * 0.22;
     const hubY = at.y - size * 0.42;
     graphics.fillStyle(0x2f6a64, 1);

@@ -17,6 +17,8 @@ export function frameWaterCheck(input: {
   farmerY: number;
   troughX: number;
   troughY: number;
+  /** Other gear that should stay in frame with the trough, such as the pump. */
+  also?: { x: number; y: number }[];
   viewW: number;
   viewH: number;
   farmerWorldPx: number;
@@ -32,10 +34,13 @@ export function frameWaterCheck(input: {
   const margin = Math.max(0, input.marginPx);
   const usableW = Math.max(1, viewW - margin * 2);
   const usableH = Math.max(1, viewH - margin * 2);
-  const dx = input.troughX - input.farmerX;
-  const dy = input.troughY - input.farmerY;
-  const spanX = Math.max(farmerWorld, Math.abs(dx) + farmerWorld);
-  const spanY = Math.max(farmerWorld, Math.abs(dy) + farmerWorld);
+  const points = [{ x: input.troughX, y: input.troughY }, ...(input.also ?? [])];
+  let spanX = farmerWorld;
+  let spanY = farmerWorld;
+  for (const point of points) {
+    spanX = Math.max(spanX, Math.abs(point.x - input.farmerX) + farmerWorld);
+    spanY = Math.max(spanY, Math.abs(point.y - input.farmerY) + farmerWorld);
+  }
   const zoomFit = Math.min(usableW / spanX, usableH / spanY);
   const zoomFarmer = minFarmer / farmerWorld;
   const zoomComfort = (minFarmer * 1.35) / farmerWorld;

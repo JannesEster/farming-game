@@ -163,7 +163,7 @@ export type StoryState = {
   waterChecksDryOn?: boolean;
   /** Check water was Off on a dry day this year. That misses the July job. */
   waterChecksDryOff?: boolean;
-  /** A paid sale landed before May. Head count can rise again after calving and this stays set. */
+  /** A paid sale landed this year, including May and June weaners. Head count can rise again after calving and this stays set. */
   soldBeforeDryPinch?: boolean;
   /** The July jobs letter has been queued. */
   julyJobsExplained?: boolean;
