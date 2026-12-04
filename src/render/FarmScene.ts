@@ -5,6 +5,7 @@ import { bushesInRect, treesInRect, type VegPoint } from "../sim/vegetation";
 import { COPY } from "../sim/format";
 import { clamp } from "../sim/math";
 import { getGameFlow } from "../integration/GameFlowService";
+import { herdAuctionValueNad } from "../integration/goals";
 import { hasBlockingCard, popNextCard } from "../sim/story";
 import { droughtChoiceBody, mayForageBudget, mayForageCardBody, restWarningBody } from "../sim/yearFeel";
 import { presentStoryCard } from "./storyPresent";
@@ -122,6 +123,7 @@ import { doubleTapGoesHome } from "./tap";
 import { resolveGroundTap, resolveHerdTap } from "./selection";
 import { isoLayout, tileCenter, tileTop, worldToTile, type IsoLayout } from "./iso";
 import { frameWaterCheck } from "./waterFrame";
+import { V2_SPRITES } from "./v2Manifest";
 import { waterInstallation } from "../sim/waterVisit";
 import { farmMapView, liveCameraView, paintCampShapes, paintMidWater, paintSimpleRoad, paintTwoTrack, syncMetreChunks } from "./metreView";
 import {
@@ -198,8 +200,10 @@ import {
   RESERVOIR_DIAMETER_METRES,
   ROCK_CLUSTER_METRES,
   SHED_WIDTH_METRES,
+  SOLAR_WIDTH_METRES,
   TERMITE_HEIGHT_METRES,
   TROUGH_LENGTH_METRES,
+  WATER_TANK_HEIGHT_METRES,
   WHEEL_DIAMETER_METRES,
   WINDMILL_HEIGHT_METRES,
   uniformScale,
@@ -2008,6 +2012,7 @@ export class FarmScene extends Phaser.Scene {
           cash: Math.round(this.state.cashNad),
           condition: Math.round(this.state.herd.condition * 10) / 10,
           head: this.state.herd.headCount,
+          herdValue: Math.round(herdAuctionValueNad(this.state)),
           stock: this.state.story?.composition ?? null,
           aim: document.getElementById("aim-line")?.textContent ?? "",
           yearCard: document.getElementById("flow-yearend")?.innerText ?? "",
@@ -5750,7 +5755,7 @@ export class FarmScene extends Phaser.Scene {
     const markX = loop.waterMarkX || loop.waterToX;
     const markY = loop.waterMarkY || loop.waterToY;
     const trough = tileCenter(markX, markY, this.layout, this.groundTileW, this.groundTileH);
-    const pump = this.waterPumpWorld();
+    const pump = this.waterFramePoints();
     const camera = this.cameras.main;
     this.refreshZoomLimits();
     const insets = viewportCameraInsets();
@@ -5762,7 +5767,7 @@ export class FarmScene extends Phaser.Scene {
       farmerY: farmer.y,
       troughX: trough.x,
       troughY: trough.y,
-      also: pump ? [pump] : [],
+      also: pump,
       viewW,
       viewH,
       farmerWorldPx: Math.max(8, farmer.displayHeight),
@@ -5807,13 +5812,30 @@ export class FarmScene extends Phaser.Scene {
     this.scaleWaterGear(true);
   }
 
-  /** Pump beside the trough the round is walking to, in world pixels. */
-  private waterPumpWorld(): { x: number; y: number } | null {
+  /** Pump, tank, and the top of a tall mill, so the round's zoom keeps the wheel in frame. */
+  private waterFramePoints(): { x: number; y: number }[] {
     const campId = this.state.herd.campId;
     const point = this.state.farmWaterPoints?.find((water) => water.servedCampIds.includes(campId));
-    const pump = point ? waterInstallation(point, this.state.camps).pump : null;
-    if (!pump) return null;
-    return tileCenter(pump.x, pump.y, this.layout, this.groundTileW, this.groundTileH);
+    if (!point) return [];
+    const gear = waterInstallation(point, this.state.camps);
+    const points: { x: number; y: number }[] = [];
+    const push = (at: { x: number; y: number } | null, liftPx: number) => {
+      if (!at) return;
+      const foot = tileCenter(at.x, at.y, this.layout, this.groundTileW, this.groundTileH);
+      points.push(foot);
+      if (liftPx > 0) points.push({ x: foot.x, y: foot.y - liftPx });
+    };
+    const solarArt = V2_SPRITES.find((row) => row.file === "prop-solar-pump.png");
+    const solarHeight = solarArt ? SOLAR_WIDTH_METRES * (solarArt.height / solarArt.width) : SOLAR_WIDTH_METRES;
+    const pumpLift =
+      gear.pumpKind === "windmill"
+        ? WINDMILL_HEIGHT_METRES * PIXELS_PER_METRE
+        : gear.pumpKind === "solar"
+          ? solarHeight * PIXELS_PER_METRE
+          : 0;
+    push(gear.pump, pumpLift);
+    push(gear.reservoir, WATER_TANK_HEIGHT_METRES * PIXELS_PER_METRE);
+    return points;
   }
 
   /** Keep the trough readable while the round is on screen, then put the real size back. */

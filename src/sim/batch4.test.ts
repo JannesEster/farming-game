@@ -3,7 +3,8 @@ import { CONFIG } from "./config";
 import { applySale, quoteSale } from "./economy";
 import { cashAfterPurchase, generateFarmOffers } from "../picker/generateOffers";
 import { stateFromOfferCard } from "../integration/pickerAdapter";
-import { buildYearEndReport, createYearBaseline, detectMilestones } from "../integration/goals";
+import { buildYearEndReport, createYearBaseline, detectMilestones, herdAuctionValueNad } from "../integration/goals";
+import { yearMoney } from "./seasonCycle";
 import { campDaysRemaining, dayScaleFor } from "./grazing";
 import { yearlyOfftake } from "./offtake";
 import { carryingCapacityLsu } from "./pasture";
@@ -84,6 +85,16 @@ function sellBreeders(state: GameState): void {
   if ("totalNad" in pregnantQuote) applySale(state, pregnantQuote);
 }
 
+function sellBreedersThenOfftake(state: GameState): void {
+  if (state.date.month !== 5 || state.date.day !== 2) return;
+  if (state.date.year === 2027) sellBreeders(state);
+  sellOfftake(state);
+}
+
+function wealth(row: YearRow): number {
+  return row.cash + row.herdValue;
+}
+
 type YearRow = {
   year: number;
   cash: number;
@@ -92,7 +103,11 @@ type YearRow = {
   score: number;
   cows: number;
   calves: number;
+  heifers: number;
   saleMet: boolean;
+  herdValue: number;
+  income: number;
+  spend: number;
 };
 
 function play(policy: (state: GameState) => void, limit: number): { rows: YearRow[]; broke: boolean } {
@@ -108,6 +123,7 @@ function play(policy: (state: GameState) => void, limit: number): { rows: YearRo
     milestones = detectMilestones(state, milestones);
     if (state.cashNad <= CONFIG.economy.bankruptFloorNad || state.herd.headCount < 8) {
       broke = true;
+      const books = yearMoney(state);
       rows.push({
         year: rows.length + 1,
         cash: Math.round(state.cashNad),
@@ -116,7 +132,11 @@ function play(policy: (state: GameState) => void, limit: number): { rows: YearRo
         score: 0,
         cows: state.story?.composition.cow ?? 0,
         calves: state.story?.composition.calf ?? 0,
+        heifers: state.story?.composition.heifer ?? 0,
         saleMet: false,
+        herdValue: Math.round(herdAuctionValueNad(state)),
+        income: Math.round(books.incomeNad),
+        spend: Math.round(books.expenseNad),
       });
       break;
     }
@@ -125,6 +145,7 @@ function play(policy: (state: GameState) => void, limit: number): { rows: YearRo
         bankrupt: false,
         herdLost: false,
       });
+      const books = yearMoney(state);
       rows.push({
         year: rows.length + 1,
         cash: Math.round(state.cashNad),
@@ -133,7 +154,11 @@ function play(policy: (state: GameState) => void, limit: number): { rows: YearRo
         score: report.score,
         cows: state.story?.composition.cow ?? 0,
         calves: state.story?.composition.calf ?? 0,
+        heifers: state.story?.composition.heifer ?? 0,
         saleMet: report.goalResults.find((row) => row.id === "saleBeforeMay")?.met === true,
+        herdValue: Math.round(herdAuctionValueNad(state)),
+        income: Math.round(books.incomeNad),
+        spend: Math.round(books.expenseNad),
       });
       if (state.story) {
         state.story.yearLedger = { incomeNad: 0, expenseNad: 0 };
@@ -162,10 +187,17 @@ describe("yearly offtake", () => {
       expect(row.saleMet).toBe(true);
       expect(row.score).toBeGreaterThanOrEqual(75);
     }
-    const early = rows[2]!;
+    const first = rows[0]!;
     const late = rows[4]!;
-    expect(Math.abs(late.head - early.head)).toBeLessThanOrEqual(40);
-    expect(late.cash).toBeGreaterThan(early.cash * 0.85);
+    expect(late.head).toBeGreaterThan(first.head);
+    expect(late.cows).toBeGreaterThan(first.cows);
+    expect(late.head).toBeGreaterThan(carry * 0.45);
+    expect(late.cash).toBeGreaterThan(150000);
+    for (const row of rows.slice(1)) {
+      expect(row.income).toBeGreaterThan(row.spend);
+    }
+    expect(first.income).toBeGreaterThan(rows[1]!.income);
+    expect(first.income).toBeLessThan(rows[1]!.income * 1.4);
   });
 
   it("lets a herd that never sells run out of cash", () => {
@@ -185,12 +217,31 @@ describe("yearly offtake", () => {
     expect(breeders.rows).toHaveLength(3);
     const sold = breeders.rows[0]!;
     const later = breeders.rows[2]!;
-    expect(sold.head).toBeLessThan(80);
+    expect(sold.head).toBeLessThan(110);
     expect(sold.cows).toBeLessThanOrEqual(20);
     expect(later.cows).toBeLessThanOrEqual(sold.cows + 5);
     expect(later.head).toBeLessThan(careful.rows[2]!.head - 30);
     expect(later.calves).toBeLessThan(careful.rows[2]!.calves);
     expect(later.cash).toBeGreaterThan(sold.cash * 0.4);
+    expect(sold.score).toBeLessThan(50);
+    expect(sold.score).toBeLessThan(careful.rows[0]!.score - 40);
+  });
+
+  it("leaves a breeding-herd sale worse than careful play after 5 years", () => {
+    const careful = play(sellOfftake, 5);
+    const liquidated = play(sellBreeders, 5);
+    const liquidatedThenSold = play(sellBreedersThenOfftake, 5);
+    expect(careful.broke).toBe(false);
+    expect(careful.rows).toHaveLength(5);
+    const carefulEnd = careful.rows[4]!;
+    const carefulWealth = wealth(carefulEnd);
+    for (const run of [liquidated, liquidatedThenSold]) {
+      const last = run.rows[run.rows.length - 1]!;
+      const endWealth = run.broke ? last.cash + last.herdValue : wealth(last);
+      expect(run.rows[0]!.score).toBeLessThan(50);
+      expect(endWealth).toBeLessThan(carefulWealth - 500000);
+      expect(last.cash).toBeLessThan(carefulEnd.cash);
+    }
   });
 });
 

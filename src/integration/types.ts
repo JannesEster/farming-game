@@ -21,6 +21,11 @@ export type YearBaseline = {
    * Older saves omit it until the next year card, which then estimates it from head count.
    */
   herdValueNad?: number;
+  /**
+   * Cows plus pregnant heifers when the year opened.
+   * Older saves omit it. The score then estimates it from what is still on the farm.
+   */
+  breedingFemales?: number;
 };
 
 export type FlowMeta = {

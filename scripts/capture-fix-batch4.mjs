@@ -131,9 +131,8 @@ async function sellBreeders(page, stock) {
 }
 
 function yearLimit(mode) {
-  if (mode === "careful") return 5;
-  if (mode === "breeders") return 3;
-  return 3;
+  if (mode === "never-sell") return 3;
+  return 5;
 }
 
 async function play(page, mode, tag) {
@@ -181,6 +180,7 @@ async function play(page, mode, tag) {
         cash: Math.round(stepped.cash),
         condition: Math.round(stepped.condition * 10) / 10,
         head: stepped.head,
+        herdValue: fresh.herdValue ?? null,
         date: stepped.date,
         stock: fresh.stock,
       });

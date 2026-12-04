@@ -58,6 +58,12 @@ export function herdAuctionValueNad(state: GameState): number {
   return total;
 }
 
+export function breedingFemalesNow(state: GameState): number {
+  const composition = state.story?.composition;
+  if (!composition) return 0;
+  return (composition.cow ?? 0) + (composition.pregnant_heifer ?? 0);
+}
+
 export function createYearBaseline(state: GameState, farmYear: number): YearBaseline {
   return {
     year: farmYear,
@@ -65,6 +71,7 @@ export function createYearBaseline(state: GameState, farmYear: number): YearBase
     headCount: state.herd.headCount,
     herdCondition: state.herd.condition,
     herdValueNad: herdAuctionValueNad(state),
+    breedingFemales: breedingFemalesNow(state),
   };
 }
 
@@ -94,7 +101,33 @@ export type ScoreParts = {
   cashPoints: number;
   herdValueDeltaNad: number;
   wealthDeltaNad: number;
+  breedingPoints: number;
 };
+
+/**
+ * Points for selling breeding cows or pregnant heifers beyond the year's cull.
+ * The cull inside the offtake is free. Cash from the extra sales does not buy the points back.
+ */
+export function breedingSalePoints(state: GameState, baseline: YearBaseline): number {
+  const weight = CONFIG.score.breedingSaleWeight;
+  if (weight <= 0) return 0;
+  const story = state.story;
+  const loop = story?.playerLoop;
+  if (!story || !loop) return 0;
+  const cowsSold = loop.cowsSold ?? 0;
+  const pregnantSold = loop.pregnantHeifersSold ?? 0;
+  const opening =
+    baseline.breedingFemales ??
+    story.composition.cow + story.composition.pregnant_heifer + cowsSold + pregnantSold;
+  if (opening <= 0) return 0;
+  const basis = story.composition.cow + cowsSold;
+  const allowance =
+    loop.cullTargetHead ?? Math.round(Math.max(basis, opening) * CONFIG.economy.offtakeCullShareOfCows);
+  const excess = Math.max(0, cowsSold - allowance) + Math.max(0, pregnantSold);
+  if (excess <= 0) return 0;
+  const share = excess / opening;
+  return Math.round(Math.min(weight, share * weight));
+}
 
 export function scoreFarm(
   state: GameState,
@@ -120,9 +153,10 @@ export function scoreFarm(
     const lost = -wealthDeltaNad / baseline.cashNad;
     cashPoints = Math.round(Math.min(weights.cashLossWeight, lost * weights.cashLossWeight));
   }
+  const breedingPoints = breedingSalePoints(state, baseline);
   const score = Math.max(
     0,
-    Math.min(100, weights.start - goalPoints - milestonePoints - conditionPoints - cashPoints),
+    Math.min(100, weights.start - goalPoints - milestonePoints - conditionPoints - cashPoints - breedingPoints),
   );
   const rating: FarmRating = score >= 75 ? "Thriving" : score >= 50 ? "Steady" : "Struggling";
   return {
@@ -134,6 +168,7 @@ export function scoreFarm(
     cashPoints,
     herdValueDeltaNad,
     wealthDeltaNad,
+    breedingPoints,
   };
 }
 
@@ -175,6 +210,11 @@ export function buildYearEndReport(
   ];
   if (scored.conditionPoints > 0) {
     summaryLines.push(`Condition fell. Cost ${scored.conditionPoints} points.`);
+  }
+  if (scored.breedingPoints > 0) {
+    summaryLines.push(
+      `Breeding stock sold beyond this year's cull. Cost ${scored.breedingPoints} points.`,
+    );
   }
   return {
     farmYear,

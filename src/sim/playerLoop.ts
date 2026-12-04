@@ -60,6 +60,8 @@ export type PlayerLoopState = {
   /** Cows to cull this sale season. Null until the season asks. */
   cullTargetHead: number | null;
   cowsSold: number;
+  /** Pregnant heifers sold this year. They are breeding stock, not the year's cull. */
+  pregnantHeifersSold: number;
   /** Weaners, steers, surplus heifers and culls already sold this year. */
   offtakeSoldHead: number;
   warningShown: string | null;
@@ -147,6 +149,7 @@ export function createPlayerLoop(state: GameState, config: GameConfig = CONFIG):
     saleIncomeBeforeMayNad: 0,
     cullTargetHead: null,
     cowsSold: 0,
+    pregnantHeifersSold: 0,
     offtakeSoldHead: 0,
     warningShown: null,
     aims: {
@@ -166,6 +169,7 @@ export function ensurePlayerLoop(state: GameState, config: GameConfig = CONFIG):
   const loop = story.playerLoop;
   if (loop.cullTargetHead === undefined) loop.cullTargetHead = null;
   if (loop.cowsSold === undefined) loop.cowsSold = 0;
+  if (loop.pregnantHeifersSold === undefined) loop.pregnantHeifersSold = 0;
   if (loop.offtakeSoldHead === undefined) loop.offtakeSoldHead = 0;
   if (loop.waterMarkX === undefined) loop.waterMarkX = 0;
   if (loop.waterMarkY === undefined) loop.waterMarkY = 0;

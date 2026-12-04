@@ -88,6 +88,23 @@ describe("cattle class weights", () => {
   });
 });
 
+describe("ox weight ceiling", () => {
+  it("stops an ox at the NAU 401 to 600 kg class", () => {
+    const state = createGame(4);
+    state.story = createStoryState(10);
+    state.story.composition.ox = 4;
+    state.story.composition.tolly = 0;
+    state.story.composition.stoor = 0;
+    state.story.composition.heifer = 0;
+    state.story.animals = [];
+    state.story.classLiveweights.ox = 590;
+    state.herd.condition = 90;
+    for (let day = 0; day < 40; day += 1) applyYoungstockGrowth(state, 1, CONFIG, 10);
+    expect(state.story.classLiveweights.ox).toBe(CONFIG.cattle.oxWeightMaxKg);
+    expect(state.story.classLiveweights.ox).toBe(600);
+  });
+});
+
 describe("heifer breeding", () => {
   it("turns pregnant heifers into cows after calving", () => {
     const state = createGame(12);
