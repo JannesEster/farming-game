@@ -19,5 +19,6 @@ export function defaultFlowMeta(): FlowMeta {
     tutorial: tutorial.completed || tutorial.skipped ? tutorial : freshTutorial(),
     milestones: defaultMilestones(),
     gameOverReason: null,
+    gameOverDetail: null,
   };
 }

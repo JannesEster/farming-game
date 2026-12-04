@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createGame } from "../sim/simulation";
+import { ensurePlayerLoop } from "../sim/playerLoop";
 import {
   buildYearEndReport,
   createYearBaseline,
@@ -8,25 +9,24 @@ import {
 } from "./goals";
 
 describe("goals and farm score", () => {
-  it("scores herd condition on the 0 to 100 scale", () => {
+  it("scores the dry aim on the condition line", () => {
     const state = createGame(42);
     const baseline = createYearBaseline(state, 1);
-    state.herd.condition = 3.5;
-    const low = evaluateFirstYearGoals(state, baseline).find((row) => row.id === "herdCondition");
+    const loop = ensurePlayerLoop(state);
+    loop.aims.late_dry.lowCondition = 40;
+    loop.aims.late_dry.locked = false;
+    const low = evaluateFirstYearGoals(state, baseline).find((row) => row.id === "lateDry");
     expect(low?.met).toBe(false);
-    state.herd.condition = 55;
-    const held = evaluateFirstYearGoals(state, baseline).find((row) => row.id === "herdCondition");
-    expect(held?.met).toBe(true);
-    expect(held?.label).toContain("55");
+    expect(low?.label).toContain("55");
   });
 
-  it("evaluates first-year cash or head goal", () => {
+  it("misses the sale aim when nothing has been sold", () => {
     const state = createGame(42);
     const baseline = createYearBaseline(state, 1);
-    const improved = { ...state, cashNad: state.cashNad + 10_000 };
-    const results = evaluateFirstYearGoals(improved, baseline);
-    const cashGoal = results.find((r) => r.id === "cashOrHead");
-    expect(cashGoal?.met).toBe(true);
+    const results = evaluateFirstYearGoals(state, baseline);
+    const sale = results.find((row) => row.id === "saleBeforeMay");
+    expect(sale?.met).toBe(false);
+    expect(sale?.detail).toContain("Sold");
   });
 
   it("builds a year-end report with rating", () => {

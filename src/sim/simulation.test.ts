@@ -21,6 +21,7 @@ import {
   tramplingLossKgPerHa,
 } from "./pasture";
 import { parseSaved, serializeState } from "./persist";
+import { acknowledgeWaterRound, pumpWaterRound, startWaterRound } from "./playerLoop";
 import { maxGrazingDaysInCamp, moveAdvice } from "./grazing";
 import { formatMoveWarning } from "./format";
 import { dailyRainMm } from "./rainfall";
@@ -215,7 +216,15 @@ describe("grazing rhythm and warnings", () => {
     state.herd.condition = 70;
     moveHerd(state, rested.id);
     finishTransit(state);
-    for (let day = 0; day < 12; day += 1) stepDayWithRain(state, 8);
+    for (let day = 0; day < 12; day += 1) {
+      if (state.story?.playerLoop?.waterStatus === "due" || !state.story?.playerLoop) {
+        if (startWaterRound(state).ok) {
+          pumpWaterRound(state, 100000);
+          acknowledgeWaterRound(state);
+        }
+      }
+      stepDayWithRain(state, 8);
+    }
     expect(state.herd.condition).toBeGreaterThan(70);
   }, 30_000);
 });

@@ -20,8 +20,9 @@ import { findCamp } from "../sim/simulation";
 import { campHasTroughInPolygon, campHasWaterAccess } from "../sim/water";
 import { formatClockTime, type DayLengthSeconds } from "../sim/clock";
 import { CONFIG } from "../sim/config";
-import type { NotificationItem } from "../sim/notifications";
+import { LETTER_INBOX_CAP, type NotificationItem } from "../sim/notifications";
 import { herdMoveStatusLine } from "../sim/herding";
+import { seasonAimLine } from "../sim/playerLoop";
 import { dailyGoalKey, dailyGoalLine } from "../sim/workGrid";
 import { DEFAULT_PLAYER_DISPLAY_NAME } from "../sim/playerName";
 import { grazeableFraction } from "../sim/pasture";
@@ -147,6 +148,7 @@ export function mountHud(options: {
       </div>
     </header>
     <button type="button" class="year-line" id="year-line"></button>
+    <p class="aim-line" id="aim-line"></p>
     <aside class="rain-book" id="rain-book" hidden>
       <header>
         <strong>Rain book</strong>
@@ -159,6 +161,11 @@ export function mountHud(options: {
       <h3 id="reading-title"></h3>
       <p id="reading-body"></p>
       <button type="button" class="pill-btn ghost" id="reading-dismiss">Close</button>
+    </aside>
+    <aside class="player-prompt" id="player-prompt" hidden>
+      <h3 id="player-prompt-title"></h3>
+      <p id="player-prompt-body"></p>
+      <div class="player-prompt-actions" id="player-prompt-actions"></div>
     </aside>
     <div class="daily-goal-strip" id="daily-goal-strip" hidden>
       <span id="daily-goal-text"></span>
@@ -273,6 +280,7 @@ export function mountHud(options: {
   const dailyGoalText = required(root, "daily-goal-text");
   const dailyGoalClose = requiredButton(root, "daily-goal-close");
   const yearLine = requiredButton(root, "year-line");
+  const aimLine = required(root, "aim-line");
   const rainBook = required(root, "rain-book");
   const rainBookYesterday = required(root, "rain-book-yesterday");
   const rainBookList = required(root, "rain-book-list");
@@ -614,12 +622,14 @@ export function mountHud(options: {
     const yearLineBox = yearLine.hidden ? null : yearLine.getBoundingClientRect();
     const yearBlock = yearLineBox ? yearLineBox.height + 8 : 0;
     root.style.setProperty("--year-line-block", `${yearBlock}px`);
+    const aimBox = aimLine.getBoundingClientRect();
+    root.style.setProperty("--aim-line-block", `${aimBox.height > 0 ? aimBox.height + 6 : 0}px`);
     const miniH = minimap.getBoundingClientRect().height || 90;
     root.style.setProperty("--minimap-clearance", `${miniH + 8}px`);
     const goalBox = dailyGoalStrip.hidden ? null : dailyGoalStrip.getBoundingClientRect();
-    const stackBottom = Math.max(clearTop, yearLineBox?.bottom ?? 0, goalBox?.bottom ?? 0);
+    const stackBottom = Math.max(clearTop, yearLineBox?.bottom ?? 0, aimBox.bottom, goalBox?.bottom ?? 0);
     root.style.setProperty("--sheet-top-limit", `${Math.ceil(stackBottom + 8)}px`);
-    const railTop = Math.max(clearTop + 8, yearLineBox?.bottom ?? 0, goalBox?.bottom ?? 0) + 8;
+    const railTop = Math.max(clearTop + 8, yearLineBox?.bottom ?? 0, aimBox.bottom, goalBox?.bottom ?? 0) + 8;
     root.style.setProperty("--news-rail-top", `${railTop}px`);
     const toastLift = clearBottom + (expanded ? 12 : 8);
     root.style.setProperty("--toast-bottom", `${toastLift}px`);
@@ -653,14 +663,19 @@ export function mountHud(options: {
     update(state, ui) {
       lastState = state;
       const savedLetters = state.notifications?.letters ?? [];
-      let adopted = false;
-      for (let i = savedLetters.length - 1; i >= 0; i -= 1) {
-        const item = savedLetters[i];
-        if (inbox.some((letter) => letter.id === item.id)) continue;
-        inbox.unshift(item);
-        adopted = true;
+      const sameInbox =
+        inbox.length === savedLetters.length &&
+        inbox.every(
+          (item, index) =>
+            item.id === savedLetters[index]?.id &&
+            item.title === savedLetters[index]?.title &&
+            item.body === savedLetters[index]?.body,
+        );
+      if (!sameInbox) {
+        inbox.length = 0;
+        inbox.push(...savedLetters);
+        renderInbox();
       }
-      if (adopted) renderInbox();
       const seasonText = seasonLabelForHud(state);
       const dry = !isRainyMonth(state.date.month);
       const narrow = typeof window !== "undefined" && window.innerWidth <= 430;
@@ -696,6 +711,7 @@ export function mountHud(options: {
       ranchBadge.setAttribute("aria-hidden", pendingEvent ? "false" : "true");
       const yearText = formatYearLine(state);
       yearLine.textContent = yearText;
+      aimLine.textContent = seasonAimLine(state);
       rainEl.textContent = formatRainChip(state);
       rainEl.title = `${COPY.rainTitle} ${yearText}`;
       rainEl.classList.toggle("is-raining", state.todayRainMm > 0);
@@ -841,8 +857,17 @@ export function mountHud(options: {
       herdLocator.dataset.edge = edge;
     },
     pushLetter(item) {
-      if (inbox.some((letter) => letter.id === item.id)) return;
+      const byId = inbox.findIndex((letter) => letter.id === item.id);
+      if (byId >= 0) {
+        inbox.splice(byId, 1);
+        inbox.unshift(item);
+        renderInbox();
+        return;
+      }
+      const byTitle = inbox.findIndex((letter) => letter.title === item.title);
+      if (byTitle >= 0) inbox.splice(byTitle, 1);
       inbox.unshift(item);
+      if (inbox.length > LETTER_INBOX_CAP) inbox.length = LETTER_INBOX_CAP;
       renderInbox();
     },
     syncAlerts(labels) {

@@ -16,6 +16,7 @@ import type { GameState } from "../sim/types";
 
 export type MarketSheet = {
   open(): void;
+  openForSale(stockClass: string, count: number): void;
   close(): void;
   isOpen(): boolean;
   refresh(state: GameState): void;
@@ -188,6 +189,15 @@ export function mountMarketSheet(options: {
       open = true;
       sheet.hidden = false;
       refresh(options.getState());
+      options.onOpen?.();
+    },
+    openForSale(stockClass: string, count: number) {
+      open = true;
+      sheet.hidden = false;
+      classSel.value = stockClass;
+      countEl.value = String(Math.max(1, count));
+      refresh(options.getState());
+      updateQuote();
       options.onOpen?.();
     },
     close,

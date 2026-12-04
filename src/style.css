@@ -69,6 +69,7 @@ body {
 .year-line,
 .rain-book,
 .reading-card,
+.player-prompt,
 .daily-goal-strip,
 .letter-inbox,
 .letter-inbox-panel {
@@ -180,7 +181,7 @@ body {
 
 .herd-locator {
   position: fixed;
-  z-index: 12;
+  z-index: 32;
   cursor: pointer;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
   border: 1px solid rgba(246, 231, 196, 0.35);
@@ -250,6 +251,74 @@ button.chip {
   line-height: 1.35;
   text-align: left;
   cursor: pointer;
+}
+
+.aim-line {
+  position: fixed;
+  left: max(8px, env(safe-area-inset-left));
+  right: max(8px, env(safe-area-inset-right));
+  top: calc(var(--hud-top-chrome, 52px) + var(--year-line-block, 40px) + 4px);
+  z-index: 6;
+  margin: 0;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(143, 184, 122, 0.7);
+  background: rgba(20, 36, 54, 0.94);
+  color: var(--paper);
+  font-size: 0.84rem;
+  line-height: 1.35;
+  pointer-events: none;
+}
+
+.player-prompt {
+  position: fixed;
+  left: max(8px, env(safe-area-inset-left));
+  top: calc(var(--hud-top-chrome, 52px) + var(--year-line-block, 40px) + var(--aim-line-block, 36px) + 8px);
+  z-index: 28;
+  width: min(320px, calc(100% - 96px));
+  max-height: calc(
+    100dvh - var(--hud-top-chrome, 52px) - var(--year-line-block, 40px) - var(--aim-line-block, 36px) -
+      var(--hud-bottom-chrome, 120px) - 16px
+  );
+  overflow: auto;
+  margin: 0;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(226, 177, 90, 0.7);
+  background: rgba(20, 36, 54, 0.97);
+  color: var(--paper);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+@media (max-width: 520px) {
+  .player-prompt {
+    width: calc(100% - 148px);
+  }
+}
+
+/* The side herd chip sits at mid-screen. Drop it while a card is open so the two do not stack. */
+#hud-root:has(#player-prompt:not([hidden])) .herd-locator[data-edge="left"],
+#hud-root:has(#player-prompt:not([hidden])) .herd-locator[data-edge="right"] {
+  top: auto;
+  bottom: calc(var(--hud-bottom-chrome, 120px) + 8px);
+  transform: none;
+}
+
+.player-prompt h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+
+.player-prompt p {
+  margin: 0 0 10px;
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.player-prompt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .rain-book,
@@ -563,7 +632,7 @@ button.chip {
   position: fixed;
   left: max(8px, env(safe-area-inset-left));
   right: max(8px, env(safe-area-inset-right));
-  top: calc(var(--hud-top-chrome, 52px) + 52px);
+  top: calc(var(--hud-top-chrome, 52px) + var(--year-line-block, 40px) + var(--aim-line-block, 36px) + 8px);
   z-index: 4;
   margin: 0;
   padding: 6px 8px 6px 10px;

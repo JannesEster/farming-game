@@ -18,7 +18,7 @@ import { LEGACY_SAVE_KEY, LEGACY_SINGLE_V2_KEY } from "./saveKeys";
 export const SAVE_KEY = LEGACY_SINGLE_V2_KEY;
 
 export type SavedGame = {
-  version: 1 | 2 | 3 | 4 | 5 | 6;
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7;
   savedAt: string;
   state: GameState;
 };

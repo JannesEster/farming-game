@@ -6,7 +6,7 @@ import { farmSceneHandoff, getGameFlow } from "./GameFlowService";
 import type { Hud } from "../render/hud";
 import { stateFromOfferCard } from "./pickerAdapter";
 import { generateFarmOffers } from "../picker/generateOffers";
-import { getActiveSlotId, readSlot } from "./saveSlots";
+import { getActiveSlotId, readSlot, SAVE_FORMAT_VERSION } from "./saveSlots";
 
 describe("merged flow paths", () => {
   beforeEach(() => {
@@ -93,7 +93,7 @@ describe("merged flow paths", () => {
     const saved = readSlot(getActiveSlotId());
     expect(saved?.meta.farmYear).toBe(2);
     expect(saved?.meta.lastYearEndKey).toBe("2027-7-1");
-    expect(saved?.version).toBe(6);
+    expect(saved?.version).toBe(SAVE_FORMAT_VERSION);
     expect(saved?.meta.milestones).toEqual({
       restCamp: false,
       sellBeforeDrought: false,

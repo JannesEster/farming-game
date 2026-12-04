@@ -16,6 +16,8 @@ export type SimBlockers = {
   gameOver: boolean;
   market: boolean;
   startOrPicker: boolean;
+  /** Water round, lick choice, or the early warning card. */
+  playerPrompt: boolean;
 };
 
 export function isSimBlocked(blockers: SimBlockers): boolean {
@@ -25,7 +27,8 @@ export function isSimBlocked(blockers: SimBlockers): boolean {
     blockers.yearEnd ||
     blockers.gameOver ||
     blockers.market ||
-    blockers.startOrPicker
+    blockers.startOrPicker ||
+    blockers.playerPrompt
   );
 }
 
@@ -74,6 +77,27 @@ export function ranchClockStep(args: {
   const bank = args.bankMs + Math.min(Math.max(0, args.deltaMs), args.catchUpCapMs) * mult;
   const spendMs = bank >= args.tickMs ? args.tickMs : 0;
   return { bankMs: spendMs > 0 ? bank - spendMs : bank, spendMs };
+}
+
+/** A water round at the top speed stays on screen and does not freeze the clock. */
+export function playerPromptBlocksClock(
+  speed: SpeedMode,
+  kind: "water" | "lick" | "warning" | null,
+): boolean {
+  if (!kind) return false;
+  if (kind === "water" && speed === "x3") return false;
+  return true;
+}
+
+/** Sheets and year cards keep the map. The water card waits until they close. */
+export function sheetHidesPrompt(open: {
+  market: boolean;
+  ops: boolean;
+  yearEnd: boolean;
+  gameOver: boolean;
+  eventCard: boolean;
+}): boolean {
+  return open.market || open.ops || open.yearEnd || open.gameOver || open.eventCard;
 }
 
 export function elementVisible(root: ParentNode, id: string): boolean {

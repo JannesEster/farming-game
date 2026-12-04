@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayStepsThisFrame, isSimBlocked, transitMayAdvance } from "./simGate";
+import { dayStepsThisFrame, isSimBlocked, playerPromptBlocksClock, sheetHidesPrompt, transitMayAdvance } from "./simGate";
 
 const clear = {
   tutorialHolding: false,
@@ -8,6 +8,7 @@ const clear = {
   gameOver: false,
   market: false,
   startOrPicker: false,
+  playerPrompt: false,
 };
 
 describe("sim gate", () => {
@@ -22,6 +23,7 @@ describe("sim gate", () => {
     "gameOver",
     "market",
     "startOrPicker",
+    "playerPrompt",
   ] as const)("pauses the clock while %s is open", (key) => {
     expect(isSimBlocked({ ...clear, [key]: true })).toBe(true);
   });
@@ -63,5 +65,24 @@ describe("sim gate", () => {
     expect(transitMayAdvance(false, "x2")).toBe(true);
     expect(transitMayAdvance(true, "x2")).toBe(false);
     expect(transitMayAdvance(false, "pause")).toBe(false);
+  });
+
+  it("lets the top speed keep running while a water round is on screen", () => {
+    expect(playerPromptBlocksClock("x1", "water")).toBe(true);
+    expect(playerPromptBlocksClock("x2", "water")).toBe(true);
+    expect(playerPromptBlocksClock("x3", "water")).toBe(false);
+    expect(playerPromptBlocksClock("x3", "warning")).toBe(true);
+    expect(playerPromptBlocksClock("x3", "lick")).toBe(true);
+    expect(playerPromptBlocksClock("x3", null)).toBe(false);
+  });
+
+  it("hides the player card while a sheet or the year card is open", () => {
+    const closed = { market: false, ops: false, yearEnd: false, gameOver: false, eventCard: false };
+    expect(sheetHidesPrompt(closed)).toBe(false);
+    expect(sheetHidesPrompt({ ...closed, market: true })).toBe(true);
+    expect(sheetHidesPrompt({ ...closed, ops: true })).toBe(true);
+    expect(sheetHidesPrompt({ ...closed, yearEnd: true })).toBe(true);
+    expect(sheetHidesPrompt({ ...closed, gameOver: true })).toBe(true);
+    expect(sheetHidesPrompt({ ...closed, eventCard: true })).toBe(true);
   });
 });

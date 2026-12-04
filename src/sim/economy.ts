@@ -289,6 +289,16 @@ function noteSaleBeforeDryPinch(state: GameState): void {
   story.soldBeforeDryPinch = true;
 }
 
+/** The season aim counts a paid sale now, not on the next dawn. */
+function noteSaleOnAim(state: GameState, totalNad: number): void {
+  const loop = state.story?.playerLoop;
+  if (!loop || loop.aims.rains.locked) return;
+  if (!saleCountsBeforeDryPinch(state.date.month)) return;
+  if (!(totalNad > 0)) return;
+  loop.saleIncomeBeforeMayNad += totalNad;
+  loop.aims.rains.salesNad = loop.saleIncomeBeforeMayNad;
+}
+
 export function applySale(state: GameState, line: SaleLine): void {
   const story = state.story;
   if (!story) return;
@@ -297,6 +307,7 @@ export function applySale(state: GameState, line: SaleLine): void {
   story.ledger.incomeNad += line.totalNad;
   story.ledger.sales.push(line);
   noteSaleBeforeDryPinch(state);
+  noteSaleOnAim(state, line.totalNad);
   syncHeadFromComposition(state);
 }
 
@@ -317,6 +328,7 @@ export function applySaleLines(state: GameState, lines: SaleLine[], animalIds?: 
     story.ledger.incomeNad += line.totalNad;
     story.ledger.sales.push(line);
     noteSaleBeforeDryPinch(state);
+    noteSaleOnAim(state, line.totalNad);
   }
   if (animalIds?.length && story.animals) {
     const drop = new Set(animalIds);

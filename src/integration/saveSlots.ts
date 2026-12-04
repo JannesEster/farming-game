@@ -4,9 +4,16 @@ import { migrateState, parseLegacySaved } from "../sim/stateMigrate";
 import type { FlowMeta } from "./types";
 import { defaultFlowMeta } from "./metaDefaults";
 
-export const SAVE_FORMAT_VERSION = 6;
-/** Slot payloads from these versions still load. 6 adds the closed season rain and the year ledger. */
-const READABLE_SLOT_VERSIONS = new Set([3, 4, 5, 6]);
+export const SAVE_FORMAT_VERSION = 7;
+/** Slot payloads from these versions still load. 7 adds the year-start snapshot. */
+const READABLE_SLOT_VERSIONS = new Set([3, 4, 5, 6, 7]);
+
+/** A copy of the slot at the morning the year opened, so a failed run can be reloaded. */
+export type YearStartSnapshot = {
+  savedAt: string;
+  meta: FlowMeta;
+  state: GameState;
+};
 export const SLOT_COUNT = 3;
 const SLOT_PREFIX = "farming-game-slot-";
 const ACTIVE_SLOT_KEY = "farming-game-active-slot";
@@ -17,6 +24,8 @@ export type SavedSlotPayload = {
   slotId: number;
   meta: FlowMeta;
   state: GameState;
+  /** Present from version 7. Older slots load with this empty. */
+  yearStart?: YearStartSnapshot | null;
 };
 
 export type SlotSummary = {
@@ -98,8 +107,20 @@ export function parseSlotPayload(raw: string): SavedSlotPayload | null {
     if (!data.state || !data.meta) return null;
     if (!data.meta.tutorial || !data.meta.milestones) return null;
     if (data.meta.lastYearEndKey === undefined) data.meta.lastYearEndKey = null;
+    if (data.meta.gameOverDetail === undefined) data.meta.gameOverDetail = null;
     data.state = migrateState(data.state);
-    return { ...(data as SavedSlotPayload), version: SAVE_FORMAT_VERSION, state: data.state };
+    const rawStart = (data as { yearStart?: YearStartSnapshot | null }).yearStart;
+    let yearStart: YearStartSnapshot | null = null;
+    if (rawStart?.state && rawStart.meta) {
+      if (rawStart.meta.lastYearEndKey === undefined) rawStart.meta.lastYearEndKey = null;
+      if (rawStart.meta.gameOverDetail === undefined) rawStart.meta.gameOverDetail = null;
+      yearStart = {
+        savedAt: rawStart.savedAt ?? new Date().toISOString(),
+        meta: rawStart.meta,
+        state: migrateState(rawStart.state),
+      };
+    }
+    return { ...(data as SavedSlotPayload), version: SAVE_FORMAT_VERSION, state: data.state, yearStart };
   } catch {
     return null;
   }

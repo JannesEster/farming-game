@@ -1,8 +1,9 @@
-import { isRainyMonth, isSeasonStart } from "../sim/calendar";
+import { isSeasonStart } from "../sim/calendar";
 import { CONFIG } from "../sim/config";
 import { SELL_STOCK_CLASSES } from "../sim/cattleClasses";
 import { quoteSale } from "../sim/economy";
 import { formatNad } from "../sim/format";
+import { finalizeYearAims, waterYearLine, yearAimLines } from "../sim/playerLoop";
 import { yearMoney } from "../sim/seasonCycle";
 import type { GameState } from "../sim/types";
 import type {
@@ -15,8 +16,10 @@ import type {
 } from "./types";
 
 export const FIRST_YEAR_GOALS: { id: FirstYearGoalId; label: string }[] = [
-  { id: "herdCondition", label: "Keep herd condition at 55 or better" },
-  { id: "cashOrHead", label: "End the year with more cash or more cattle than you started" },
+  { id: "lateDry", label: "Keep condition at 55 or better through the dry" },
+  { id: "saleBeforeMay", label: "Sell enough stock before May to cover May and June" },
+  { id: "earlyDry", label: "Keep condition at 55 or better through the early dry" },
+  { id: "seasonLick", label: "Choose the season lick when the season turns" },
 ];
 
 export const MILESTONE_LABELS: Record<MilestoneId, string> = {
@@ -29,7 +32,7 @@ export const MILESTONE_LABELS: Record<MilestoneId, string> = {
 export const MILESTONE_MISSED_DETAIL: Record<MilestoneId, string> = {
   restCamp: "Leave a grazed camp empty until it has rested.",
   sellBeforeDrought: "Sell before May. A sale is how the farm earns cash.",
-  keepWaterRunning: "Check water was Off in a dry month. It starts above Off. Leave it there.",
+  keepWaterRunning: "A water round in the dry was left undone. Send someone to the troughs.",
 };
 
 /**
@@ -72,30 +75,14 @@ function openingHerdValue(state: GameState, baseline: YearBaseline): number {
   return (now / state.herd.headCount) * baseline.headCount;
 }
 
-export function evaluateFirstYearGoals(state: GameState, baseline: YearBaseline): GoalCheckResult[] {
-  const conditionMet = state.herd.condition >= CONFIG.story.breedingResumeCondition;
-  const cashMet = state.cashNad > baseline.cashNad;
-  const headMet = state.herd.headCount > baseline.headCount;
-  return [
-    {
-      id: "herdCondition",
-      met: conditionMet,
-      label: FIRST_YEAR_GOALS[0].label,
-      detail: conditionMet
-        ? `Condition ${state.herd.condition.toFixed(1)} held up.`
-        : `Condition fell to ${state.herd.condition.toFixed(1)}.`,
-    },
-    {
-      id: "cashOrHead",
-      met: cashMet || headMet,
-      label: FIRST_YEAR_GOALS[1].label,
-      detail: cashMet
-        ? `Cash up ${formatNad(state.cashNad - baseline.cashNad)}.`
-        : headMet
-          ? `Herd grew by ${state.herd.headCount - baseline.headCount} head.`
-          : `Cash and head count both slipped.`,
-    },
-  ];
+export function evaluateFirstYearGoals(state: GameState, _baseline: YearBaseline): GoalCheckResult[] {
+  finalizeYearAims(state);
+  return yearAimLines(state).map((aim) => ({
+    id: aim.id,
+    met: aim.met,
+    label: aim.label,
+    detail: aim.detail,
+  }));
 }
 
 export type ScoreParts = {
@@ -183,7 +170,8 @@ export function buildYearEndReport(
     `Herd ${headDelta >= 0 ? "+" : ""}${headDelta} head, condition ${conditionDelta >= 0 ? "+" : ""}${conditionDelta.toFixed(1)}`,
     `Rain this year ${Math.round(rainOnYearCard(state))} mm`,
     `Income ${formatNad(books.incomeNad)}. Spend ${formatNad(books.expenseNad)}. Net ${formatNad(books.netNad)}.`,
-    `${goalResults.filter((g) => g.met).length}/${goalResults.length} first-year goals met`,
+    `${goalResults.filter((g) => g.met).length}/${goalResults.length} season aims met`,
+    waterYearLine(state),
   ];
   if (scored.conditionPoints > 0) {
     summaryLines.push(`Condition fell. Cost ${scored.conditionPoints} points.`);
@@ -229,16 +217,7 @@ export function detectMilestones(
     }
   }
   if (state.story?.soldBeforeDryPinch) next.sellBeforeDrought = true;
-  noteWaterOrder(state);
-  next.keepWaterRunning = Boolean(state.story?.waterChecksDryOn) && !state.story?.waterChecksDryOff;
+  const loop = state.story?.playerLoop;
+  next.keepWaterRunning = Boolean(loop && loop.waterRoundsDone > 0 && loop.waterRoundsMissedDry === 0);
   return next;
-}
-
-/** Dry months use the work-grid standing order. Above Off means the checks ran. Off on any dry day misses the year. */
-function noteWaterOrder(state: GameState): void {
-  const story = state.story;
-  if (!story || isRainyMonth(state.date.month)) return;
-  const on = (story.workGrid?.check_water ?? 0) > 0;
-  if (on) story.waterChecksDryOn = true;
-  else story.waterChecksDryOff = true;
 }

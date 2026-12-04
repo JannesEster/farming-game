@@ -4,7 +4,8 @@ import type { TutorialStep } from "../tutorial";
 
 export type FlowUiHandlers = {
   onYearEndContinue: () => void;
-  onGameOverAck: () => void;
+  onGameOverReload: () => void;
+  onGameOverNewFarm: () => void;
   onTutorialSkip: () => void;
   onTutorialNext: () => void;
 };
@@ -13,6 +14,7 @@ export type FlowUiRenderModel = {
   phase: FlowPhase;
   yearEnd: YearEndReport | null;
   gameOverReason: GameOverReason | null;
+  gameOverDetail: string | null;
 };
 
 export type FlowUi = {
@@ -47,7 +49,10 @@ export function mountFlowUi(handlers: FlowUiHandlers): FlowUi {
       <div class="flow-card">
         <h2 class="flow-title" id="flow-gameover-title">Game over</h2>
         <p class="flow-lede" id="flow-gameover-body"></p>
-        <button type="button" class="flow-btn flow-btn-primary" id="flow-gameover-ok">Back to start</button>
+        <div class="flow-actions">
+          <button type="button" class="flow-btn flow-btn-primary" id="flow-gameover-reload">Reload the start of this year</button>
+          <button type="button" class="flow-btn flow-btn-ghost" id="flow-gameover-new">Start a new farm</button>
+        </div>
       </div>
     </section>
     <aside class="flow-tutorial" id="flow-tutorial" hidden role="status" aria-live="polite">
@@ -68,7 +73,8 @@ export function mountFlowUi(handlers: FlowUiHandlers): FlowUi {
   const tutorialEl = required(root, "flow-tutorial");
 
   required(root, "flow-yearend-continue").addEventListener("click", handlers.onYearEndContinue);
-  required(root, "flow-gameover-ok").addEventListener("click", handlers.onGameOverAck);
+  required(root, "flow-gameover-reload").addEventListener("click", handlers.onGameOverReload);
+  required(root, "flow-gameover-new").addEventListener("click", handlers.onGameOverNewFarm);
   required(root, "flow-tutorial-skip").addEventListener("click", handlers.onTutorialSkip);
   required(root, "flow-tutorial-next").addEventListener("click", handlers.onTutorialNext);
 
@@ -116,14 +122,14 @@ export function mountFlowUi(handlers: FlowUiHandlers): FlowUi {
         const body = required(root, "flow-gameover-body");
         if (model.gameOverReason === "bankrupt") {
           title.textContent = "Bankrupt";
-          body.textContent = "Costs overtook cash. Balance sales, wages and drought costs to recover next run.";
         } else if (model.gameOverReason === "herdLost") {
           title.textContent = "Herd lost";
-          body.textContent = "Condition or head count collapsed. Rest camps and water matter.";
         } else {
           title.textContent = "Game over";
-          body.textContent = "The farm run ended.";
         }
+        body.textContent =
+          model.gameOverDetail ??
+          "The farm run ended. The save is still here. Reload the start of this year, or start a new farm.";
       }
     },
     showTutorial(step, options) {

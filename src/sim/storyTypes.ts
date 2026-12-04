@@ -1,3 +1,4 @@
+import type { PlayerLoopState } from "./playerLoop";
 import type { CalendarDate, HerderId, TilePoint } from "./types";
 
 export type StockClass =
@@ -192,6 +193,8 @@ export type StoryState = {
   dailyPlay?: DailyPlayState;
   /** The water-check banner has already explained itself once. */
   waterCheckExplained?: boolean;
+  /** Season aims, water rounds, and lick choices. Missing on older saves until migration. */
+  playerLoop?: PlayerLoopState;
   pendingPlayerEvent?: PendingPlayerEvent | null;
   monthDiary?: string[];
   drinkingTrip?: DrinkingTripState;
