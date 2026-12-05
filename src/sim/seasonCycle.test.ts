@@ -17,8 +17,9 @@ describe("calving and weaning", () => {
     expect(state.story.composition.calf).toBeGreaterThan(calvesBefore);
   });
 
-  it("calves about 90% of the cows across September and October", () => {
-    expect(CONFIG.story.monthlyCalvingFraction * CONFIG.calendar.calvingMonths.length).toBeCloseTo(0.9, 5);
+  it("weans about 65% of the cows across September and October", () => {
+    expect(CONFIG.story.monthlyCalvingFraction * CONFIG.calendar.calvingMonths.length).toBeCloseTo(0.65, 5);
+    expect(CONFIG.story.weaningFraction).toBe(1);
     const state = createGame(3300);
     state.story = createStoryState(40);
     state.story.composition.cow = 100;
@@ -35,7 +36,7 @@ describe("calving and weaning", () => {
       tryCalving(state);
       born += state.story.composition.calf - before;
     }
-    expect(born).toBe(90);
+    expect(born).toBe(65);
   });
 
   it("moves calves to heifers and tollies in May", () => {

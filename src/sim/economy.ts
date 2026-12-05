@@ -87,13 +87,15 @@ export function monthlyOperatingCosts(state: GameState, config: GameConfig = CON
   // Wages replace the labour share. Extra hands above the share are the only addition.
   const labour = Math.max(pay.total, labourEnvelope);
   const horses = Math.round(horseKeepNad(state, config));
-  // Vet and vaccines stay inside the 36% other share. Horse keep is taken out of that share.
+  // Vet and vaccines stay inside the 36% other share. Horse keep is paid from that
+  // same share. Only the part above the share is added. It is not a second bill,
+  // and it is not subtracted from the bill either.
   const otherEnvelope = totalBase * config.economy.operatingCostShareOther;
   const horseInside = Math.min(horses, otherEnvelope);
   const other = otherEnvelope - horseInside;
   const horseExcess = horses - horseInside;
 
-  const total = labour + lick + diesel + repairs + other + horseExcess;
+  const total = labour + lick + diesel + repairs + otherEnvelope + horseExcess;
 
   const lines = [
     `Wages N$${Math.round(pay.wages)}`,

@@ -10,6 +10,7 @@ import { buildWorkerHouse, countWorkerHouses, freeWorkerHouseSlots } from "../si
 import { STEP3A } from "../sim/step3aConfig";
 import { buyHorse, hireWorker, releaseWorker, repairBreak, text, wageBill } from "../sim/depth2";
 import { monthlyOperatingCosts } from "../sim/economy";
+import { requestSheetChrome } from "./hud";
 import type { GameState } from "../sim/types";
 
 export type OpsFocus = "default" | "event" | "grid" | "levers";
@@ -184,13 +185,16 @@ export function mountOpsSheet(options: {
     if (play) {
       goalEl.textContent = play.goalMet ? `Today: ${play.goalText} (done)` : `Today: ${play.goalText}`;
     }
-    julyEl.textContent = julyWaterLine();
+    const lang = state.story?.uiLang === "af" ? "af" : "en";
+    julyEl.textContent = julyWaterLine(CONFIG, lang);
     const presence = state.story?.farmhandPresence;
     const houses = countWorkerHouses(state);
     const free = freeWorkerHouseSlots(state);
     const crew = state.story?.crew ?? [];
     const pay = wageBill(state);
-    housingStatus.textContent = `${houses} worker house(s), ${free} free slot(s).`;
+    const houseWord = text(state, houses === 1 ? "workerHouse" : "workerHouses");
+    const slotWord = text(state, free === 1 ? "freeSlot" : "freeSlots");
+    housingStatus.textContent = `${houses} ${houseWord}, ${free} ${slotWord}.`;
     hireBtn.textContent = `${text(state, "hire")} (N$${Math.round(pay.workers ? pay.total / Math.max(1, pay.workers) : CONFIG.crewUpkeep.workerCashWageNadPerMonth + CONFIG.crewUpkeep.workerRationNadPerMonth).toLocaleString("en-NA")}/mo)`;
     hireBtn.hidden = crew.length >= CONFIG.crewUpkeep.maxWorkers;
     hireBtn.disabled = free < 1;
@@ -345,6 +349,7 @@ export function mountOpsSheet(options: {
     sheet.hidden = true;
     const confirm = sheet.querySelector<HTMLElement>("#ops-spend-confirm");
     if (confirm) confirm.hidden = true;
+    requestSheetChrome();
     options.onClose?.();
   };
 
@@ -427,6 +432,7 @@ export function mountOpsSheet(options: {
       open = true;
       sheet.hidden = false;
       sheet.dataset.focus = focus;
+      requestSheetChrome();
       const state = options.getState();
       refresh(state);
       if (focus === "levers") {

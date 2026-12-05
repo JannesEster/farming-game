@@ -221,13 +221,18 @@ export type GameConfig = {
     deathMaxCondition: number;
     dailyDeathRateAtZeroCondition: number;
     /**
-     * S: NAU Large Stock Management benchmark, 90% calving for the year.
-     * namibian-livestock-lesson.md section 2.5 (NAU Large Stock Management, ch. 3).
-     * Split across September and October, so each month is half of 90%.
-     * The Meat Board's about-2012 sector strategy used 65% weaning south of the
-     * veterinary cordon. That is dated national planning, not this benchmark.
+     * S: Meat Board livestock sector strategy, about 2012. Weaning south of the
+     * veterinary cordon near 65%, if that rate could be reached. Dated national
+     * planning, not a fresh census.
+     * The NAU 90% calving figure is a benchmark good farms aim for. Condition,
+     * lick, and bull ratio do not raise this crop, so the default is 65% weaned.
+     * Split across September and October.
      */
     monthlyCalvingFraction: number;
+    /**
+     * The Meat Board figure is already calves weaned. This stays at 1 so the
+     * 65% crop is not cut a second time. No separate survival rate is sourced.
+     */
     weaningFraction: number;
     bullFraction: number;
     oxFraction: number;
@@ -256,8 +261,9 @@ export type GameConfig = {
     monthlyMeanMm: number[];
     /**
      * S: the only Otjozondjupa season totals in the repo.
-     * The monthly table sums to their mean. A played year stays inside this span.
-     * A wider year to year spread is not supported by these three seasons.
+     * The monthly table sums to their mean. Each played year is one of these three,
+     * so the 287 mm dry season (the census run includes 2012/13) happens one year in three.
+     * A total outside this span is not supported by these three seasons.
      */
     censusSeasonMm: number[];
     monthlyRainDayChance: number[];
@@ -772,9 +778,10 @@ export const CONFIG: GameConfig = {
     deathMaxCondition: 12,
     // A: share of herd lost per day at critical condition on bare veld.
     dailyDeathRateAtZeroCondition: 0.012,
-    // S: 90% calving for the year, half in each of September and October. See the type comment.
-    monthlyCalvingFraction: 0.45,
-    weaningFraction: 0.85,
+    // S: Meat Board about 2012, 65% weaned, half in each of September and October.
+    // The NAU 90% benchmark is not applied. See the type comment.
+    monthlyCalvingFraction: 0.325,
+    weaningFraction: 1,
     bullFraction: 0.03,
     oxFraction: 0.05,
     weanerFraction: 0.08,

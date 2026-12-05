@@ -5,24 +5,18 @@ import type { CalendarDate } from "./types";
 
 /**
  * One season total, in millimetres.
- * The only sourced Otjozondjupa season totals in the repo are `censusSeasonMm`.
- * The draw is a triangle from the driest of those seasons, peaked on the middle one, up to the wettest.
- * That shape is an assumption. A wider spread is not in the repo, so every year stays inside the span.
- * The mean of that triangle is the mean of the three seasons, the same 446 mm as the monthly table.
+ * The only sourced Otjozondjupa season totals are `censusSeasonMm`: 548, 287 and 503.
+ * That census run includes the 2012/13 drought, and 287 mm is that dry season.
+ * Each of the three seasons is equally likely, so one year in three is the dry year.
+ * A total outside 287 to 548 mm is not in the repo, so the draw does not go past those.
+ * The mean of the three seasons is 446 mm, the same as the monthly table.
  */
 export function censusSeasonTargetMm(unit: number, config: GameConfig = CONFIG): number {
   const seasons = config.rain.censusSeasonMm;
   if (seasons.length === 0) return 0;
-  const min = Math.min(...seasons);
-  const max = Math.max(...seasons);
-  const sorted = [...seasons].sort((a, b) => a - b);
-  const mode = sorted[Math.floor((sorted.length - 1) / 2)] ?? min;
-  if (max <= min) return min;
-  const span = max - min;
-  const cut = (mode - min) / span;
   const u = Math.min(Math.max(unit, 0), 1 - 1e-12);
-  if (u < cut) return min + Math.sqrt(u * span * (mode - min));
-  return max - Math.sqrt((1 - u) * span * (max - mode));
+  const index = Math.min(seasons.length - 1, Math.floor(u * seasons.length));
+  return seasons[index] ?? 0;
 }
 
 /** Season total divided by the census mean. 1 is an average year on the monthly table. */
@@ -37,7 +31,7 @@ export function seasonRainFactorFromUnit(unit: number, config: GameConfig = CONF
  * One rainfall amount for a played day.
  * The month's mean, times this season's factor, is shared across the days the calendar plays.
  * Three played days therefore add up to that month's share of the season target.
- * The factor keeps the year between the driest and wettest census seasons.
+ * The factor keeps the year on one of the three census seasons.
  * Dry months stay dry. The old exponential storm is not used: it produced years
  * below 287 mm and above 548 mm, and nothing in the repo supports that spread.
  */

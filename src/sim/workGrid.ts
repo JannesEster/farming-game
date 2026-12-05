@@ -44,20 +44,33 @@ export function freshDailyPlay(): DailyPlayState {
 export const WATER_CHECK_GLOSS =
   "A water check means someone walks to the trough and makes sure the cattle can drink.";
 
-/** Shown from the first morning until the player closes it. The point cost lives in config.score. */
-export function julyJobsBanner(config: GameConfig = CONFIG): string {
-  const points = config.score.missedGoalPenalty;
-  return `July card: sell this year's weaners and culls. That is how the farm earns. Check water when the round is due. Each miss costs ${points} points.`;
+export type ScoreLang = "en" | "af";
+
+/** Shown from the first morning until the player closes it. Point costs live in config.score. */
+export function julyJobsBanner(config: GameConfig = CONFIG, lang: ScoreLang = "en"): string {
+  const aim = config.score.missedGoalPenalty;
+  const water = config.score.unpaidMilestonePenalty;
+  if (lang === "af") {
+    return `Juliekaart: verkoop vanjaar se speenkalwers en uitskot. So verdien die plaas. 'n Gemiste seisoendoelwit kos ${aim} punte. Kontroleer water wanneer die ronde moet. 'n Waterronde wat jy los kos ${water} punte.`;
+  }
+  return `July card: sell this year's weaners and culls. That is how the farm earns. A missed season aim costs ${aim} points. Check water when the round is due. Leaving a water round undone costs ${water} points.`;
 }
 
-export function julyWaterLine(config: GameConfig = CONFIG): string {
+export function julyWaterLine(config: GameConfig = CONFIG, lang: ScoreLang = "en"): string {
   const points = config.score.unpaidMilestonePenalty;
+  if (lang === "af") {
+    return `Water tel wanneer jy 'n ronde in die droë tyd klaarmaak. Een wat jy los kos ${points} punte.`;
+  }
   return `Check water counts when you finish a round in the dry. Leaving one undone costs ${points} points.`;
 }
 
-export function julySaleLine(config: GameConfig = CONFIG): string {
-  const points = config.score.unpaidMilestonePenalty;
-  return `July card: sell this year's weaners and culls. A sale is how the farm earns cash. Missing it costs ${points} points.`;
+export function julySaleLine(config: GameConfig = CONFIG, lang: ScoreLang = "en"): string {
+  const aim = config.score.missedGoalPenalty;
+  const milestone = config.score.unpaidMilestonePenalty;
+  if (lang === "af") {
+    return `Juliekaart: verkoop vanjaar se speenkalwers en uitskot. 'n Verkoop is hoe die plaas geld maak. 'n Gemiste seisoendoelwit kos ${aim} punte. Die mylpaal kos ${milestone} punte.`;
+  }
+  return `July card: sell this year's weaners and culls. A sale is how the farm earns cash. A missed season aim costs ${aim} points. The milestone costs ${milestone} points.`;
 }
 
 /** Today's goal line. The water-check words are added the first time that job is on the banner. */
@@ -67,7 +80,8 @@ export function dailyGoalLine(state: GameState): string | null {
   const base = play.goalMet ? `Goal done: ${play.goalText}` : play.goalText;
   const gloss =
     play.goalTarget === "water_check" && !state.story?.waterCheckExplained ? ` ${WATER_CHECK_GLOSS}` : "";
-  const jobs = state.story?.julyJobsSeen ? "" : ` ${julyJobsBanner()}`;
+  const lang = state.story?.uiLang === "af" ? "af" : "en";
+  const jobs = state.story?.julyJobsSeen ? "" : ` ${julyJobsBanner(CONFIG, lang)}`;
   return `${base}${gloss}${jobs}`;
 }
 

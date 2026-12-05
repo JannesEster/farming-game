@@ -7,6 +7,7 @@ import { stateFromOfferCard } from "../integration/pickerAdapter";
 import { generateFarmOffers } from "../picker/generateOffers";
 import { CONFIG } from "./config";
 import { CREW_COPY } from "./crewCopy";
+import { julyJobsBanner, julyWaterLine } from "./workGrid";
 import {
   buyHorse,
   campWaterBroken,
@@ -59,6 +60,31 @@ describe("wages", () => {
     expect(withHand.rations).toBe(650);
     expect(withHand.labour).toBeCloseTo(Math.max(3380, envelope), 5);
     expect(withHand.labour).toBeLessThan(envelope + 3380);
+  });
+
+  it("pays horse keep from the other share and adds only the excess", () => {
+    const state = ranch();
+    const bare = monthlyOperatingCosts(state);
+    const envelope = monthlyOperatingTotalNad(state) * CONFIG.economy.operatingCostShareOther;
+    const horse = (index: number) => ({
+      id: `horse-${index}`,
+      name: `Horse ${index}`,
+      riderId: null,
+      lame: false,
+      lameMonthsLeft: 0,
+    });
+    state.story!.horses = [0, 1].map(horse);
+    const fitted = monthlyOperatingCosts(state);
+    expect(fitted.horses).toBeGreaterThan(0);
+    expect(fitted.horses).toBeLessThan(envelope);
+    expect(fitted.other).toBeCloseTo(envelope - fitted.horses, 0);
+    expect(fitted.total).toBeCloseTo(bare.total, 0);
+    state.story!.horses = Array.from({ length: 40 }, (_, index) => horse(index));
+    const many = monthlyOperatingCosts(state);
+    const excess = many.horses - envelope;
+    expect(excess).toBeGreaterThan(0);
+    expect(many.other).toBe(0);
+    expect(many.total).toBeCloseTo(bare.total + excess, 0);
   });
 
   it("keeps a standard crew inside the Reuben anchor at 13,000 ha and 500 head", () => {
@@ -180,6 +206,19 @@ describe("copy", () => {
       expect(row.en).not.toMatch(/[\u2013\u2014]/);
       expect(row.af).not.toMatch(/[\u2013\u2014]/);
     }
+    const aim = String(CONFIG.score.missedGoalPenalty);
+    const water = String(CONFIG.score.unpaidMilestonePenalty);
+    for (const lang of ["en", "af"] as const) {
+      const banner = julyJobsBanner(CONFIG, lang);
+      const round = julyWaterLine(CONFIG, lang);
+      expect(banner).toContain(aim);
+      expect(banner).toContain(water);
+      expect(round).toContain(water);
+      expect(round).not.toContain(aim);
+      expect(banner).not.toMatch(/[\u2013\u2014]/);
+      expect(round).not.toMatch(/[\u2013\u2014]/);
+    }
+    expect(julyJobsBanner()).not.toContain(`Each miss costs ${aim}`);
   });
 });
 
@@ -256,7 +295,7 @@ function staff(state: GameState, hands: number, horses: number): void {
   }
 }
 
-function playYearSteps(state: GameState, mode: "careful" | "none" | "big", split: Split): { score: number; income: number; expense: number } {
+function playYearSteps(state: GameState, mode: "careful" | "solo" | "none" | "big", split: Split): { score: number; income: number; expense: number } {
   const baseline = createYearBaseline(state, 1);
   const milestones = defaultMilestones();
   let seenMonth = state.story?.lastMonthKey ?? "";
@@ -304,11 +343,16 @@ function playYearSteps(state: GameState, mode: "careful" | "none" | "big", split
 }
 
 describe("balance runs", () => {
-  it("plays five years careful, with no crew, and with a big crew", () => {
-    const modes = ["careful", "none", "big"] as const;
+  it("plays five years careful, solo, with no crew, and with a big crew", () => {
+    const modes = ["careful", "solo", "none", "big"] as const;
     const runs = modes.map((mode) => {
       const state = ranch();
       if (mode === "careful") staff(state, 2, 2);
+      if (mode === "solo") {
+        state.story!.crew = [];
+        state.story!.farmhand.hired = false;
+        state.story!.costLevers!.maintenance = "maintain";
+      }
       if (mode === "big") staff(state, 6, 4);
       if (mode === "none") {
         state.story!.crew = [];
@@ -350,8 +394,9 @@ describe("balance runs", () => {
     });
 
     const careful = runs[0].years;
-    const none = runs[1].years;
-    const big = runs[2].years;
+    const solo = runs[1].years;
+    const none = runs[2].years;
+    const big = runs[3].years;
     const dir = path.resolve("docs/screenshots/depth-batch2");
     mkdirSync(dir, { recursive: true });
     writeFileSync(
@@ -370,9 +415,15 @@ describe("balance runs", () => {
         2,
       ),
     );
-    expect(careful[4].cash).toBeGreaterThan(0);
-    expect(careful[4].head).toBeGreaterThan(120);
+    expect(careful[4].cash).toBeGreaterThan(1_000_000);
+    expect(careful[4].cash).toBeLessThan(1_700_000);
+    expect(careful[4].head).toBeGreaterThan(careful[0].head);
     expect(careful[4].condition).toBeGreaterThan(50);
+    expect(careful[1].income / careful[1].expense).toBeLessThan(1.6);
+    expect(solo[0].condition).toBeGreaterThan(40);
+    expect(solo[0].cash).toBeGreaterThan(400_000);
+    expect(solo[4].condition).toBeLessThan(solo[0].condition);
+    expect(none[0].condition).toBe(0);
     expect(none[4].condition).toBeLessThan(careful[4].condition - 5);
     expect(big[4].cash).toBeLessThan(careful[4].cash);
   });

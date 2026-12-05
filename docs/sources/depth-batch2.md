@@ -13,7 +13,7 @@ Numbers the game now uses. S means a published source. Anything else is tagged i
 - Housing, water and electricity are provided. The wage order says the employer may not deduct the value of housing from the cash wage. The game does not charge a monthly housing fee. Building an extra cottage still uses the existing cottage price.
 - The NAU Ox Production 2025 permanent salary of N$2,168.62 stays in config. It is not added on top of the labour share.
 
-The labour line is the higher of the real wage bill (cash plus rations) and the 16% labour share of the scaled Reuben anchor. Extra hands above that share are the only labour added on top. At 13,000 ha and 500 head, four hands cost N$13,520 against a N$14,400 share, so the anchor still describes the total.
+The labour line is the higher of the real wage bill (cash plus rations) and the 16% labour share of the scaled Reuben anchor. The wage bill is not added on top of the share. At 13,000 ha and 500 head, four hands cost N$13,520 against a N$14,400 share, so the anchor still describes the total. On the 3,300 ha ranch the share is about N$3,000 a month and two hands cost N$6,760, so the labour line there is the wage bill.
 
 ## Horses
 
@@ -32,35 +32,52 @@ No published Namibian sale price for a working stock horse was found. Purchase N
 - Ordinary repair prices (windmill N$4,500, solar N$4,500, trough N$900, reservoir N$2,200, fence section N$1,400, bakkie N$3,800) are assumptions. The 2011 manual's N$6,000 per km to erect a fence is a capital figure from that year, not a 2026 repair price, so it is not used.
 - Bakkie diesel is Reuben's 600 L a month on about 13,000 ha, at N$30/L already in config. Litres scale with hectares and with bakkie runs. The litres replace the 18% fuel share. They are not added on top of it.
 - Break chance, the cut from preventive checks, and the condition lost on a dry trough are assumptions.
-- Calving stays on the NAU 90% benchmark. Meat Board planning for the herd south of the veterinary cordon fence put weaning near 65% if that rate could be reached. https://the-eis.com/elibrary/sites/default/files/downloads/literature/Namibia%20Livestock%20Producer%20Sector%20Strategy.pdf That 65% is not applied.
+- Default weaned calf crop: 65% of cows. Meat Board livestock sector strategy, about 2012, weaning south of the veterinary cordon if that rate could be reached. Dated national planning. https://the-eis.com/elibrary/sites/default/files/downloads/literature/Namibia%20Livestock%20Producer%20Sector%20Strategy.pdf The NAU 90% calving figure stays the benchmark a good farm aims for. Condition, lick, and bull ratio do not raise the crop, so the game uses 65% and does not climb toward 90%. The 65% is split across September and October. Weaning does not cut it again.
+- Bakkie diesel replaces the 18% fuel share. It is not added on top.
+- Repairs are the higher of the 10% repair share and the callouts. A callout already paid this month is subtracted, so it is not charged again.
+- Horse keep is paid from the 36% other share. Only the part above that share is added. It is not a second bill, and it is not taken off the bill.
+- Windmill service N$750 a year and diesel pump service N$2,350 a year are the published care figures. They are not added on top of the repair share. On this ranch the repair share is about N$1,800 to N$2,200 a month.
+- Each played year is one of the three Otjozondjupa census seasons, 548, 287 or 503 mm, equally likely. 287 mm is the dry season in that census run, which includes the 2012/13 drought, so a dry year happens one year in three. Totals are not drawn below 287 mm. A 287 mm year is about 36% under the 446 mm mean, enough for the late rains letter and a forage cut. The drought choice card still needs a deficit score of 0.45, about 245 mm, which is below the census floor, so that card cannot appear.
 
 ## Balance
 
-Before this batch, a careful player on the classic ranch earned about twice the yearly bill from year 2 and ended year 5 with about N$2,204,640 cash (`docs/screenshots/fix-batch4/runs.json`).
+Before workers and upkeep, a careful player on the classic ranch earned about twice the yearly bill from year 2 and ended year 5 with about N$2,204,640 cash (`docs/screenshots/fix-batch4/runs.json`). The first pass of this batch, still on a 90% calf crop, ended year 5 at N$2,073,308.
 
-After, same ranch, two farmhands and two horses, repairs done, season sales of weaners and culls:
+After the Meat Board 65% weaned crop, same ranch, two farmhands and two horses, repairs done, season sales of weaners and culls:
 
 | Year | Cash | Income | Spend | Head | Cows | Condition | Score |
 |---|---|---|---|---|---|---|---|
-| 1 | 702,386 | 596,280 | 319,064 | 132 | 78 | 95.3 | 100 |
-| 2 | 979,202 | 609,842 | 333,026 | 144 | 85 | 100 | 100 |
-| 3 | 1,299,449 | 660,165 | 339,918 | 157 | 93 | 100 | 100 |
-| 4 | 1,665,393 | 717,309 | 351,365 | 172 | 102 | 100 | 100 |
-| 5 | 2,073,308 | 786,383 | 378,468 | 188 | 112 | 100 | 100 |
+| 1 | 653,156 | 551,102 | 323,116 | 117 | 78 | 95.3 | 100 |
+| 2 | 805,674 | 481,985 | 329,468 | 127 | 85 | 100 | 100 |
+| 3 | 994,798 | 525,488 | 336,363 | 138 | 93 | 100 | 100 |
+| 4 | 1,220,249 | 569,845 | 344,395 | 151 | 102 | 100 | 100 |
+| 5 | 1,468,835 | 620,169 | 371,582 | 165 | 112 | 100 | 100 |
 
-Year 2 income is about 1.8 times the spend, down from about 2.0. Year 5 cash is about N$131,000 lower than the old careful run. The herd still grows. Score stays 100.
+Opening cash is about N$425,170. Year 5 cash is about N$1,468,835, down from N$2,073,308 before the calf crop change and from N$2,204,640 before this batch. Year 2 income is about 1.46 times the spend, down from about 1.8 and from about 2.0 before the batch. The herd still grows, from 117 head to 165. Score stays 100. The margin is narrower and the farm stays comfortable. It is not a near break-even farm. No further rate was changed, because the prices and the N$90,000 anchor stay as sourced.
 
-Year 5 cost split for that careful run: wages N$65,520, rations N$15,600, labour line N$92,791 (the share is higher than the wage bill, so the owner's time still fills the share), lick N$78,650, diesel N$54,828, repairs N$16,056, horses N$15,000, other N$112,314.
+Year 5 cost split for that careful run: wages N$65,520, rations N$15,600, labour line N$81,120 (the wage bill, because it is above the share on this herd), lick N$70,918, diesel N$54,828, repairs N$14,446, horses N$15,000 (paid from the other share), other N$99,770.
+
+Careful solo, repairs done, nobody hired:
+
+| Year | Cash | Income | Spend | Head | Cows | Condition | Score |
+|---|---|---|---|---|---|---|---|
+| 1 | 665,889 | 499,163 | 258,444 | 117 | 78 | 63.3 | 79 |
+| 2 | 768,164 | 395,031 | 292,756 | 127 | 85 | 40.4 | 69 |
+| 3 | 622,975 | 107,235 | 252,423 | 112 | 75 | 21.5 | 66 |
+| 4 | 459,745 | 72,081 | 235,311 | 100 | 66 | 6.6 | 68 |
+| 5 | 287,116 | 71,693 | 244,323 | 88 | 58 | 1.5 | 71 |
+
+Year 1 does not collapse. Cash stays up and condition is 63. The herd then thins and condition is nearly gone by year 5. Ranch ops already says there is no farmhand and the day fills up. A new game still starts with no crew. A version 7 save still loads Piet.
 
 No crew and no repairs (maintenance skipped, breaks left):
 
 | Year | Cash | Income | Spend | Head | Cows | Condition | Score |
 |---|---|---|---|---|---|---|---|
-| 1 | 427,624 | 299,718 | 297,264 | 132 | 78 | 0 | 12 |
-| 2 | 220,422 | 109,518 | 316,719 | 107 | 69 | 0 | 19 |
-| 3 | -40,095 | 65,480 | 325,997 | 94 | 61 | 0 | 17 |
-| 4 | -324,111 | 55,379 | 339,395 | 84 | 54 | 0 | 42 |
-| 5 | -625,062 | 51,622 | 352,573 | 75 | 48 | 0 | 42 |
+| 1 | 418,648 | 275,198 | 281,720 | 117 | 78 | 0 | 0 |
+| 2 | 191,434 | 71,804 | 299,019 | 104 | 69 | 0 | 0 |
+| 3 | -66,254 | 63,829 | 321,516 | 93 | 61 | 0 | 0 |
+| 4 | -343,882 | 59,874 | 337,501 | 83 | 54 | 0 | 17 |
+| 5 | -640,462 | 53,770 | 350,350 | 74 | 48 | 0 | 17 |
 
 Condition is gone from year 1. Cash is negative from year 3. The herd shrinks.
 
@@ -68,13 +85,13 @@ Six farmhands and four horses:
 
 | Year | Cash | Income | Spend | Head | Cows | Condition | Score |
 |---|---|---|---|---|---|---|---|
-| 1 | 344,666 | 596,280 | 676,784 | 132 | 78 | 95.3 | 100 |
-| 2 | 473,562 | 609,842 | 480,946 | 144 | 85 | 100 | 100 |
-| 3 | 648,169 | 660,165 | 485,558 | 157 | 93 | 100 | 100 |
-| 4 | 866,873 | 717,309 | 498,605 | 172 | 102 | 100 | 100 |
-| 5 | 1,127,548 | 786,383 | 525,708 | 188 | 112 | 100 | 100 |
+| 1 | 280,436 | 551,102 | 695,836 | 117 | 78 | 95.3 | 100 |
+| 2 | 267,726 | 481,985 | 494,696 | 127 | 85 | 100 | 100 |
+| 3 | 294,610 | 525,488 | 498,603 | 138 | 93 | 100 | 100 |
+| 4 | 357,221 | 569,845 | 507,235 | 151 | 102 | 100 | 100 |
+| 5 | 440,703 | 620,169 | 536,686 | 165 | 112 | 100 | 100 |
 
-Year 1 spend is above income. Year 5 cash is about N$946,000 below the careful run. The wage bill in year 5 is N$196,560 plus rations N$46,800, and that is the whole labour line because it is above the share.
+Year 1 spend is above income. Year 5 cash is about N$1,028,000 below the careful run. The wage bill in year 5 is N$196,560 plus rations N$46,800, and that is the whole labour line because it is above the share.
 
 A flatter cost curve (smaller hectare and head exponents) was tried so the small farm would sit closer to the per head anchor. The May weaner cheque then no longer covered the year's bill, so the sale aim became impossible on a fresh farm. The exponents are back at 0.52 and 0.62.
 
@@ -84,5 +101,7 @@ A flatter cost curve (smaller hectare and head exponents) was tried so the small
 2. What does the farrier charge, and what does a lame horse cost at the vet?
 3. What does an ordinary windmill, trough, reservoir, fence section, or bakkie repair cost? The N$30,000 to N$50,000 windmill figure is elephant damage, so it was not used.
 4. Do experienced hands get more than the N$14 an hour minimum plus the N$650 ration?
-5. Should weaning move toward the Meat Board 65% planning figure, or stay with the NAU 90% calving and the current weaning fraction?
-6. The careful margin is still wide because sale prices and a 90% calf crop beat the N$90,000 anchor on this smaller herd. Should the bill on a 3,300 ha farm sit higher, even if the May cheque no longer covers that bill by itself?
+5. The default weaned crop is now the Meat Board 65%. Nothing in the game lets a careful player climb toward the NAU 90% benchmark. Should condition, lick, or bull ratio do that later?
+6. Careful play with two hands ends year 5 around N$1.47 million, and year 2 income is still about 1.5 times the spend. Should the bill on a 3,300 ha farm sit higher? The exponents were left at 0.52 and 0.62 so the May cheque can still cover the year.
+7. A 287 mm census year now happens one year in three. It is not dry enough to open the drought choice card. Should that card appear in a census dry year, or stay for a year drier than the census, which this game does not draw?
+8. A careful player who repairs and hires nobody is solvent in year 1, then condition falls toward 0 by year 5. Should the opening letter tell them to hire a farmhand?

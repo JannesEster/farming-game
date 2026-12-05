@@ -107,13 +107,19 @@ describe("one rain number", () => {
     const max = Math.max(...seasons);
     const mean = seasons.reduce((sum, mm) => sum + mm, 0) / seasons.length;
     let sum = 0;
+    let dry = 0;
     const draws = 400;
+    const dryMm = Math.min(...seasons);
     for (let i = 0; i < draws; i += 1) {
       const total = censusSeasonTargetMm((i + 0.5) / draws);
+      expect(seasons).toContain(total);
       expect(total).toBeGreaterThanOrEqual(min - 1e-6);
       expect(total).toBeLessThanOrEqual(max + 1e-6);
+      if (total === dryMm) dry += 1;
       sum += total;
     }
+    expect(dry / draws).toBeGreaterThan(0.3);
+    expect(dry / draws).toBeLessThan(0.36);
     expect(sum / draws).toBeGreaterThan(mean * 0.97);
     expect(sum / draws).toBeLessThan(mean * 1.03);
   });

@@ -669,7 +669,7 @@ function explainJulyJobs(state: GameState, farmYear: number): void {
     tier: "letter",
     kind: "generic",
     title: "July card",
-    body: julyJobsBanner(),
+    body: julyJobsBanner(CONFIG, story.uiLang === "af" ? "af" : "en"),
     priority: 3,
     at: { ...state.date },
   });
