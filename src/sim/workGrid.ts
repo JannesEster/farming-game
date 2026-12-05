@@ -51,9 +51,9 @@ export function julyJobsBanner(config: GameConfig = CONFIG, lang: ScoreLang = "e
   const aim = config.score.missedGoalPenalty;
   const water = config.score.unpaidMilestonePenalty;
   if (lang === "af") {
-    return `Juliekaart: verkoop vanjaar se speenkalwers en uitskot. So verdien die plaas. 'n Gemiste seisoendoelwit kos ${aim} punte. Kontroleer water wanneer die ronde moet. 'n Waterronde wat jy los kos ${water} punte.`;
+    return `Juliekaart: verkoop vanjaar se speenkalwers en uitskot. So verdien die plaas. 'n Plaaswerker vat take uit jou hande. 'n Gemiste seisoendoelwit kos ${aim} punte. Kontroleer water wanneer die ronde moet. 'n Waterronde wat jy los kos ${water} punte.`;
   }
-  return `July card: sell this year's weaners and culls. That is how the farm earns. A missed season aim costs ${aim} points. Check water when the round is due. Leaving a water round undone costs ${water} points.`;
+  return `July card: sell this year's weaners and culls. That is how the farm earns. A farmhand takes jobs off your hands. A missed season aim costs ${aim} points. Check water when the round is due. Leaving a water round undone costs ${water} points.`;
 }
 
 export function julyWaterLine(config: GameConfig = CONFIG, lang: ScoreLang = "en"): string {

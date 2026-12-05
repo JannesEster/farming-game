@@ -62,12 +62,12 @@ Careful solo, repairs done, nobody hired:
 | Year | Cash | Income | Spend | Head | Cows | Condition | Score |
 |---|---|---|---|---|---|---|---|
 | 1 | 665,889 | 499,163 | 258,444 | 117 | 78 | 63.3 | 79 |
-| 2 | 768,164 | 395,031 | 292,756 | 127 | 85 | 40.4 | 69 |
-| 3 | 622,975 | 107,235 | 252,423 | 112 | 75 | 21.5 | 66 |
-| 4 | 459,745 | 72,081 | 235,311 | 100 | 66 | 6.6 | 68 |
-| 5 | 287,116 | 71,693 | 244,323 | 88 | 58 | 1.5 | 71 |
+| 2 | 768,164 | 395,031 | 292,756 | 127 | 85 | 40.4 | 56 |
+| 3 | 622,975 | 107,235 | 252,423 | 112 | 75 | 21.5 | 31 |
+| 4 | 459,745 | 72,081 | 235,311 | 100 | 66 | 6.6 | 14 |
+| 5 | 287,116 | 71,693 | 244,323 | 88 | 58 | 1.5 | 6 |
 
-Year 1 does not collapse. Cash stays up and condition is 63. The herd then thins and condition is nearly gone by year 5. Ranch ops already says there is no farmhand and the day fills up. A new game still starts with no crew. A version 7 save still loads Piet.
+Year 1 does not collapse. Cash stays up and condition is 63. The herd then thins and condition is nearly gone by year 5. The score falls with it. The July letter says a farmhand takes jobs off your hands. A new game still starts with no crew. A version 7 save still loads Piet.
 
 No crew and no repairs (maintenance skipped, breaks left):
 
@@ -76,10 +76,10 @@ No crew and no repairs (maintenance skipped, breaks left):
 | 1 | 418,648 | 275,198 | 281,720 | 117 | 78 | 0 | 0 |
 | 2 | 191,434 | 71,804 | 299,019 | 104 | 69 | 0 | 0 |
 | 3 | -66,254 | 63,829 | 321,516 | 93 | 61 | 0 | 0 |
-| 4 | -343,882 | 59,874 | 337,501 | 83 | 54 | 0 | 17 |
-| 5 | -640,462 | 53,770 | 350,350 | 74 | 48 | 0 | 17 |
+| 4 | -343,882 | 59,874 | 337,501 | 83 | 54 | 0 | 0 |
+| 5 | -640,462 | 53,770 | 350,350 | 74 | 48 | 0 | 0 |
 
-Condition is gone from year 1. Cash is negative from year 3. The herd shrinks.
+Condition is gone from year 1. Cash is negative from year 3. The herd shrinks. The score stays at 0.
 
 Six farmhands and four horses:
 
@@ -104,4 +104,4 @@ A flatter cost curve (smaller hectare and head exponents) was tried so the small
 5. The default weaned crop is now the Meat Board 65%. Nothing in the game lets a careful player climb toward the NAU 90% benchmark. Should condition, lick, or bull ratio do that later?
 6. Careful play with two hands ends year 5 around N$1.47 million, and year 2 income is still about 1.5 times the spend. Should the bill on a 3,300 ha farm sit higher? The exponents were left at 0.52 and 0.62 so the May cheque can still cover the year.
 7. A 287 mm census year now happens one year in three. It is not dry enough to open the drought choice card. Should that card appear in a census dry year, or stay for a year drier than the census, which this game does not draw?
-8. A careful player who repairs and hires nobody is solvent in year 1, then condition falls toward 0 by year 5. Should the opening letter tell them to hire a farmhand?
+8. The July letter now says a farmhand takes jobs off your hands. A solo repairer is still solvent in year 1 and thin by year 5. Is that warning enough?

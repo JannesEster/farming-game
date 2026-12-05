@@ -163,7 +163,7 @@
           "head": 127,
           "cows": 85,
           "condition": 40.4,
-          "score": 69
+          "score": 56
         },
         {
           "year": 3,
@@ -184,7 +184,7 @@
           "head": 112,
           "cows": 75,
           "condition": 21.5,
-          "score": 66
+          "score": 31
         },
         {
           "year": 4,
@@ -205,7 +205,7 @@
           "head": 100,
           "cows": 66,
           "condition": 6.6,
-          "score": 68
+          "score": 14
         },
         {
           "year": 5,
@@ -226,7 +226,7 @@
           "head": 88,
           "cows": 58,
           "condition": 1.5,
-          "score": 71
+          "score": 6
         }
       ]
     },
@@ -317,7 +317,7 @@
           "head": 83,
           "cows": 54,
           "condition": 0,
-          "score": 17
+          "score": 0
         },
         {
           "year": 5,
@@ -338,7 +338,7 @@
           "head": 74,
           "cows": 48,
           "condition": 0,
-          "score": 17
+          "score": 0
         }
       ]
     },

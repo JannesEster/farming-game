@@ -545,9 +545,13 @@ export type GameConfig = {
     missedGoalPenalty: number;
     /** assumption, tune by eye, not sourced. Each milestone still unpaid at the year card. */
     unpaidMilestonePenalty: number;
-    /** assumption, tune by eye, not sourced. Points lost per condition point below the year start. */
+    /** assumption, tune by eye, not sourced. Points lost per condition point below the opening condition. */
     conditionDropWeight: number;
-    /** assumption, tune by eye, not sourced. Cap on the condition drop penalty. */
+    /**
+     * assumption, tune by eye, not sourced.
+     * Cap on the thin-herd penalty. High enough that condition under 10 scores under 40
+     * even when every aim is met.
+     */
     conditionDropCap: number;
     /**
      * assumption, tune by eye, not sourced.
@@ -1036,7 +1040,7 @@ export const CONFIG: GameConfig = {
     missedGoalPenalty: 25,
     unpaidMilestonePenalty: 8,
     conditionDropWeight: 1,
-    conditionDropCap: 30,
+    conditionDropCap: 70,
     cashLossWeight: 25,
     // assumption, tune by eye, not sourced. See GameConfig.score.breedingSaleWeight.
     breedingSaleWeight: 80,

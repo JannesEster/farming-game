@@ -217,6 +217,7 @@ describe("copy", () => {
       expect(round).not.toContain(aim);
       expect(banner).not.toMatch(/[\u2013\u2014]/);
       expect(round).not.toMatch(/[\u2013\u2014]/);
+      expect(banner.toLowerCase()).toMatch(/farmhand|plaaswerker/);
     }
     expect(julyJobsBanner()).not.toContain(`Each miss costs ${aim}`);
   });
@@ -415,6 +416,19 @@ describe("balance runs", () => {
         2,
       ),
     );
+    for (const run of [careful, solo, none, big]) {
+      for (let i = 1; i < run.length; i += 1) {
+        const prev = run[i - 1];
+        const next = run[i];
+        if (next.condition < prev.condition && next.head < prev.head) {
+          expect(next.score).toBeLessThanOrEqual(prev.score);
+        }
+        if (next.condition < 10) expect(next.score).toBeLessThan(40);
+      }
+      if (run[0].condition < 10) expect(run[0].score).toBeLessThan(40);
+    }
+    for (const year of careful) expect(year.score).toBe(100);
+    for (const year of big) expect(year.score).toBeGreaterThanOrEqual(95);
     expect(careful[4].cash).toBeGreaterThan(1_000_000);
     expect(careful[4].cash).toBeLessThan(1_700_000);
     expect(careful[4].head).toBeGreaterThan(careful[0].head);

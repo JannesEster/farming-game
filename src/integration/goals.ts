@@ -144,8 +144,13 @@ export function scoreFarm(
   for (const met of Object.values(milestones)) {
     if (!met) milestonePoints += weights.unpaidMilestonePenalty;
   }
-  const conditionDrop = Math.max(0, baseline.herdCondition - state.herd.condition);
-  const conditionPoints = Math.round(Math.min(weights.conditionDropCap, conditionDrop * weights.conditionDropWeight));
+  // Ending condition, not the drop this year. A herd already near 0 used to lose
+  // almost nothing, so the score rose while the farm got worse. A herd at or
+  // above the opening condition pays nothing, which keeps a careful year at 100.
+  const belowOpening = Math.max(0, CONFIG.herd.startingCondition - state.herd.condition);
+  const conditionPoints = Math.round(
+    Math.min(weights.conditionDropCap, belowOpening * weights.conditionDropWeight),
+  );
   const herdValueDeltaNad = herdAuctionValueNad(state) - openingHerdValue(state, baseline);
   const wealthDeltaNad = state.cashNad - baseline.cashNad + herdValueDeltaNad;
   let cashPoints = 0;
@@ -209,7 +214,7 @@ export function buildYearEndReport(
     waterYearLine(state),
   ];
   if (scored.conditionPoints > 0) {
-    summaryLines.push(`Condition fell. Cost ${scored.conditionPoints} points.`);
+    summaryLines.push(`Condition ${Math.round(state.herd.condition)}. Cost ${scored.conditionPoints} points.`);
   }
   if (scored.breedingPoints > 0) {
     summaryLines.push(
