@@ -203,6 +203,7 @@ export function applyYoungstockGrowth(
         : -config.story.dailyWeightLossKg
     ) * ecologyScale;
     weights[cls] = Math.max(config.cattle.tollyWeightMinKg, weights[cls] + delta);
+    if (cls === "ox") weights.ox = Math.min(config.cattle.oxWeightMaxKg, weights.ox);
   }
 
   for (const animal of story.animals ?? []) {
@@ -211,7 +212,7 @@ export function applyYoungstockGrowth(
     const delta = (
       fed ? config.cattle.gainKgPerDayFrom250 * animalCond * grass : -config.story.dailyWeightLossKg
     ) * ecologyScale;
-    animal.weightKg = Math.max(80, animal.weightKg + delta);
+    animal.weightKg = Math.min(config.cattle.oxWeightMaxKg, Math.max(80, animal.weightKg + delta));
   }
 
   if (fed && story.composition.heifer > 0) {

@@ -241,9 +241,9 @@ describe("year card truth", () => {
     const done = report.milestoneResults.find((row) => row.id === "restCamp");
     expect(missed?.note.startsWith("Missed.")).toBe(true);
     expect(missed?.note).toContain(`Cost ${CONFIG.score.unpaidMilestonePenalty} points`);
-    expect(missed?.note).toContain("before May");
+    expect(missed?.note).toContain("weaners and culls");
     expect(done?.note.startsWith("Missed.")).toBe(true);
-    expect(julyJobsBanner()).toContain("before May");
+    expect(julyJobsBanner()).toContain("weaners and culls");
     expect(julyJobsBanner()).toContain("Check water");
     expect(julyJobsBanner()).toContain("earns");
     expect(julyJobsBanner()).toContain(String(CONFIG.score.missedGoalPenalty));
@@ -382,8 +382,8 @@ describe("a sale before May", () => {
       sellBeforeDrought: false,
       keepWaterRunning: false,
     });
-    expect(lateFlags.sellBeforeDrought).toBe(false);
-    expect(late.story?.soldBeforeDryPinch).toBe(false);
+    expect(lateFlags.sellBeforeDrought).toBe(true);
+    expect(late.story?.soldBeforeDryPinch).toBe(true);
   });
 });
 

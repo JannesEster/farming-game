@@ -67,4 +67,21 @@ describe("operating cost scale", () => {
       0,
     );
   });
+
+  it("keeps vet and vaccines inside the other share instead of adding them again", () => {
+    const state = createGame(3300);
+    state.farmMeta = { ...state.farmMeta!, hectares: 3300 };
+    state.herd.headCount = 120;
+    const base = monthlyOperatingTotalNad(state);
+    const costs = monthlyOperatingCosts(state);
+    const sourcedExtra =
+      CONFIG.economy.stateVetAdminNadPerMonth +
+      (state.herd.headCount * CONFIG.economy.vaccineNadPerHeadPerYear) / 12;
+    expect(CONFIG.economy.vaccineNadPerHeadPerYear).toBe(155.5);
+    expect(CONFIG.economy.stateVetAdminNadPerMonth).toBe(150);
+    expect(CONFIG.economy.operatingCostAnchorMonthlyNad).toBe(90000);
+    expect(sourcedExtra).toBeGreaterThan(1500);
+    expect(costs.other).toBeCloseTo(base * CONFIG.economy.operatingCostShareOther, 5);
+    expect(costs.total).toBeLessThan(base + sourcedExtra);
+  });
 });

@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { CONFIG } from "../sim/config";
 import { usesMetreCoords } from "../sim/metreFarm";
+import { waterInstallation } from "../sim/waterVisit";
 import type { Feature, GameState } from "../sim/types";
 import type { IsoLayout } from "./iso";
 import { tileCenter } from "./iso";
@@ -486,6 +487,14 @@ export function placeV2Props(scene: Phaser.Scene, state: GameState, layout: IsoL
       continue;
     }
     if (skipReservoir(feature)) continue;
+    if (
+      feature.kind === "trough" &&
+      (state.farmWaterPoints ?? []).some(
+        (point) => Math.hypot(point.trough.x - feature.x, point.trough.y - feature.y) < 3,
+      )
+    ) {
+      continue;
+    }
     const file = propFile(feature.kind, feature.x, feature.y);
     if (!file) continue;
     const center = tileCenter(feature.x, feature.y, layout, tileW, tileH);
@@ -546,7 +555,59 @@ export function placeV2Props(scene: Phaser.Scene, state: GameState, layout: IsoL
   }
 
   placeYard(scene, state, layout, tileW, tileH, images, placed);
+  placeWaterGear(scene, state, layout, tileW, tileH, images);
   return { images, bakkie, bakkieParked, homesteadLight, cottages };
+}
+
+/** Trough, and the windmill, solar pump, or reservoir the water point already has. */
+function placeWaterGear(
+  scene: Phaser.Scene,
+  state: GameState,
+  layout: IsoLayout,
+  tileW: number,
+  tileH: number,
+  images: Phaser.GameObjects.Image[],
+): void {
+  const hasGear = (x: number, y: number, kinds: Feature["kind"][]): boolean =>
+    state.features.some(
+      (feature) => kinds.includes(feature.kind) && Math.hypot(feature.x - x, feature.y - y) < 25,
+    );
+  for (const point of state.farmWaterPoints ?? []) {
+    const gear = waterInstallation(point, state.camps);
+    const spots: { at: { x: number; y: number }; file: string; role: string }[] = [
+      { at: gear.trough, file: "prop-trough.png", role: "trough" },
+    ];
+    if (gear.pump && gear.pumpKind === "windmill" && !hasGear(gear.pump.x, gear.pump.y, ["windmill"])) {
+      spots.push({ at: gear.pump, file: "prop-windmill-reservoir.png", role: "windmill" });
+    }
+    if (gear.pump && gear.pumpKind === "solar" && !hasGear(gear.pump.x, gear.pump.y, ["solar_pump"])) {
+      spots.push({ at: gear.pump, file: "prop-solar-pump.png", role: "solar" });
+    }
+    if (
+      gear.reservoir &&
+      gear.pumpKind !== "windmill" &&
+      !hasGear(gear.reservoir.x, gear.reservoir.y, ["reservoir", "windmill"])
+    ) {
+      spots.push({ at: gear.reservoir, file: "prop-water-tank.png", role: "reservoir" });
+    }
+    for (const spot of spots) {
+      const center = tileCenter(spot.at.x, spot.at.y, layout, tileW, tileH);
+      const depth = 9 + center.y * 0.04;
+      const image = addSprite(scene, spot.file, center.x, center.y, depth);
+      if (!image) continue;
+      image.setData("featureKind", spot.role === "solar" ? "solar_pump" : spot.role);
+      image.setData("waterRole", spot.role);
+      image.setData("baseScale", image.scaleX);
+      image.setData("homeX", image.x);
+      image.setData("homeY", image.y);
+      image.setData("tileX", spot.at.x);
+      image.setData("tileY", spot.at.y);
+      images.push(image);
+      if (spot.role === "windmill" || spot.role === "trough") {
+        placeShadow(scene, center.x, center.y, image.displayWidth * 0.35, image.displayHeight * 0.08, 0.28, depth - 0.2);
+      }
+    }
+  }
 }
 
 function trackHas(state: GameState, x: number, y: number): boolean {

@@ -1,0 +1,2469 @@
+{
+  "runs": [
+    {
+      "mode": "careful",
+      "tag": "desktop-careful",
+      "years": [
+        {
+          "file": "desktop-careful-year.png",
+          "card": "YEAR 1 (JUL TO JUN) Farm rating: Thriving Score 100/100 Yes. Keep condition at 55 or better through the dry. Condition stayed at 76. The line is 55. No points lost. Yes. Sell this year's weaners and culls, about 70 head, to cover the year. Sold N$622,087 of N$236,519. No points lost. Yes. Keep condition at 55 or better through the early dry. Condition stayed at 76. The line is 55. No points lost. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash N$366,535 Herd sale value -N$35,176. Cash and cattle together N$331,359. Cost 0 points. Herd +10 head, condition +19.4 Rain this year 432 mm Income N$622,087. Spend N$255,552. Net N$366,535. 4/4 season aims met Water rounds: 5 done in play, none missed in the dry. Met. Done. Rest a camp after the herd has grazed it. No points lost. Done. Sell stock before the dry pinch. No points lost. Done. Keep water checks on through the dry. No points lost. Next season",
+          "cash": 791705,
+          "condition": 95.4,
+          "head": 130,
+          "herdValue": 1203404,
+          "date": {
+            "year": 2027,
+            "month": 7,
+            "day": 1,
+            "hour": 6
+          },
+          "stock": {
+            "cow": 78,
+            "bull": 3,
+            "calf": 15,
+            "heifer": 33,
+            "pregnant_heifer": 1,
+            "tolly": 0,
+            "stoor": 0,
+            "ox": 0
+          }
+        },
+        {
+          "file": "desktop-careful-year2.png",
+          "card": "YEAR 2 (JUL TO JUN) Farm rating: Thriving Score 100/100 Yes. Keep condition at 55 or better through the dry. Condition stayed at 95. The line is 55. No points lost. Yes. Sell this year's weaners and culls, about 85 head, to cover the year. Sold N$591,067 of N$249,262. No points lost. Yes. Keep condition at 55 or better through the early dry. Condition stayed at 95. The line is 55. No points lost. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash N$297,435 Herd sale value N$106,545. Cash and cattle together N$403,981. Cost 0 points. Herd +12 head, condition +4.6 Rain this year 382 mm Income N$591,067. Spend N$293,631. Net N$297,435. 4/4 season aims met Water rounds: 6 done in play, none missed in the dry. Met. Done. Rest a camp after the herd has grazed it. No points lost. Done. Sell stock before the dry pinch. No points lost. Done. Keep water checks on through the dry. No points lost. Next season",
+          "cash": 1089140,
+          "condition": 100,
+          "head": 142,
+          "herdValue": 1309950,
+          "date": {
+            "year": 2028,
+            "month": 7,
+            "day": 1,
+            "hour": 7
+          },
+          "stock": {
+            "cow": 85,
+            "bull": 3,
+            "calf": 17,
+            "heifer": 36,
+            "pregnant_heifer": 1,
+            "tolly": 0,
+            "stoor": 0,
+            "ox": 0
+          }
+        },
+        {
+          "file": "desktop-careful-year3.png",
+          "card": "YEAR 3 (JUL TO JUN) Farm rating: Thriving Score 100/100 Yes. Keep condition at 55 or better through the dry. Condition stayed at 100. The line is 55. No points lost. Yes. Sell this year's weaners and culls, about 92 head, to cover the year. Sold N$639,845 of N$262,663. No points lost. Yes. Keep condition at 55 or better through the early dry. Condition stayed at 100. The line is 55. No points lost. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash N$330,206 Herd sale value N$117,657. Cash and cattle together N$447,862. Cost 0 points. Herd +13 head, condition +0.0 Rain this year 314 mm Income N$639,845. Spend N$309,639. Net N$330,206. 4/4 season aims met Water rounds: 6 done in play, none missed in the dry. Met. Done. Rest a camp after the herd has grazed it. No points lost. Done. Sell stock before the dry pinch. No points lost. Done. Keep water checks on through the dry. No points lost. Next season",
+          "cash": 1419346,
+          "condition": 100,
+          "head": 155,
+          "herdValue": 1427606,
+          "date": {
+            "year": 2029,
+            "month": 7,
+            "day": 1,
+            "hour": 8
+          },
+          "stock": {
+            "cow": 93,
+            "bull": 3,
+            "calf": 19,
+            "heifer": 39,
+            "pregnant_heifer": 1,
+            "tolly": 0,
+            "stoor": 0,
+            "ox": 0
+          }
+        },
+        {
+          "file": "desktop-careful-year4.png",
+          "card": "YEAR 4 (JUL TO JUN) Farm rating: Thriving Score 100/100 Yes. Keep condition at 55 or better through the dry. Condition stayed at 100. The line is 55. No points lost. Yes. Sell this year's weaners and culls, about 100 head, to cover the year. Sold N$695,174 of N$277,605. No points lost. Yes. Keep condition at 55 or better through the early dry. Condition stayed at 100. The line is 55. No points lost. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash N$368,375 Herd sale value N$135,086. Cash and cattle together N$503,461. Cost 0 points. Herd +15 head, condition +0.0 Rain this year 498 mm Income N$695,174. Spend N$326,799. Net N$368,375. 4/4 season aims met Water rounds: 6 done in play, none missed in the dry. Met. Done. Rest a camp after the herd has grazed it. No points lost. Done. Sell stock before the dry pinch. No points lost. Done. Keep water checks on through the dry. No points lost. Next season",
+          "cash": 1787721,
+          "condition": 100,
+          "head": 170,
+          "herdValue": 1562693,
+          "date": {
+            "year": 2030,
+            "month": 7,
+            "day": 1,
+            "hour": 8
+          },
+          "stock": {
+            "cow": 102,
+            "bull": 3,
+            "calf": 21,
+            "heifer": 43,
+            "pregnant_heifer": 1,
+            "tolly": 0,
+            "stoor": 0,
+            "ox": 0
+          }
+        },
+        {
+          "file": "desktop-careful-year5.png",
+          "card": "YEAR 5 (JUL TO JUN) Farm rating: Thriving Score 100/100 Yes. Keep condition at 55 or better through the dry. Condition stayed at 100. The line is 55. No points lost. Yes. Sell this year's weaners and culls, about 110 head, to cover the year. Sold N$761,964 of N$293,038. No points lost. Yes. Keep condition at 55 or better through the early dry. Condition stayed at 100. The line is 55. No points lost. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash N$416,919 Herd sale value N$146,197. Cash and cattle together N$563,116. Cost 0 points. Herd +16 head, condition +0.0 Rain this year 429 mm Income N$761,964. Spend N$345,045. Net N$416,919. 4/4 season aims met Water rounds: 6 done in play, none missed in the dry. Met. Done. Rest a camp after the herd has grazed it. No points lost. Done. Sell stock before the dry pinch. No points lost. Done. Keep water checks on through the dry. No points lost. Next season",
+          "cash": 2204640,
+          "condition": 100,
+          "head": 186,
+          "herdValue": 1708890,
+          "date": {
+            "year": 2031,
+            "month": 7,
+            "day": 1,
+            "hour": 9
+          },
+          "stock": {
+            "cow": 112,
+            "bull": 3,
+            "calf": 23,
+            "heifer": 47,
+            "pregnant_heifer": 1,
+            "tolly": 0,
+            "stoor": 0,
+            "ox": 0
+          }
+        }
+      ],
+      "gameOver": null,
+      "end": {
+        "phase": "playing",
+        "date": {
+          "year": 2031,
+          "month": 7,
+          "day": 1,
+          "hour": 9
+        },
+        "cash": 2204640,
+        "condition": 100,
+        "head": 186,
+        "aim": "Aim met: condition stayed at 100 or better through the dry. The line is 55.",
+        "stock": {
+          "cow": 112,
+          "bull": 3,
+          "calf": 23,
+          "heifer": 47,
+          "pregnant_heifer": 1,
+          "tolly": 0,
+          "stoor": 0,
+          "ox": 0
+        }
+      },
+      "shots": {
+        "waterWalk": true,
+        "warning": "Grass in Camp 6: about 2 days. Sell this year's weaners and culls, about 22 head, to cover the year. Cut the monthly bill or move the herd before this becomes final.",
+        "aim": "Aim: Keep condition at 55 or better through the dry. Now 76.",
+        "saleAim": "Aim: Sell this year's weaners and culls, about 22 head, to cover the year. Sold N$0 of N$303,992."
+      },
+      "trace": [
+        {
+          "date": {
+            "year": 2026,
+            "month": 8,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 425170,
+          "condition": 76.6,
+          "head": 120,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2026,
+            "month": 10,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 384036,
+          "condition": 80.1,
+          "head": 200,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2026,
+            "month": 12,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 333734,
+          "condition": 83.6,
+          "head": 200,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2027,
+            "month": 2,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 283841,
+          "condition": 87.2,
+          "head": 200,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2027,
+            "month": 4,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 233974,
+          "condition": 90.7,
+          "head": 200,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2027,
+            "month": 6,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 811415,
+          "condition": 94.2,
+          "head": 130,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2027,
+            "month": 8,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 771992,
+          "condition": 97.7,
+          "head": 130,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2027,
+            "month": 10,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 728247,
+          "condition": 100,
+          "head": 227,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2027,
+            "month": 12,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 674101,
+          "condition": 100,
+          "head": 227,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2028,
+            "month": 2,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 620318,
+          "condition": 100,
+          "head": 227,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2028,
+            "month": 4,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 566520,
+          "condition": 100,
+          "head": 227,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2028,
+            "month": 6,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 1109912,
+          "condition": 100,
+          "head": 142,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2028,
+            "month": 8,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 1068365,
+          "condition": 100,
+          "head": 142,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2028,
+            "month": 10,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 1022308,
+          "condition": 100,
+          "head": 247,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2028,
+            "month": 12,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 965307,
+          "condition": 100,
+          "head": 247,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2029,
+            "month": 2,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 908687,
+          "condition": 100,
+          "head": 247,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2029,
+            "month": 4,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 851601,
+          "condition": 100,
+          "head": 247,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2029,
+            "month": 6,
+            "day": 2,
+            "hour": 8
+          },
+          "cash": 1441235,
+          "condition": 100,
+          "head": 155,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2029,
+            "month": 8,
+            "day": 2,
+            "hour": 8
+          },
+          "cash": 1397453,
+          "condition": 100,
+          "head": 155,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2029,
+            "month": 10,
+            "day": 2,
+            "hour": 8
+          },
+          "cash": 1348918,
+          "condition": 100,
+          "head": 270,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2029,
+            "month": 12,
+            "day": 2,
+            "hour": 8
+          },
+          "cash": 1288738,
+          "condition": 100,
+          "head": 270,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2030,
+            "month": 2,
+            "day": 2,
+            "hour": 8
+          },
+          "cash": 1228961,
+          "condition": 100,
+          "head": 270,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2030,
+            "month": 4,
+            "day": 2,
+            "hour": 8
+          },
+          "cash": 1168716,
+          "condition": 100,
+          "head": 270,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2030,
+            "month": 6,
+            "day": 2,
+            "hour": 8
+          },
+          "cash": 1810855,
+          "condition": 100,
+          "head": 170,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2030,
+            "month": 8,
+            "day": 2,
+            "hour": 8
+          },
+          "cash": 1764583,
+          "condition": 100,
+          "head": 170,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2030,
+            "month": 10,
+            "day": 2,
+            "hour": 9
+          },
+          "cash": 1713267,
+          "condition": 100,
+          "head": 296,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2030,
+            "month": 12,
+            "day": 2,
+            "hour": 9
+          },
+          "cash": 1649614,
+          "condition": 100,
+          "head": 296,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2031,
+            "month": 2,
+            "day": 2,
+            "hour": 9
+          },
+          "cash": 1586387,
+          "condition": 100,
+          "head": 296,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2031,
+            "month": 4,
+            "day": 2,
+            "hour": 9
+          },
+          "cash": 1523141,
+          "condition": 100,
+          "head": 296,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2031,
+            "month": 6,
+            "day": 2,
+            "hour": 9
+          },
+          "cash": 2229060,
+          "condition": 100,
+          "head": 186,
+          "phase": "playing"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "mode": "never-sell",
+      "tag": "desktop-never-sell",
+      "years": [
+        {
+          "file": "desktop-never-sell-year.png",
+          "card": "YEAR 1 (JUL TO JUN) Farm rating: Steady Score 67/100 Yes. Keep condition at 55 or better through the dry. Condition stayed at 76. The line is 55. No points lost. No. Sell this year's weaners and culls, about 70 head, to cover the year. Sold N$0 of N$303,560. Cost 25 points. Yes. Keep condition at 55 or better through the early dry. Condition stayed at 76. The line is 55. No points lost. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash -N$266,725 Herd sale value N$632,661. Cash and cattle together N$365,936. Cost 0 points. Herd +80 head, condition +19.4 Rain this year 432 mm Income N$0. Spend N$266,725. Net -N$266,725. 3/4 season aims met Water rounds: 5 done in play, none missed in the dry. Met. Done. Rest a camp after the herd has grazed it. No points lost. Missed. Sell stock before the dry pinch. Sell this year's weaners and culls. A sale is how the farm earns cash. Cost 8 points. Done. Keep water checks on through the dry. No points lost. Next season",
+          "cash": 158445,
+          "condition": 95.4,
+          "head": 200,
+          "herdValue": 1871241,
+          "date": {
+            "year": 2027,
+            "month": 7,
+            "day": 1,
+            "hour": 6
+          },
+          "stock": {
+            "cow": 89,
+            "bull": 3,
+            "calf": 15,
+            "heifer": 41,
+            "pregnant_heifer": 1,
+            "tolly": 40,
+            "stoor": 3,
+            "ox": 8
+          }
+        }
+      ],
+      "gameOver": {
+        "card": "Bankrupt The cash ran out. The farm was spending about N$32,500 a month and cash reached -N$52,247. Sales did not cover the bill. Reload the start of this year Start a new farm",
+        "failed": {
+          "cash": -52247,
+          "head": 313,
+          "condition": 100,
+          "date": {
+            "year": 2028,
+            "month": 2,
+            "day": 1,
+            "hour": 6
+          },
+          "stock": {
+            "cow": 113,
+            "bull": 3,
+            "calf": 128,
+            "heifer": 17,
+            "pregnant_heifer": 1,
+            "tolly": 29,
+            "stoor": 11,
+            "ox": 11
+          }
+        }
+      },
+      "end": {
+        "phase": "gameOver",
+        "date": {
+          "year": 2028,
+          "month": 2,
+          "day": 1,
+          "hour": 6
+        },
+        "cash": -52247,
+        "condition": 100,
+        "head": 313,
+        "aim": "Aim: Sell this year's weaners and culls, about 70 head, to cover the year. Sold N$0 of N$390,003. Cash covers 0 months at N$32,500 a month. Grass in Camp 2: about 3 days.",
+        "stock": {
+          "cow": 113,
+          "bull": 3,
+          "calf": 128,
+          "heifer": 17,
+          "pregnant_heifer": 1,
+          "tolly": 29,
+          "stoor": 11,
+          "ox": 11
+        }
+      },
+      "shots": {
+        "waterWalk": true,
+        "warning": "Grass in Camp 6: about 2 days. Sell this year's weaners and culls, about 22 head, to cover the year. Cut the monthly bill or move the herd before this becomes final.",
+        "aim": false,
+        "saleAim": false
+      },
+      "trace": [
+        {
+          "date": {
+            "year": 2026,
+            "month": 8,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 425170,
+          "condition": 76.6,
+          "head": 120,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2026,
+            "month": 10,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 384036,
+          "condition": 80.1,
+          "head": 200,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2026,
+            "month": 12,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 333734,
+          "condition": 83.6,
+          "head": 200,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2027,
+            "month": 2,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 283841,
+          "condition": 87.2,
+          "head": 200,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2027,
+            "month": 4,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 233974,
+          "condition": 90.7,
+          "head": 200,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2027,
+            "month": 6,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 183742,
+          "condition": 94.2,
+          "head": 200,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2027,
+            "month": 8,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 133145,
+          "condition": 97.7,
+          "head": 200,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2027,
+            "month": 10,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 78186,
+          "condition": 100,
+          "head": 313,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2027,
+            "month": 12,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 12749,
+          "condition": 100,
+          "head": 313,
+          "phase": "playing"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "mode": "breeders",
+      "tag": "desktop-breeders",
+      "years": [
+        {
+          "file": "desktop-breeders-year.png",
+          "card": "YEAR 1 (JUL TO JUN) Farm rating: Struggling Score 42/100 Yes. Keep condition at 55 or better through the dry. Condition stayed at 76. The line is 55. No points lost. Yes. Sell this year's weaners and culls, about 70 head, to cover the year. Sold N$1,064,144 of N$184,563. No points lost. Yes. Keep condition at 55 or better through the early dry. Condition stayed at 76. The line is 55. No points lost. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash N$817,250 Herd sale value -N$456,296. Cash and cattle together N$360,954. Cost 0 points. Herd -36 head, condition +19.4 Rain this year 432 mm Income N$1,064,144. Spend N$246,894. Net N$817,250. 4/4 season aims met Water rounds: 5 done in play, none missed in the dry. Met. Breeding stock sold beyond this year's cull. Cost 58 points. Done. Rest a camp after the herd has grazed it. No points lost. Done. Sell stock before the dry pinch. No points lost. Done. Keep water checks on through the dry. No points lost. Next season",
+          "cash": 1242420,
+          "condition": 95.4,
+          "head": 84,
+          "herdValue": 782284,
+          "date": {
+            "year": 2027,
+            "month": 7,
+            "day": 1,
+            "hour": 6
+          },
+          "stock": {
+            "cow": 15,
+            "bull": 3,
+            "calf": 15,
+            "heifer": 0,
+            "pregnant_heifer": 0,
+            "tolly": 40,
+            "stoor": 3,
+            "ox": 8
+          }
+        },
+        {
+          "file": "desktop-breeders-year2.png",
+          "card": "YEAR 2 (JUL TO JUN) Farm rating: Steady Score 67/100 Yes. Keep condition at 55 or better through the dry. Condition stayed at 95. The line is 55. No points lost. No. Sell this year's weaners and culls, about 69 head, to cover the year. Sold N$0 of N$199,314. Cost 25 points. Yes. Keep condition at 55 or better through the early dry. Condition stayed at 95. The line is 55. No points lost. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash -N$194,830 Herd sale value N$352,973. Cash and cattle together N$158,143. Cost 0 points. Herd +12 head, condition +4.6 Rain this year 382 mm Income N$0. Spend N$194,830. Net -N$194,830. 3/4 season aims met Water rounds: 6 done in play, none missed in the dry. Met. Done. Rest a camp after the herd has grazed it. No points lost. Missed. Sell stock before the dry pinch. Sell this year's weaners and culls. A sale is how the farm earns cash. Cost 8 points. Done. Keep water checks on through the dry. No points lost. Next season",
+          "cash": 1047590,
+          "condition": 100,
+          "head": 96,
+          "herdValue": 1135256,
+          "date": {
+            "year": 2028,
+            "month": 7,
+            "day": 1,
+            "hour": 7
+          },
+          "stock": {
+            "cow": 15,
+            "bull": 3,
+            "calf": 5,
+            "heifer": 11,
+            "pregnant_heifer": 0,
+            "tolly": 30,
+            "stoor": 11,
+            "ox": 21
+          }
+        },
+        {
+          "file": "desktop-breeders-year3.png",
+          "card": "YEAR 3 (JUL TO JUN) Farm rating: Steady Score 67/100 Yes. Keep condition at 55 or better through the dry. Condition stayed at 100. The line is 55. No points lost. No. Sell this year's weaners and culls, about 83 head, to cover the year. Sold N$0 of N$222,337. Cost 25 points. Yes. Keep condition at 55 or better through the early dry. Condition stayed at 100. The line is 55. No points lost. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash -N$216,508 Herd sale value N$516,149. Cash and cattle together N$299,641. Cost 0 points. Herd +20 head, condition +0.0 Rain this year 314 mm Income N$0. Spend N$216,508. Net -N$216,508. 3/4 season aims met Water rounds: 6 done in play, none missed in the dry. Met. Done. Rest a camp after the herd has grazed it. No points lost. Missed. Sell stock before the dry pinch. Sell this year's weaners and culls. A sale is how the farm earns cash. Cost 8 points. Done. Keep water checks on through the dry. No points lost. Next season",
+          "cash": 831082,
+          "condition": 100,
+          "head": 116,
+          "herdValue": 1651406,
+          "date": {
+            "year": 2029,
+            "month": 7,
+            "day": 1,
+            "hour": 7
+          },
+          "stock": {
+            "cow": 20,
+            "bull": 3,
+            "calf": 4,
+            "heifer": 15,
+            "pregnant_heifer": 1,
+            "tolly": 20,
+            "stoor": 10,
+            "ox": 43
+          }
+        },
+        {
+          "file": "desktop-breeders-year4.png",
+          "card": "YEAR 4 (JUL TO JUN) Farm rating: Steady Score 67/100 Yes. Keep condition at 55 or better through the dry. Condition stayed at 100. The line is 55. No points lost. No. Sell this year's weaners and culls, about 100 head, to cover the year. Sold N$0 of N$255,190. Cost 25 points. Yes. Keep condition at 55 or better through the early dry. Condition stayed at 100. The line is 55. No points lost. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash -N$247,196 Herd sale value N$550,921. Cash and cattle together N$303,725. Cost 0 points. Herd +31 head, condition +0.0 Rain this year 498 mm Income N$0. Spend N$247,196. Net -N$247,196. 3/4 season aims met Water rounds: 6 done in play, none missed in the dry. Met. Done. Rest a camp after the herd has grazed it. No points lost. Missed. Sell stock before the dry pinch. Sell this year's weaners and culls. A sale is how the farm earns cash. Cost 8 points. Done. Keep water checks on through the dry. No points lost. Next season",
+          "cash": 583886,
+          "condition": 100,
+          "head": 147,
+          "herdValue": 2202327,
+          "date": {
+            "year": 2030,
+            "month": 7,
+            "day": 1,
+            "hour": 8
+          },
+          "stock": {
+            "cow": 29,
+            "bull": 3,
+            "calf": 6,
+            "heifer": 20,
+            "pregnant_heifer": 1,
+            "tolly": 15,
+            "stoor": 10,
+            "ox": 63
+          }
+        },
+        {
+          "file": "desktop-breeders-year5.png",
+          "card": "YEAR 5 (JUL TO JUN) Farm rating: Steady Score 67/100 Yes. Keep condition at 55 or better through the dry. Condition stayed at 100. The line is 55. No points lost. No. Sell this year's weaners and culls, about 127 head, to cover the year. Sold N$0 of N$296,686. Cost 25 points. Yes. Keep condition at 55 or better through the early dry. Condition stayed at 100. The line is 55. No points lost. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash -N$286,118 Herd sale value N$605,998. Cash and cattle together N$319,880. Cost 0 points. Herd +43 head, condition +0.0 Rain this year 429 mm Income N$0. Spend N$286,118. Net -N$286,118. 3/4 season aims met Water rounds: 6 done in play, none missed in the dry. Met. Done. Rest a camp after the herd has grazed it. No points lost. Missed. Sell stock before the dry pinch. Sell this year's weaners and culls. A sale is how the farm earns cash. Cost 8 points. Done. Keep water checks on through the dry. No points lost. Next season",
+          "cash": 297768,
+          "condition": 100,
+          "head": 190,
+          "herdValue": 2808325,
+          "date": {
+            "year": 2031,
+            "month": 7,
+            "day": 1,
+            "hour": 9
+          },
+          "stock": {
+            "cow": 41,
+            "bull": 3,
+            "calf": 8,
+            "heifer": 28,
+            "pregnant_heifer": 1,
+            "tolly": 21,
+            "stoor": 5,
+            "ox": 83
+          }
+        }
+      ],
+      "gameOver": null,
+      "end": {
+        "phase": "playing",
+        "date": {
+          "year": 2031,
+          "month": 7,
+          "day": 1,
+          "hour": 9
+        },
+        "cash": 297768,
+        "condition": 100,
+        "head": 190,
+        "aim": "Aim met: condition stayed at 100 or better through the dry. The line is 55.",
+        "stock": {
+          "cow": 41,
+          "bull": 3,
+          "calf": 8,
+          "heifer": 28,
+          "pregnant_heifer": 1,
+          "tolly": 21,
+          "stoor": 5,
+          "ox": 83
+        }
+      },
+      "shots": {
+        "waterWalk": true,
+        "warning": "Grass in Camp 6: about 2 days. Sell this year's weaners and culls, about 22 head, to cover the year. Cut the monthly bill or move the herd before this becomes final.",
+        "aim": false,
+        "saleAim": false
+      },
+      "trace": [
+        {
+          "date": {
+            "year": 2026,
+            "month": 8,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 425170,
+          "condition": 76.6,
+          "head": 120,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2026,
+            "month": 10,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 384036,
+          "condition": 80.1,
+          "head": 200,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2026,
+            "month": 12,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 333734,
+          "condition": 83.6,
+          "head": 200,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2027,
+            "month": 2,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 283841,
+          "condition": 87.2,
+          "head": 200,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2027,
+            "month": 4,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 233974,
+          "condition": 90.7,
+          "head": 200,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2027,
+            "month": 6,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 1257801,
+          "condition": 94.2,
+          "head": 84,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2027,
+            "month": 8,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 1227038,
+          "condition": 97.7,
+          "head": 84,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2027,
+            "month": 10,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 1195660,
+          "condition": 100,
+          "head": 96,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2027,
+            "month": 12,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 1162698,
+          "condition": 100,
+          "head": 96,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2028,
+            "month": 2,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 1129949,
+          "condition": 100,
+          "head": 96,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2028,
+            "month": 4,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 1097190,
+          "condition": 100,
+          "head": 96,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2028,
+            "month": 6,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 1064200,
+          "condition": 100,
+          "head": 96,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2028,
+            "month": 8,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 1030978,
+          "condition": 100,
+          "head": 96,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2028,
+            "month": 10,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 996692,
+          "condition": 100,
+          "head": 116,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2028,
+            "month": 12,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 959925,
+          "condition": 100,
+          "head": 116,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2029,
+            "month": 2,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 923398,
+          "condition": 100,
+          "head": 116,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2029,
+            "month": 4,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 886409,
+          "condition": 100,
+          "head": 116,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2029,
+            "month": 6,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 849610,
+          "condition": 100,
+          "head": 116,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2029,
+            "month": 8,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 812551,
+          "condition": 100,
+          "head": 116,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2029,
+            "month": 10,
+            "day": 2,
+            "hour": 8
+          },
+          "cash": 773882,
+          "condition": 100,
+          "head": 147,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2029,
+            "month": 12,
+            "day": 2,
+            "hour": 8
+          },
+          "cash": 731687,
+          "condition": 100,
+          "head": 147,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2030,
+            "month": 2,
+            "day": 2,
+            "hour": 8
+          },
+          "cash": 689768,
+          "condition": 100,
+          "head": 147,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2030,
+            "month": 4,
+            "day": 2,
+            "hour": 8
+          },
+          "cash": 647385,
+          "condition": 100,
+          "head": 147,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2030,
+            "month": 6,
+            "day": 2,
+            "hour": 8
+          },
+          "cash": 605151,
+          "condition": 100,
+          "head": 147,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2030,
+            "month": 8,
+            "day": 2,
+            "hour": 8
+          },
+          "cash": 562617,
+          "condition": 100,
+          "head": 147,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2030,
+            "month": 10,
+            "day": 2,
+            "hour": 8
+          },
+          "cash": 518121,
+          "condition": 100,
+          "head": 190,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2030,
+            "month": 12,
+            "day": 2,
+            "hour": 8
+          },
+          "cash": 469067,
+          "condition": 100,
+          "head": 190,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2031,
+            "month": 2,
+            "day": 2,
+            "hour": 8
+          },
+          "cash": 420336,
+          "condition": 100,
+          "head": 190,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2031,
+            "month": 4,
+            "day": 2,
+            "hour": 8
+          },
+          "cash": 371591,
+          "condition": 100,
+          "head": 190,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2031,
+            "month": 6,
+            "day": 2,
+            "hour": 9
+          },
+          "cash": 322492,
+          "condition": 100,
+          "head": 190,
+          "phase": "playing"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "mode": "careful",
+      "tag": "phone-careful",
+      "years": [
+        {
+          "file": "phone-careful-year.png",
+          "card": "YEAR 1 (JUL TO JUN) Farm rating: Thriving Score 100/100 Yes. Keep condition at 55 or better through the dry. Condition stayed at 76. The line is 55. No points lost. Yes. Sell this year's weaners and culls, about 70 head, to cover the year. Sold N$622,087 of N$236,519. No points lost. Yes. Keep condition at 55 or better through the early dry. Condition stayed at 76. The line is 55. No points lost. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash N$366,535 Herd sale value -N$35,176. Cash and cattle together N$331,359. Cost 0 points. Herd +10 head, condition +19.4 Rain this year 432 mm Income N$622,087. Spend N$255,552. Net N$366,535. 4/4 season aims met Water rounds: 5 done in play, none missed in the dry. Met. Done. Rest a camp after the herd has grazed it. No points lost. Done. Sell stock before the dry pinch. No points lost. Done. Keep water checks on through the dry. No points lost. Next season",
+          "cash": 791705,
+          "condition": 95.4,
+          "head": 130,
+          "herdValue": 1203404,
+          "date": {
+            "year": 2027,
+            "month": 7,
+            "day": 1,
+            "hour": 6
+          },
+          "stock": {
+            "cow": 78,
+            "bull": 3,
+            "calf": 15,
+            "heifer": 33,
+            "pregnant_heifer": 1,
+            "tolly": 0,
+            "stoor": 0,
+            "ox": 0
+          }
+        },
+        {
+          "file": "phone-careful-year2.png",
+          "card": "YEAR 2 (JUL TO JUN) Farm rating: Thriving Score 100/100 Yes. Keep condition at 55 or better through the dry. Condition stayed at 95. The line is 55. No points lost. Yes. Sell this year's weaners and culls, about 85 head, to cover the year. Sold N$591,067 of N$249,262. No points lost. Yes. Keep condition at 55 or better through the early dry. Condition stayed at 95. The line is 55. No points lost. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash N$297,435 Herd sale value N$106,545. Cash and cattle together N$403,981. Cost 0 points. Herd +12 head, condition +4.6 Rain this year 382 mm Income N$591,067. Spend N$293,631. Net N$297,435. 4/4 season aims met Water rounds: 6 done in play, none missed in the dry. Met. Done. Rest a camp after the herd has grazed it. No points lost. Done. Sell stock before the dry pinch. No points lost. Done. Keep water checks on through the dry. No points lost. Next season",
+          "cash": 1089140,
+          "condition": 100,
+          "head": 142,
+          "herdValue": 1309950,
+          "date": {
+            "year": 2028,
+            "month": 7,
+            "day": 1,
+            "hour": 6
+          },
+          "stock": {
+            "cow": 85,
+            "bull": 3,
+            "calf": 17,
+            "heifer": 36,
+            "pregnant_heifer": 1,
+            "tolly": 0,
+            "stoor": 0,
+            "ox": 0
+          }
+        },
+        {
+          "file": "phone-careful-year3.png",
+          "card": "YEAR 3 (JUL TO JUN) Farm rating: Thriving Score 100/100 Yes. Keep condition at 55 or better through the dry. Condition stayed at 100. The line is 55. No points lost. Yes. Sell this year's weaners and culls, about 92 head, to cover the year. Sold N$639,845 of N$262,663. No points lost. Yes. Keep condition at 55 or better through the early dry. Condition stayed at 100. The line is 55. No points lost. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash N$330,206 Herd sale value N$117,657. Cash and cattle together N$447,862. Cost 0 points. Herd +13 head, condition +0.0 Rain this year 314 mm Income N$639,845. Spend N$309,639. Net N$330,206. 4/4 season aims met Water rounds: 6 done in play, none missed in the dry. Met. Done. Rest a camp after the herd has grazed it. No points lost. Done. Sell stock before the dry pinch. No points lost. Done. Keep water checks on through the dry. No points lost. Next season",
+          "cash": 1419346,
+          "condition": 100,
+          "head": 155,
+          "herdValue": 1427606,
+          "date": {
+            "year": 2029,
+            "month": 7,
+            "day": 1,
+            "hour": 7
+          },
+          "stock": {
+            "cow": 93,
+            "bull": 3,
+            "calf": 19,
+            "heifer": 39,
+            "pregnant_heifer": 1,
+            "tolly": 0,
+            "stoor": 0,
+            "ox": 0
+          }
+        },
+        {
+          "file": "phone-careful-year4.png",
+          "card": "YEAR 4 (JUL TO JUN) Farm rating: Thriving Score 100/100 Yes. Keep condition at 55 or better through the dry. Condition stayed at 100. The line is 55. No points lost. Yes. Sell this year's weaners and culls, about 100 head, to cover the year. Sold N$695,174 of N$277,605. No points lost. Yes. Keep condition at 55 or better through the early dry. Condition stayed at 100. The line is 55. No points lost. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash N$368,375 Herd sale value N$135,086. Cash and cattle together N$503,461. Cost 0 points. Herd +15 head, condition +0.0 Rain this year 498 mm Income N$695,174. Spend N$326,799. Net N$368,375. 4/4 season aims met Water rounds: 6 done in play, none missed in the dry. Met. Done. Rest a camp after the herd has grazed it. No points lost. Done. Sell stock before the dry pinch. No points lost. Done. Keep water checks on through the dry. No points lost. Next season",
+          "cash": 1787721,
+          "condition": 100,
+          "head": 170,
+          "herdValue": 1562693,
+          "date": {
+            "year": 2030,
+            "month": 7,
+            "day": 1,
+            "hour": 7
+          },
+          "stock": {
+            "cow": 102,
+            "bull": 3,
+            "calf": 21,
+            "heifer": 43,
+            "pregnant_heifer": 1,
+            "tolly": 0,
+            "stoor": 0,
+            "ox": 0
+          }
+        },
+        {
+          "file": "phone-careful-year5.png",
+          "card": "YEAR 5 (JUL TO JUN) Farm rating: Thriving Score 100/100 Yes. Keep condition at 55 or better through the dry. Condition stayed at 100. The line is 55. No points lost. Yes. Sell this year's weaners and culls, about 110 head, to cover the year. Sold N$761,964 of N$293,038. No points lost. Yes. Keep condition at 55 or better through the early dry. Condition stayed at 100. The line is 55. No points lost. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash N$416,919 Herd sale value N$146,197. Cash and cattle together N$563,116. Cost 0 points. Herd +16 head, condition +0.0 Rain this year 429 mm Income N$761,964. Spend N$345,045. Net N$416,919. 4/4 season aims met Water rounds: 6 done in play, none missed in the dry. Met. Done. Rest a camp after the herd has grazed it. No points lost. Done. Sell stock before the dry pinch. No points lost. Done. Keep water checks on through the dry. No points lost. Next season",
+          "cash": 2204640,
+          "condition": 100,
+          "head": 186,
+          "herdValue": 1708890,
+          "date": {
+            "year": 2031,
+            "month": 7,
+            "day": 1,
+            "hour": 7
+          },
+          "stock": {
+            "cow": 112,
+            "bull": 3,
+            "calf": 23,
+            "heifer": 47,
+            "pregnant_heifer": 1,
+            "tolly": 0,
+            "stoor": 0,
+            "ox": 0
+          }
+        }
+      ],
+      "gameOver": null,
+      "end": {
+        "phase": "playing",
+        "date": {
+          "year": 2031,
+          "month": 7,
+          "day": 1,
+          "hour": 7
+        },
+        "cash": 2204640,
+        "condition": 100,
+        "head": 186,
+        "aim": "Aim met: condition stayed at 100 or better through the dry. The line is 55.",
+        "stock": {
+          "cow": 112,
+          "bull": 3,
+          "calf": 23,
+          "heifer": 47,
+          "pregnant_heifer": 1,
+          "tolly": 0,
+          "stoor": 0,
+          "ox": 0
+        }
+      },
+      "shots": {
+        "waterWalk": true,
+        "warning": "Grass in Camp 6: about 2 days. Sell this year's weaners and culls, about 22 head, to cover the year. Cut the monthly bill or move the herd before this becomes final.",
+        "aim": "Aim: Keep condition at 55 or better through the dry. Now 76.",
+        "saleAim": "Aim: Sell this year's weaners and culls, about 22 head, to cover the year. Sold N$0 of N$303,992."
+      },
+      "trace": [
+        {
+          "date": {
+            "year": 2026,
+            "month": 8,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 425170,
+          "condition": 76.6,
+          "head": 120,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2026,
+            "month": 10,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 384036,
+          "condition": 80.1,
+          "head": 200,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2026,
+            "month": 12,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 333734,
+          "condition": 83.6,
+          "head": 200,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2027,
+            "month": 2,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 283841,
+          "condition": 87.2,
+          "head": 200,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2027,
+            "month": 4,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 233974,
+          "condition": 90.7,
+          "head": 200,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2027,
+            "month": 6,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 811415,
+          "condition": 94.2,
+          "head": 130,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2027,
+            "month": 8,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 771992,
+          "condition": 97.7,
+          "head": 130,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2027,
+            "month": 10,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 728247,
+          "condition": 100,
+          "head": 227,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2027,
+            "month": 12,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 674101,
+          "condition": 100,
+          "head": 227,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2028,
+            "month": 2,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 620318,
+          "condition": 100,
+          "head": 227,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2028,
+            "month": 4,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 566520,
+          "condition": 100,
+          "head": 227,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2028,
+            "month": 6,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 1109912,
+          "condition": 100,
+          "head": 142,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2028,
+            "month": 8,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 1068365,
+          "condition": 100,
+          "head": 142,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2028,
+            "month": 10,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 1022308,
+          "condition": 100,
+          "head": 247,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2028,
+            "month": 12,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 965307,
+          "condition": 100,
+          "head": 247,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2029,
+            "month": 2,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 908687,
+          "condition": 100,
+          "head": 247,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2029,
+            "month": 4,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 851601,
+          "condition": 100,
+          "head": 247,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2029,
+            "month": 6,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 1441235,
+          "condition": 100,
+          "head": 155,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2029,
+            "month": 8,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 1397453,
+          "condition": 100,
+          "head": 155,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2029,
+            "month": 10,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 1348918,
+          "condition": 100,
+          "head": 270,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2029,
+            "month": 12,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 1288738,
+          "condition": 100,
+          "head": 270,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2030,
+            "month": 2,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 1228961,
+          "condition": 100,
+          "head": 270,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2030,
+            "month": 4,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 1168716,
+          "condition": 100,
+          "head": 270,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2030,
+            "month": 6,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 1810855,
+          "condition": 100,
+          "head": 170,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2030,
+            "month": 8,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 1764583,
+          "condition": 100,
+          "head": 170,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2030,
+            "month": 10,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 1713267,
+          "condition": 100,
+          "head": 296,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2030,
+            "month": 12,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 1649614,
+          "condition": 100,
+          "head": 296,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2031,
+            "month": 2,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 1586387,
+          "condition": 100,
+          "head": 296,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2031,
+            "month": 4,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 1523141,
+          "condition": 100,
+          "head": 296,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2031,
+            "month": 6,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 2229060,
+          "condition": 100,
+          "head": 186,
+          "phase": "playing"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "mode": "never-sell",
+      "tag": "phone-never-sell",
+      "years": [
+        {
+          "file": "phone-never-sell-year.png",
+          "card": "YEAR 1 (JUL TO JUN) Farm rating: Steady Score 67/100 Yes. Keep condition at 55 or better through the dry. Condition stayed at 76. The line is 55. No points lost. No. Sell this year's weaners and culls, about 70 head, to cover the year. Sold N$0 of N$303,560. Cost 25 points. Yes. Keep condition at 55 or better through the early dry. Condition stayed at 76. The line is 55. No points lost. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash -N$266,725 Herd sale value N$632,661. Cash and cattle together N$365,936. Cost 0 points. Herd +80 head, condition +19.4 Rain this year 432 mm Income N$0. Spend N$266,725. Net -N$266,725. 3/4 season aims met Water rounds: 5 done in play, none missed in the dry. Met. Done. Rest a camp after the herd has grazed it. No points lost. Missed. Sell stock before the dry pinch. Sell this year's weaners and culls. A sale is how the farm earns cash. Cost 8 points. Done. Keep water checks on through the dry. No points lost. Next season",
+          "cash": 158445,
+          "condition": 95.4,
+          "head": 200,
+          "herdValue": 1871241,
+          "date": {
+            "year": 2027,
+            "month": 7,
+            "day": 1,
+            "hour": 6
+          },
+          "stock": {
+            "cow": 89,
+            "bull": 3,
+            "calf": 15,
+            "heifer": 41,
+            "pregnant_heifer": 1,
+            "tolly": 40,
+            "stoor": 3,
+            "ox": 8
+          }
+        }
+      ],
+      "gameOver": {
+        "card": "Bankrupt The cash ran out. The farm was spending about N$32,500 a month and cash reached -N$52,247. Sales did not cover the bill. Reload the start of this year Start a new farm",
+        "failed": {
+          "cash": -52247,
+          "head": 313,
+          "condition": 100,
+          "date": {
+            "year": 2028,
+            "month": 2,
+            "day": 1,
+            "hour": 6
+          },
+          "stock": {
+            "cow": 113,
+            "bull": 3,
+            "calf": 128,
+            "heifer": 17,
+            "pregnant_heifer": 1,
+            "tolly": 29,
+            "stoor": 11,
+            "ox": 11
+          }
+        }
+      },
+      "end": {
+        "phase": "gameOver",
+        "date": {
+          "year": 2028,
+          "month": 2,
+          "day": 1,
+          "hour": 6
+        },
+        "cash": -52247,
+        "condition": 100,
+        "head": 313,
+        "aim": "Aim: Sell this year's weaners and culls, about 70 head, to cover the year. Sold N$0 of N$390,003. Cash covers 0 months at N$32,500 a month. Grass in Camp 2: about 3 days.",
+        "stock": {
+          "cow": 113,
+          "bull": 3,
+          "calf": 128,
+          "heifer": 17,
+          "pregnant_heifer": 1,
+          "tolly": 29,
+          "stoor": 11,
+          "ox": 11
+        }
+      },
+      "shots": {
+        "waterWalk": true,
+        "warning": "Grass in Camp 6: about 2 days. Sell this year's weaners and culls, about 22 head, to cover the year. Cut the monthly bill or move the herd before this becomes final.",
+        "aim": false,
+        "saleAim": false
+      },
+      "trace": [
+        {
+          "date": {
+            "year": 2026,
+            "month": 8,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 425170,
+          "condition": 76.6,
+          "head": 120,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2026,
+            "month": 10,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 384036,
+          "condition": 80.1,
+          "head": 200,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2026,
+            "month": 12,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 333734,
+          "condition": 83.6,
+          "head": 200,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2027,
+            "month": 2,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 283841,
+          "condition": 87.2,
+          "head": 200,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2027,
+            "month": 4,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 233974,
+          "condition": 90.7,
+          "head": 200,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2027,
+            "month": 6,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 183742,
+          "condition": 94.2,
+          "head": 200,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2027,
+            "month": 8,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 133145,
+          "condition": 97.7,
+          "head": 200,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2027,
+            "month": 10,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 78186,
+          "condition": 100,
+          "head": 313,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2027,
+            "month": 12,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 12749,
+          "condition": 100,
+          "head": 313,
+          "phase": "playing"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "mode": "breeders",
+      "tag": "phone-breeders",
+      "years": [
+        {
+          "file": "phone-breeders-year.png",
+          "card": "YEAR 1 (JUL TO JUN) Farm rating: Struggling Score 42/100 Yes. Keep condition at 55 or better through the dry. Condition stayed at 76. The line is 55. No points lost. Yes. Sell this year's weaners and culls, about 70 head, to cover the year. Sold N$1,064,144 of N$184,563. No points lost. Yes. Keep condition at 55 or better through the early dry. Condition stayed at 76. The line is 55. No points lost. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash N$817,250 Herd sale value -N$456,296. Cash and cattle together N$360,954. Cost 0 points. Herd -36 head, condition +19.4 Rain this year 432 mm Income N$1,064,144. Spend N$246,894. Net N$817,250. 4/4 season aims met Water rounds: 5 done in play, none missed in the dry. Met. Breeding stock sold beyond this year's cull. Cost 58 points. Done. Rest a camp after the herd has grazed it. No points lost. Done. Sell stock before the dry pinch. No points lost. Done. Keep water checks on through the dry. No points lost. Next season",
+          "cash": 1242420,
+          "condition": 95.4,
+          "head": 84,
+          "herdValue": 782284,
+          "date": {
+            "year": 2027,
+            "month": 7,
+            "day": 1,
+            "hour": 6
+          },
+          "stock": {
+            "cow": 15,
+            "bull": 3,
+            "calf": 15,
+            "heifer": 0,
+            "pregnant_heifer": 0,
+            "tolly": 40,
+            "stoor": 3,
+            "ox": 8
+          }
+        },
+        {
+          "file": "phone-breeders-year2.png",
+          "card": "YEAR 2 (JUL TO JUN) Farm rating: Steady Score 67/100 Yes. Keep condition at 55 or better through the dry. Condition stayed at 95. The line is 55. No points lost. No. Sell this year's weaners and culls, about 69 head, to cover the year. Sold N$0 of N$199,314. Cost 25 points. Yes. Keep condition at 55 or better through the early dry. Condition stayed at 95. The line is 55. No points lost. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash -N$194,830 Herd sale value N$352,973. Cash and cattle together N$158,143. Cost 0 points. Herd +12 head, condition +4.6 Rain this year 382 mm Income N$0. Spend N$194,830. Net -N$194,830. 3/4 season aims met Water rounds: 6 done in play, none missed in the dry. Met. Done. Rest a camp after the herd has grazed it. No points lost. Missed. Sell stock before the dry pinch. Sell this year's weaners and culls. A sale is how the farm earns cash. Cost 8 points. Done. Keep water checks on through the dry. No points lost. Next season",
+          "cash": 1047590,
+          "condition": 100,
+          "head": 96,
+          "herdValue": 1135256,
+          "date": {
+            "year": 2028,
+            "month": 7,
+            "day": 1,
+            "hour": 6
+          },
+          "stock": {
+            "cow": 15,
+            "bull": 3,
+            "calf": 5,
+            "heifer": 11,
+            "pregnant_heifer": 0,
+            "tolly": 30,
+            "stoor": 11,
+            "ox": 21
+          }
+        },
+        {
+          "file": "phone-breeders-year3.png",
+          "card": "YEAR 3 (JUL TO JUN) Farm rating: Steady Score 67/100 Yes. Keep condition at 55 or better through the dry. Condition stayed at 100. The line is 55. No points lost. No. Sell this year's weaners and culls, about 83 head, to cover the year. Sold N$0 of N$222,337. Cost 25 points. Yes. Keep condition at 55 or better through the early dry. Condition stayed at 100. The line is 55. No points lost. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash -N$216,508 Herd sale value N$516,149. Cash and cattle together N$299,641. Cost 0 points. Herd +20 head, condition +0.0 Rain this year 314 mm Income N$0. Spend N$216,508. Net -N$216,508. 3/4 season aims met Water rounds: 6 done in play, none missed in the dry. Met. Done. Rest a camp after the herd has grazed it. No points lost. Missed. Sell stock before the dry pinch. Sell this year's weaners and culls. A sale is how the farm earns cash. Cost 8 points. Done. Keep water checks on through the dry. No points lost. Next season",
+          "cash": 831082,
+          "condition": 100,
+          "head": 116,
+          "herdValue": 1651406,
+          "date": {
+            "year": 2029,
+            "month": 7,
+            "day": 1,
+            "hour": 6
+          },
+          "stock": {
+            "cow": 20,
+            "bull": 3,
+            "calf": 4,
+            "heifer": 15,
+            "pregnant_heifer": 1,
+            "tolly": 20,
+            "stoor": 10,
+            "ox": 43
+          }
+        },
+        {
+          "file": "phone-breeders-year4.png",
+          "card": "YEAR 4 (JUL TO JUN) Farm rating: Steady Score 67/100 Yes. Keep condition at 55 or better through the dry. Condition stayed at 100. The line is 55. No points lost. No. Sell this year's weaners and culls, about 100 head, to cover the year. Sold N$0 of N$255,190. Cost 25 points. Yes. Keep condition at 55 or better through the early dry. Condition stayed at 100. The line is 55. No points lost. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash -N$247,196 Herd sale value N$550,921. Cash and cattle together N$303,725. Cost 0 points. Herd +31 head, condition +0.0 Rain this year 498 mm Income N$0. Spend N$247,196. Net -N$247,196. 3/4 season aims met Water rounds: 6 done in play, none missed in the dry. Met. Done. Rest a camp after the herd has grazed it. No points lost. Missed. Sell stock before the dry pinch. Sell this year's weaners and culls. A sale is how the farm earns cash. Cost 8 points. Done. Keep water checks on through the dry. No points lost. Next season",
+          "cash": 583886,
+          "condition": 100,
+          "head": 147,
+          "herdValue": 2202327,
+          "date": {
+            "year": 2030,
+            "month": 7,
+            "day": 1,
+            "hour": 7
+          },
+          "stock": {
+            "cow": 29,
+            "bull": 3,
+            "calf": 6,
+            "heifer": 20,
+            "pregnant_heifer": 1,
+            "tolly": 15,
+            "stoor": 10,
+            "ox": 63
+          }
+        },
+        {
+          "file": "phone-breeders-year5.png",
+          "card": "YEAR 5 (JUL TO JUN) Farm rating: Steady Score 67/100 Yes. Keep condition at 55 or better through the dry. Condition stayed at 100. The line is 55. No points lost. No. Sell this year's weaners and culls, about 127 head, to cover the year. Sold N$0 of N$296,686. Cost 25 points. Yes. Keep condition at 55 or better through the early dry. Condition stayed at 100. The line is 55. No points lost. Yes. Choose the season lick when the season turns. Chosen 3 times. No points lost. Cash -N$286,118 Herd sale value N$605,998. Cash and cattle together N$319,880. Cost 0 points. Herd +43 head, condition +0.0 Rain this year 429 mm Income N$0. Spend N$286,118. Net -N$286,118. 3/4 season aims met Water rounds: 6 done in play, none missed in the dry. Met. Done. Rest a camp after the herd has grazed it. No points lost. Missed. Sell stock before the dry pinch. Sell this year's weaners and culls. A sale is how the farm earns cash. Cost 8 points. Done. Keep water checks on through the dry. No points lost. Next season",
+          "cash": 297768,
+          "condition": 100,
+          "head": 190,
+          "herdValue": 2808325,
+          "date": {
+            "year": 2031,
+            "month": 7,
+            "day": 1,
+            "hour": 7
+          },
+          "stock": {
+            "cow": 41,
+            "bull": 3,
+            "calf": 8,
+            "heifer": 28,
+            "pregnant_heifer": 1,
+            "tolly": 21,
+            "stoor": 5,
+            "ox": 83
+          }
+        }
+      ],
+      "gameOver": null,
+      "end": {
+        "phase": "playing",
+        "date": {
+          "year": 2031,
+          "month": 7,
+          "day": 1,
+          "hour": 7
+        },
+        "cash": 297768,
+        "condition": 100,
+        "head": 190,
+        "aim": "Aim met: condition stayed at 100 or better through the dry. The line is 55.",
+        "stock": {
+          "cow": 41,
+          "bull": 3,
+          "calf": 8,
+          "heifer": 28,
+          "pregnant_heifer": 1,
+          "tolly": 21,
+          "stoor": 5,
+          "ox": 83
+        }
+      },
+      "shots": {
+        "waterWalk": true,
+        "warning": "Grass in Camp 6: about 2 days. Sell this year's weaners and culls, about 22 head, to cover the year. Cut the monthly bill or move the herd before this becomes final.",
+        "aim": false,
+        "saleAim": false
+      },
+      "trace": [
+        {
+          "date": {
+            "year": 2026,
+            "month": 8,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 425170,
+          "condition": 76.6,
+          "head": 120,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2026,
+            "month": 10,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 384036,
+          "condition": 80.1,
+          "head": 200,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2026,
+            "month": 12,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 333734,
+          "condition": 83.6,
+          "head": 200,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2027,
+            "month": 2,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 283841,
+          "condition": 87.2,
+          "head": 200,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2027,
+            "month": 4,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 233974,
+          "condition": 90.7,
+          "head": 200,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2027,
+            "month": 6,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 1257801,
+          "condition": 94.2,
+          "head": 84,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2027,
+            "month": 8,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 1227038,
+          "condition": 97.7,
+          "head": 84,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2027,
+            "month": 10,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 1195660,
+          "condition": 100,
+          "head": 96,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2027,
+            "month": 12,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 1162698,
+          "condition": 100,
+          "head": 96,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2028,
+            "month": 2,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 1129949,
+          "condition": 100,
+          "head": 96,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2028,
+            "month": 4,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 1097190,
+          "condition": 100,
+          "head": 96,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2028,
+            "month": 6,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 1064200,
+          "condition": 100,
+          "head": 96,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2028,
+            "month": 8,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 1030978,
+          "condition": 100,
+          "head": 96,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2028,
+            "month": 10,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 996692,
+          "condition": 100,
+          "head": 116,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2028,
+            "month": 12,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 959925,
+          "condition": 100,
+          "head": 116,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2029,
+            "month": 2,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 923398,
+          "condition": 100,
+          "head": 116,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2029,
+            "month": 4,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 886409,
+          "condition": 100,
+          "head": 116,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2029,
+            "month": 6,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 849610,
+          "condition": 100,
+          "head": 116,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2029,
+            "month": 8,
+            "day": 2,
+            "hour": 6
+          },
+          "cash": 812551,
+          "condition": 100,
+          "head": 116,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2029,
+            "month": 10,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 773882,
+          "condition": 100,
+          "head": 147,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2029,
+            "month": 12,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 731687,
+          "condition": 100,
+          "head": 147,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2030,
+            "month": 2,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 689768,
+          "condition": 100,
+          "head": 147,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2030,
+            "month": 4,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 647385,
+          "condition": 100,
+          "head": 147,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2030,
+            "month": 6,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 605151,
+          "condition": 100,
+          "head": 147,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2030,
+            "month": 8,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 562617,
+          "condition": 100,
+          "head": 147,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2030,
+            "month": 10,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 518121,
+          "condition": 100,
+          "head": 190,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2030,
+            "month": 12,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 469067,
+          "condition": 100,
+          "head": 190,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2031,
+            "month": 2,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 420336,
+          "condition": 100,
+          "head": 190,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2031,
+            "month": 4,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 371591,
+          "condition": 100,
+          "head": 190,
+          "phase": "playing"
+        },
+        {
+          "date": {
+            "year": 2031,
+            "month": 6,
+            "day": 2,
+            "hour": 7
+          },
+          "cash": 322492,
+          "condition": 100,
+          "head": 190,
+          "phase": "playing"
+        }
+      ],
+      "errors": []
+    }
+  ],
+  "errors": []
+}

@@ -60,7 +60,7 @@ Numbers are defined in `src/sim/config.ts` unless computed in `economy.ts`. **S*
 | Calving months | Sep to Oct | S, namibian-livestock |
 | Weaning month | May | S |
 | Weaner sale months | Apr to Jun | S |
-| Monthly calving fraction | 0.12 of cows | A |
+| Monthly calving fraction | 0.45 of cows in each of Sep and Oct, 90% for the year | S, NAU benchmark 90% calving, namibian-livestock section 2.5 |
 
 Month-end card lists labour, lick, diesel, repairs, other (from `economy.monthlyOperatingCosts`).
 
@@ -70,10 +70,11 @@ Month-end card lists labour, lick, diesel, repairs, other (from `economy.monthly
 |---|---|---|
 | Tolly liveweight | 180 to 299 kg | Jannes and Reuben, farm data, 12 Nov 2026 |
 | Stoor liveweight | 300 to 399 kg | Jannes and Reuben, farm data, 12 Nov 2026 |
-| Ox liveweight | 400 kg and up | Jannes and Reuben, farm data, 12 Nov 2026 |
+| Ox liveweight | 400 kg to 600 kg | 400 kg from Jannes and Reuben. 600 kg is the top of the NAU 401 to 600 kg live class. |
 | Weaning split | 50% heifers, 50% tollies | Jannes and Reuben, farm data, 12 Nov 2026 |
 | Youngstock gain when fed | 0.45 kg/day | A |
 | Heifer joins as cow | After first calving | Jannes and Reuben, farm data, 12 Nov 2026 |
+| Heifer pregnancy fraction | 0.60 of open heifers each August | A. Not the NAU cow benchmark. Raised from 0.35 so kept heifers can join the cow herd. |
 
 Weight gates move tollies to stoors at 300 kg and stoors to oxen at 400 kg once per fed day.
 
@@ -104,7 +105,7 @@ Scaled from Reuben anchor (N$90,000/mo at 13,000 ha and 500 head) using:
 
 `scale = (ha/13000)^0.52 × (head/500)^0.62`
 
-Shares follow NAU Ox Production cost mix (labour 16%, lick 20%, diesel 18%, repairs 10%, other 36%). Other includes state vet admin plus vaccines per head. Optional farmhand wage adds to labour on hire.
+Shares follow NAU Ox Production cost mix (labour 16%, lick 20%, diesel 18%, repairs 10%, other 36%). Those shares are the whole running-cost anchor. The other share already includes vet and vaccines, so the NAU medicine line (N$155.50 a head a year) and the N$150 a month state vet admin are not added on top. Optional farmhand wage adds to labour on hire.
 
 | Example | Monthly total (approx) | Source |
 |---|---|---|

@@ -72,10 +72,9 @@ export function monthlyOperatingCosts(state: GameState, config: GameConfig = CON
   const lick = lickCostNad(state, lickBase);
   const diesel = dieselCostNad(state, dieselBase, config);
   const repairs = repairCostNad(state, repairsBase);
-  const other =
-    totalBase * config.economy.operatingCostShareOther +
-    config.economy.stateVetAdminNadPerMonth +
-    (state.herd.headCount * config.economy.vaccineNadPerHeadPerYear) / 12;
+  // The shares already sum to the whole running-cost anchor.
+  // Vet admin and vaccines sit inside the 36% other share. Do not add them again.
+  const other = totalBase * config.economy.operatingCostShareOther;
 
   const labour = labourShare;
   const total = labour + lick + diesel + repairs + other;
@@ -106,7 +105,7 @@ export function monthlyCostExplainers(
     `Lick N$${Math.round(costs.lick)}. ${head} head on ${lickNote}. Match season in Ranch ops.`,
     `Diesel N$${Math.round(costs.diesel)}. Bakkie runs and ${pumpNote.toLowerCase()}. Cut runs or upgrade pump to save.`,
     `Repairs N$${Math.round(costs.repairs)}. Fence and pump wear. Stay on maintenance to avoid callouts.`,
-    `Other N$${Math.round(costs.other)}. Vet admin and vaccines per head.`,
+    `Other N$${Math.round(costs.other)}. Vet and vaccines are already in this share.`,
   ];
 }
 
@@ -277,9 +276,9 @@ export function quoteSale(
   };
 }
 
-/** May and June are the early dry after the rains. A paid sale before that counts. */
+/** Any paid sale in the July to June year counts, including May and June weaners. */
 export function saleCountsBeforeDryPinch(month: number): boolean {
-  return month !== 5 && month !== 6;
+  return month >= 1 && month <= 12;
 }
 
 function noteSaleBeforeDryPinch(state: GameState): void {
@@ -289,14 +288,44 @@ function noteSaleBeforeDryPinch(state: GameState): void {
   story.soldBeforeDryPinch = true;
 }
 
-/** The season aim counts a paid sale now, not on the next dawn. */
-function noteSaleOnAim(state: GameState, totalNad: number): void {
+/**
+ * Head from this sale that belongs in the year's weaner and cull aim.
+ * Extra breeding cows, pregnant heifers, and replacement heifers do not raise the aim.
+ * Composition is already reduced. cowsSold is already increased.
+ */
+function offtakeHeadInSale(state: GameState, stockClass: StockClass | undefined, count: number): number {
+  const story = state.story;
+  const loop = story?.playerLoop;
+  if (!story || !loop || !stockClass || count <= 0) return 0;
+  if (stockClass === "tolly" || stockClass === "stoor" || stockClass === "ox") return count;
+  if (stockClass === "cow") {
+    const basis = story.composition.cow + loop.cowsSold;
+    const allowance =
+      loop.cullTargetHead ?? Math.round(basis * CONFIG.economy.offtakeCullShareOfCows);
+    const soldBefore = loop.cowsSold - count;
+    return Math.max(0, Math.min(count, allowance - soldBefore));
+  }
+  if (stockClass === "heifer") {
+    const cows = story.composition.cow + loop.cowsSold;
+    const keep = Math.round(cows * CONFIG.economy.offtakeHeiferKeepShareOfCows);
+    const before = story.composition.heifer + count;
+    return Math.max(0, Math.min(count, before - keep));
+  }
+  return 0;
+}
+
+/** The season aim counts a paid sale now, including May and June weaner sales. */
+function noteSaleOnAim(state: GameState, totalNad: number, stockClass?: StockClass, count = 0): void {
   const loop = state.story?.playerLoop;
   if (!loop || loop.aims.rains.locked) return;
-  if (!saleCountsBeforeDryPinch(state.date.month)) return;
   if (!(totalNad > 0)) return;
-  loop.saleIncomeBeforeMayNad += totalNad;
-  loop.aims.rains.salesNad = loop.saleIncomeBeforeMayNad;
+  if (stockClass === "cow") loop.cowsSold = (loop.cowsSold ?? 0) + count;
+  if (stockClass === "pregnant_heifer") loop.pregnantHeifersSold = (loop.pregnantHeifersSold ?? 0) + count;
+  const portion = offtakeHeadInSale(state, stockClass, count);
+  if (portion > 0) loop.offtakeSoldHead = (loop.offtakeSoldHead ?? 0) + portion;
+  const income = (state.story?.yearLedger?.incomeNad ?? 0) + (state.story?.ledger.incomeNad ?? 0);
+  loop.saleIncomeBeforeMayNad = income;
+  loop.aims.rains.salesNad = income;
 }
 
 export function applySale(state: GameState, line: SaleLine): void {
@@ -307,7 +336,7 @@ export function applySale(state: GameState, line: SaleLine): void {
   story.ledger.incomeNad += line.totalNad;
   story.ledger.sales.push(line);
   noteSaleBeforeDryPinch(state);
-  noteSaleOnAim(state, line.totalNad);
+  noteSaleOnAim(state, line.totalNad, line.stockClass, line.count);
   syncHeadFromComposition(state);
 }
 
@@ -328,7 +357,7 @@ export function applySaleLines(state: GameState, lines: SaleLine[], animalIds?: 
     story.ledger.incomeNad += line.totalNad;
     story.ledger.sales.push(line);
     noteSaleBeforeDryPinch(state);
-    noteSaleOnAim(state, line.totalNad);
+    noteSaleOnAim(state, line.totalNad, line.stockClass, line.count);
   }
   if (animalIds?.length && story.animals) {
     const drop = new Set(animalIds);

@@ -88,6 +88,7 @@ describe("year of play", () => {
     for (const camp of state.camps) {
       camp.standingDmKgPerHa = CONFIG.pasture.residualDmKgPerHaMin;
     }
+    if (state.story) state.story.breedingPaused = true;
     for (let day = 0; day < 50; day += 1) stepDay(state);
     expect(state.herd.headCount).toBeLessThan(startHead);
     expect(state.story?.starvation.totalDeathsSeason ?? 0).toBeGreaterThan(0);
@@ -119,9 +120,8 @@ describe("year of play", () => {
     expect(state.date.day).toBe(1);
     expect(state.herd.headCount).toBeGreaterThanOrEqual(startHead - 12);
     expect(state.herd.condition).toBeGreaterThan(50);
-    // 120 head on the 3,300 ha listing. Sales cover most of the running costs, so the opening float stays mostly intact.
+    // The weaner crop covers the year's bill, so the opening cash is still there.
     expect(state.cashNad).toBeGreaterThan(startCash * 0.7);
-    expect(state.cashNad).toBeLessThan(startCash);
   });
 
   it("warns a careless herd before deaths and leaves them worse off at year end", () => {

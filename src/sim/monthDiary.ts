@@ -52,7 +52,7 @@ export function buildMonthDiaryBody(
   } else {
     lines.push(...costs.lines);
   }
-  lines.push(`Other N$${Math.round(costs.other)}. Vet and vaccine levy.`);
+  lines.push(`Other N$${Math.round(costs.other)}. Vet and vaccines are already in this share.`);
   const net = (story?.ledger.incomeNad ?? 0) - (story?.ledger.expenseNad ?? 0);
   lines.push(`Month net ${formatNad(net)}. Season rain ${Math.round(state.seasonRainMm)} mm.`);
   return lines;

@@ -17,6 +17,27 @@ describe("calving and weaning", () => {
     expect(state.story.composition.calf).toBeGreaterThan(calvesBefore);
   });
 
+  it("calves about 90% of the cows across September and October", () => {
+    expect(CONFIG.story.monthlyCalvingFraction * CONFIG.calendar.calvingMonths.length).toBeCloseTo(0.9, 5);
+    const state = createGame(3300);
+    state.story = createStoryState(40);
+    state.story.composition.cow = 100;
+    state.story.composition.pregnant_heifer = 0;
+    state.story.composition.heifer = 0;
+    state.story.composition.calf = 0;
+    state.story.breedingPaused = false;
+    state.story.seasonEventsFired = [];
+    state.herd.condition = 80;
+    let born = 0;
+    for (const month of CONFIG.calendar.calvingMonths) {
+      state.date = { year: 2026, month, day: 5, hour: 6 };
+      const before = state.story.composition.calf;
+      tryCalving(state);
+      born += state.story.composition.calf - before;
+    }
+    expect(born).toBe(90);
+  });
+
   it("moves calves to heifers and tollies in May", () => {
     const state = createGame(3300);
     state.story = createStoryState(state.herd.headCount);

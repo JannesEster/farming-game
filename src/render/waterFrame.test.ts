@@ -21,6 +21,29 @@ describe("water round camera", () => {
     expect(framed.zoom).toBeLessThanOrEqual(1.5);
   });
 
+  it("keeps the top of a windmill in the phone view with the trough", () => {
+    const framed = frameWaterCheck({
+      farmerX: 100,
+      farmerY: 220,
+      troughX: 150,
+      troughY: 240,
+      also: [
+        { x: 40, y: 200 },
+        { x: 40, y: 200 - 182 },
+      ],
+      viewW: 390,
+      viewH: 520,
+      farmerWorldPx: 37,
+      minFarmerScreenPx: 48,
+      marginPx: 28,
+      minZoom: 0.05,
+      maxZoom: 2,
+    });
+    expect(framed.bothInView).toBe(true);
+    expect(framed.gearInView).toBe(true);
+    expect(framed.farmerScreenPx).toBeGreaterThanOrEqual(48);
+  });
+
   it("does not shrink the farmer to fit a walk that crosses the farm", () => {
     const framed = frameWaterCheck({
       farmerX: 0,

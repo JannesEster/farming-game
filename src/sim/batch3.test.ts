@@ -15,6 +15,7 @@ import { resetPlayerLoopForNewYear } from "./playerLoop";
 import { detectMilestones } from "../integration/goals";
 import { defaultFlowMeta } from "../integration/metaDefaults";
 import { parseSlotPayload, SAVE_FORMAT_VERSION } from "../integration/saveSlots";
+import { yearlyOfftake } from "./offtake";
 import {
   acknowledgeWaterRound,
   activePrompt,
@@ -41,6 +42,15 @@ import { freshDailyPlay, julyJobsBanner, tickDailyGoal } from "./workGrid";
 import type { GameState } from "./types";
 
 const flags = { restCamp: false, sellBeforeDrought: false, keepWaterRunning: false };
+
+function sellCarefulOfftake(state: GameState): void {
+  if (state.date.month !== 5 || state.date.day !== 2) return;
+  const offer = yearlyOfftake(state);
+  for (const line of offer.lines) {
+    const quote = quoteSale(state, line.stockClass, line.count, "auction");
+    if ("totalNad" in quote) applySale(state, quote);
+  }
+}
 
 function finishDueRound(state: GameState): void {
   const started = startWaterRound(state);
@@ -72,30 +82,34 @@ describe("season aims", () => {
     expect(noDash(julyJobsBanner())).toBe(true);
   });
 
-  it("marks the sale aim met only after a real sale covers May and June", () => {
+  it("marks the sale aim met when this year's weaners and culls cover the year", () => {
     const missed = createGame(44);
-    missed.date = { ...missed.date, month: 4, day: 1 };
+    missed.date = { ...missed.date, month: 5, day: 2 };
     tickPlayerLoop(missed);
-    missed.date = { ...missed.date, month: 5, day: 1 };
-    tickPlayerLoop(missed);
+    finalizeYearAims(missed);
     expect(missed.story?.playerLoop?.aims.rains.met).toBe(false);
+    const missedCard = yearAimLines(missed).find((row) => row.id === "saleBeforeMay");
+    expect(missedCard?.label).toContain("weaners and culls");
+    expect(noDash(missedCard?.label ?? "")).toBe(true);
 
     const met = createGame(45);
-    met.date = { ...met.date, month: 4, day: 1 };
-    const need = monthlyOperatingCosts(met).total * 2;
-    const quote = quoteSale(met, "ox", met.story?.composition.ox ?? 0, "auction");
-    expect("totalNad" in quote).toBe(true);
-    if (!("totalNad" in quote)) return;
-    expect(quote.totalNad).toBeGreaterThan(need);
-    applySale(met, quote);
+    met.date = { ...met.date, month: 5, day: 2 };
     tickPlayerLoop(met);
-    met.date = { ...met.date, month: 5, day: 1 };
+    const offer = yearlyOfftake(met);
+    expect(offer.head).toBeGreaterThan(0);
+    expect(offer.cashNad).toBeGreaterThanOrEqual(offer.yearBillNad);
+    for (const line of offer.lines) {
+      const quote = quoteSale(met, line.stockClass, line.count, "auction");
+      if ("totalNad" in quote) applySale(met, quote);
+    }
     tickPlayerLoop(met);
+    finalizeYearAims(met);
     expect(met.story?.playerLoop?.aims.rains.met).toBe(true);
     const card = yearAimLines(met).find((row) => row.id === "saleBeforeMay");
     expect(card?.met).toBe(true);
     expect(card?.detail).toContain("Sold");
     expect(noDash(card?.detail ?? "")).toBe(true);
+    expect(noDash(card?.label ?? "")).toBe(true);
   });
 });
 
@@ -124,7 +138,7 @@ describe("early warnings", () => {
     const prompt = activePrompt(state);
     expect(prompt?.kind).toBe("warning");
     if (prompt?.kind === "warning") {
-      expect(prompt.body).toContain("Sell stock");
+      expect(prompt.body).toContain("weaners and culls");
       expect(prompt.sale).not.toBeNull();
       expect(noDash(prompt.body)).toBe(true);
     }
@@ -233,19 +247,7 @@ describe("a careful year", () => {
       if (state.story?.playerLoop?.lickStatus === "due") {
         chooseSeasonLick(state, state.date.month >= 5 && state.date.month <= 10 ? "winter_protein_urea" : "summer_phosphate_p12");
       }
-      if (state.date.month === 4) {
-        const target = state.story?.playerLoop?.aims.rains.costTargetNad ?? 0;
-        const sold = state.story?.playerLoop?.saleIncomeBeforeMayNad ?? 0;
-        if (sold < target) {
-          for (const stockClass of ["tolly", "ox", "heifer", "stoor"] as const) {
-            const have = state.story?.composition[stockClass] ?? 0;
-            const keep = stockClass === "ox" ? 2 : 0;
-            if (have <= keep) continue;
-            const quote = quoteSale(state, stockClass, have - keep, "auction");
-            if ("totalNad" in quote) applySale(state, quote);
-          }
-        }
-      }
+      sellCarefulOfftake(state);
       const scale = dayScaleFor(state);
       const here = findCamp(state, state.herd.campId);
       const left = here ? campDaysRemaining(state.herd, here, state.date, CONFIG, scale) : 0;
@@ -492,18 +494,7 @@ describe("review fixes", () => {
             state.date.month >= 5 && state.date.month <= 10 ? "winter_protein_urea" : "summer_phosphate_p12",
           );
         }
-        if (state.date.month === 4) {
-          const target = state.story?.playerLoop?.aims.rains.costTargetNad ?? 0;
-          if (bookedSalesNad(state) < target) {
-            for (const stockClass of ["tolly", "ox", "heifer", "stoor"] as const) {
-              if (bookedSalesNad(state) >= target) break;
-              const have = state.story?.composition[stockClass] ?? 0;
-              if (have <= 0) continue;
-              const quote = quoteSale(state, stockClass, have, "auction");
-              if ("totalNad" in quote) applySale(state, quote);
-            }
-          }
-        }
+        sellCarefulOfftake(state);
         const scale = dayScaleFor(state);
         const here = findCamp(state, state.herd.campId);
         const left = here ? campDaysRemaining(state.herd, here, state.date, CONFIG, scale) : 0;

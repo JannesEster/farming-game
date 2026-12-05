@@ -104,7 +104,24 @@ export type GameConfig = {
      * is not charged as if it were 13,000 ha and 500 head.
      */
     operatingCostHaExponent: number;
+    /**
+     * assumption, tune by eye, not sourced.
+     * How strongly the monthly bill follows head count. The Reuben anchor
+     * (500 head) is unchanged. A lower number charges a small herd more.
+     */
     operatingCostHeadExponent: number;
+    /**
+     * assumption, tune by eye, not sourced.
+     * Share of the cow herd sold as culls once each sale season.
+     * Not a published Namibian cull rate.
+     */
+    offtakeCullShareOfCows: number;
+    /**
+     * assumption, tune by eye, not sourced.
+     * Heifers kept as replacements, as a share of the cows.
+     * Heifers above this are surplus weaners.
+     */
+    offtakeHeiferKeepShareOfCows: number;
     operatingCostShareLabour: number;
     operatingCostShareLick: number;
     operatingCostShareDiesel: number;
@@ -129,6 +146,11 @@ export type GameConfig = {
     stoorWeightMinKg: number;
     stoorWeightMaxKg: number;
     oxWeightMinKg: number;
+    /**
+     * S: NAU live marketing prices finished oxen in the 401 to 600 kg class.
+     * The game does not grow an ox past that class.
+     */
+    oxWeightMaxKg: number;
     /** S: Jannes and Reuben, farm data, 12 Nov 2026. Open heifer slaughter. */
     /**
      * Prices below are market-driven stand-ins. In the real app farmers enter
@@ -155,7 +177,11 @@ export type GameConfig = {
     gainFromKg: number;
     /** A. Month before calving when open heifers are marked pregnant. */
     heiferBreedingMonth: number;
-    /** A. Fraction of open heifers marked pregnant each season. */
+    /**
+     * assumption, tune by eye, not sourced.
+     * Share of open heifers marked pregnant each August.
+     * Not the NAU cow calving benchmark.
+     */
     heiferPregnancyFraction: number;
     /** A. Fraction of pregnant heifers that calve and join as cows. */
     heiferCalvingFraction: number;
@@ -192,6 +218,13 @@ export type GameConfig = {
     deathStartsDay: number;
     deathMaxCondition: number;
     dailyDeathRateAtZeroCondition: number;
+    /**
+     * S: NAU Large Stock Management benchmark, 90% calving for the year.
+     * namibian-livestock-lesson.md section 2.5 (NAU Large Stock Management, ch. 3).
+     * Split across September and October, so each month is half of 90%.
+     * The Meat Board's about-2012 sector strategy used 65% weaning south of the
+     * veterinary cordon. That is dated national planning, not this benchmark.
+     */
     monthlyCalvingFraction: number;
     weaningFraction: number;
     bullFraction: number;
@@ -416,6 +449,12 @@ export type GameConfig = {
     waterFarmerMinPx: number;
     /** assumption, tune by eye, not sourced. How long the trough walk takes on screen, in real milliseconds. */
     waterRoundWalkMs: number;
+    /** assumption, tune by eye, not sourced. Trough sits this many metres off the fence, into the camp. */
+    waterStandOffM: number;
+    /** assumption, tune by eye, not sourced. Pump sits this many metres beside the trough. */
+    waterPumpSpacingM: number;
+    /** assumption, tune by eye, not sourced. Trough width on screen during a water round. */
+    waterTroughMinScreenPx: number;
     /** assumption, tune by eye, not sourced. Warn when cash covers this many months or fewer at the current bill. */
     cashWarnMonths: number;
     /** assumption, tune by eye, not sourced. Warn again when cash covers this many months or fewer. */
@@ -448,6 +487,13 @@ export type GameConfig = {
      * and a year that stays on bare grass rates Struggling.
      */
     cashLossWeight: number;
+    /**
+     * assumption, tune by eye, not sourced.
+     * Points lost for selling breeding cows or pregnant heifers beyond the year's cull.
+     * Selling that whole breeding herd costs this many points. A cull inside the offtake costs none.
+     * Cash from those sales does not buy the points back.
+     */
+    breedingSaleWeight: number;
   };
 };
 
@@ -545,9 +591,15 @@ export const CONFIG: GameConfig = {
     operatingCostAnchorHectares: 13000,
     operatingCostAnchorHead: 500,
     operatingCostAnchorMonthlyNad: 90000,
-    // A. TODO: exponents are a fit, not a published NAU formula. See the type comment.
+    // A. TODO: the hectare exponent is a fit, not a published NAU formula. See the type comment.
     operatingCostHaExponent: 0.52,
+    // assumption, tune by eye, not sourced. The 500 head anchor is unchanged.
+    // Kept at 0.62. A trial at 0.80 only made a small herd cheaper.
     operatingCostHeadExponent: 0.62,
+    // assumption, tune by eye, not sourced. See GameConfig.economy.offtakeCullShareOfCows.
+    offtakeCullShareOfCows: 0.12,
+    // assumption, tune by eye, not sourced. See GameConfig.economy.offtakeHeiferKeepShareOfCows.
+    offtakeHeiferKeepShareOfCows: 0.37,
     // S-ish: Ox Production 2025 cost mix (labour, feeds, fuel, repairs, other).
     operatingCostShareLabour: 0.16,
     operatingCostShareLick: 0.2,
@@ -559,8 +611,10 @@ export const CONFIG: GameConfig = {
     // S: Reuben Nov 2026 ~N$30/L diesel (NAU sheet: N$21.36/L).
     dieselNadPerLitre: 30,
     // S-ish: Reuben state vets, admin only; NAU cites N$9,815/yr private visit on 488 head.
+    // Already inside the 36% other share of the running-cost anchor. Not a second charge.
     stateVetAdminNadPerMonth: 150,
     // S: NAU Medicine & Veterinary N$75,876/yr ÷ 488 head.
+    // Already inside the 36% other share. Not added again per head.
     vaccineNadPerHeadPerYear: 155.5,
     // S: NAU feeds N$183,036/yr ÷ 488 head ÷ 12.
     lickNadPerHeadPerMonth: 31.25,
@@ -582,6 +636,8 @@ export const CONFIG: GameConfig = {
     stoorWeightMinKg: 300,
     stoorWeightMaxKg: 399,
     oxWeightMinKg: 400,
+    // S: NAU live marketing class 401 to 600 kg. See GameConfig.cattle.oxWeightMaxKg.
+    oxWeightMaxKg: 600,
     heiferOpenNadPerKgLive: 28,
     heiferPregnantNadPerKgLive: 34,
     tollyNadPerKgWetSeason: 38,
@@ -593,7 +649,8 @@ export const CONFIG: GameConfig = {
     gainKgPerDayFrom250: 0.6,
     gainFromKg: 250,
     heiferBreedingMonth: 8,
-    heiferPregnancyFraction: 0.35,
+    // assumption, tune by eye, not sourced. Was 0.35. See GameConfig.cattle.heiferPregnancyFraction.
+    heiferPregnancyFraction: 0.6,
     heiferCalvingFraction: 0.9,
   },
 
@@ -649,8 +706,8 @@ export const CONFIG: GameConfig = {
     deathMaxCondition: 12,
     // A: share of herd lost per day at critical condition on bare veld.
     dailyDeathRateAtZeroCondition: 0.012,
-    // A: monthly calving as fraction of cows in calving season.
-    monthlyCalvingFraction: 0.12,
+    // S: 90% calving for the year, half in each of September and October. See the type comment.
+    monthlyCalvingFraction: 0.45,
     weaningFraction: 0.85,
     bullFraction: 0.03,
     oxFraction: 0.05,
@@ -848,6 +905,9 @@ export const CONFIG: GameConfig = {
     waterApproachTiles: 8,
     waterFarmerMinPx: 48,
     waterRoundWalkMs: 2800,
+    waterStandOffM: 18,
+    waterPumpSpacingM: 10,
+    waterTroughMinScreenPx: 128,
     cashWarnMonths: 4,
     cashWarnUrgentMonths: 2,
     grassWarnDays: 2,
@@ -862,6 +922,8 @@ export const CONFIG: GameConfig = {
     conditionDropWeight: 1,
     conditionDropCap: 30,
     cashLossWeight: 25,
+    // assumption, tune by eye, not sourced. See GameConfig.score.breedingSaleWeight.
+    breedingSaleWeight: 80,
   },
 };
 
