@@ -8,7 +8,8 @@ import type { LickChoice, MaintenanceMode, PumpChoice, WorkJobId, WorkPriority }
 import { setWorkPriority, WORK_JOB_LABELS, defaultWorkGrid, julyWaterLine } from "../sim/workGrid";
 import { buildWorkerHouse, countWorkerHouses, freeWorkerHouseSlots } from "../sim/housing";
 import { STEP3A } from "../sim/step3aConfig";
-import { hireFarmhand } from "../sim/workers";
+import { buyHorse, hireWorker, releaseWorker, repairBreak, text, wageBill } from "../sim/depth2";
+import { monthlyOperatingCosts } from "../sim/economy";
 import type { GameState } from "../sim/types";
 
 export type OpsFocus = "default" | "event" | "grid" | "levers";
@@ -53,6 +54,12 @@ export function mountOpsSheet(options: {
         <p class="extra warn" id="ops-event-ignore"></p>
         <div id="ops-event-actions"></div>
       </div>
+      <h3 class="ops-heading ops-hide-on-event-focus ops-hide-on-lever-focus" id="ops-heading-people">People</h3>
+      <p class="extra ops-hide-on-event-focus ops-hide-on-lever-focus" id="ops-farmhand-status"></p>
+      <p class="extra ops-hide-on-event-focus ops-hide-on-lever-focus" id="ops-housing-status"></p>
+      <div id="ops-crew" class="ops-hide-on-event-focus ops-hide-on-lever-focus"></div>
+      <button type="button" class="pill-btn ghost ops-hide-on-event-focus ops-hide-on-lever-focus" id="ops-hire-btn">Hire a farmhand</button>
+      <button type="button" class="pill-btn ghost ops-hide-on-event-focus ops-hide-on-lever-focus" id="ops-build-house-btn">Build worker house (${formatNad(STEP3A.workerHouseBuildCostNad)})</button>
       <h3 class="ops-heading ops-hide-on-event-focus ops-hide-on-lever-focus" id="ops-heading-grid">Jobs</h3>
       <p class="extra ops-hide-on-event-focus ops-hide-on-lever-focus" id="ops-july"></p>
       <div class="work-grid ops-hide-on-event-focus ops-hide-on-lever-focus" id="work-grid"></div>
@@ -64,10 +71,15 @@ export function mountOpsSheet(options: {
         </select>
       </label>
       <p class="extra ops-hide-on-event-focus ops-hide-on-lever-focus" id="ops-goal"></p>
-      <p class="extra ops-hide-on-event-focus ops-hide-on-lever-focus" id="ops-farmhand-status"></p>
-      <p class="extra ops-hide-on-event-focus ops-hide-on-lever-focus" id="ops-housing-status"></p>
-      <button type="button" class="pill-btn ghost ops-hide-on-event-focus ops-hide-on-lever-focus" id="ops-hire-btn">Hire farmhand (N$${Math.round(CONFIG.economy.farmhandMonthlyCashNad).toLocaleString("en-NA")}/mo)</button>
-      <button type="button" class="pill-btn ghost ops-hide-on-event-focus ops-hide-on-lever-focus" id="ops-build-house-btn">Build worker house (${formatNad(STEP3A.workerHouseBuildCostNad)})</button>
+      <h3 class="ops-heading ops-hide-on-event-focus ops-hide-on-lever-focus" id="ops-heading-horses">Horses</h3>
+      <p class="extra ops-hide-on-event-focus ops-hide-on-lever-focus" id="ops-horse-status"></p>
+      <div id="ops-horses" class="ops-hide-on-event-focus ops-hide-on-lever-focus"></div>
+      <button type="button" class="pill-btn ghost ops-hide-on-event-focus ops-hide-on-lever-focus" id="ops-buy-horse">Buy a horse</button>
+      <h3 class="ops-heading ops-hide-on-event-focus ops-hide-on-lever-focus" id="ops-heading-breaks">Breaks</h3>
+      <div id="ops-breaks" class="ops-hide-on-event-focus ops-hide-on-lever-focus"></div>
+      <h3 class="ops-heading ops-hide-on-event-focus" id="ops-heading-money">Money</h3>
+      <p class="extra ops-hide-on-event-focus" id="ops-money"></p>
+      <button type="button" class="pill-btn ghost ops-hide-on-event-focus" id="ops-lang">Afrikaans</button>
       <h3 class="ops-heading" id="ops-heading-levers">Other costs</h3>
       <label class="market-field ops-hide-on-grid-focus">Water pumping
         <select id="lever-pump">
@@ -98,6 +110,13 @@ export function mountOpsSheet(options: {
   const closeBtn = sheet.querySelector<HTMLButtonElement>("#ops-close")!;
   const hireBtn = sheet.querySelector<HTMLButtonElement>("#ops-hire-btn")!;
   const buildHouseBtn = sheet.querySelector<HTMLButtonElement>("#ops-build-house-btn")!;
+  const buyHorseBtn = sheet.querySelector<HTMLButtonElement>("#ops-buy-horse")!;
+  const langBtn = sheet.querySelector<HTMLButtonElement>("#ops-lang")!;
+  const crewEl = sheet.querySelector<HTMLElement>("#ops-crew")!;
+  const horseEl = sheet.querySelector<HTMLElement>("#ops-horses")!;
+  const horseStatus = sheet.querySelector<HTMLElement>("#ops-horse-status")!;
+  const breakEl = sheet.querySelector<HTMLElement>("#ops-breaks")!;
+  const moneyEl = sheet.querySelector<HTMLElement>("#ops-money")!;
   const housingStatus = sheet.querySelector<HTMLElement>("#ops-housing-status")!;
   const workGridEl = sheet.querySelector<HTMLElement>("#work-grid")!;
   const goalEl = sheet.querySelector<HTMLElement>("#ops-goal")!;
@@ -166,28 +185,94 @@ export function mountOpsSheet(options: {
       goalEl.textContent = play.goalMet ? `Today: ${play.goalText} (done)` : `Today: ${play.goalText}`;
     }
     julyEl.textContent = julyWaterLine();
-    const fh = state.story?.farmhand;
     const presence = state.story?.farmhandPresence;
     const houses = countWorkerHouses(state);
     const free = freeWorkerHouseSlots(state);
+    const crew = state.story?.crew ?? [];
+    const pay = wageBill(state);
     housingStatus.textContent = `${houses} worker house(s), ${free} free slot(s).`;
-    if (fh?.hired) {
-      hireBtn.hidden = true;
-      farmhandStatus.textContent = presence
-        ? `Piet: ${presence.activityLabel}`
-        : "Piet is on the farm.";
-    } else {
-      hireBtn.hidden = false;
-      hireBtn.disabled = free < 1;
-      farmhandStatus.textContent =
-        free < 1
-          ? "No free worker house. Build one before hiring."
-          : "No farmhand hired yet.";
+    hireBtn.textContent = `${text(state, "hire")} (N$${Math.round(pay.workers ? pay.total / Math.max(1, pay.workers) : CONFIG.crewUpkeep.workerCashWageNadPerMonth + CONFIG.crewUpkeep.workerRationNadPerMonth).toLocaleString("en-NA")}/mo)`;
+    hireBtn.hidden = crew.length >= CONFIG.crewUpkeep.maxWorkers;
+    hireBtn.disabled = free < 1;
+    farmhandStatus.textContent =
+      crew.length === 0
+        ? free < 1
+          ? text(state, "noHouse")
+          : state.story?.uiLang === "af"
+            ? "Geen plaaswerker nie. Jy doen elke taak self, en die dag raak vol."
+            : "No farmhand yet. You do every job, and the day fills up."
+        : presence
+          ? `${crew[0]?.name ?? "Piet"}: ${presence.activityLabel}`
+          : crew.map((worker) => worker.name).join(", ");
+    crewEl.replaceChildren();
+    for (const worker of crew) {
+      const row = document.createElement("p");
+      row.className = "extra";
+      const jobs = worker.jobsLeft;
+      row.textContent = `${worker.name}. ${text(state, "wageLine")} N$${Math.round(CONFIG.crewUpkeep.workerCashWageNadPerMonth).toLocaleString("en-NA")}, ${text(state, "rationLine")} N$${Math.round(CONFIG.crewUpkeep.workerRationNadPerMonth).toLocaleString("en-NA")}. ${jobs} ${text(state, "jobsLeft")}.`;
+      const letGo = document.createElement("button");
+      letGo.type = "button";
+      letGo.className = "pill-btn ghost";
+      letGo.textContent = text(state, "letGo");
+      letGo.addEventListener("click", () => {
+        const res = releaseWorker(state, worker.id);
+        options.onToast(res.message);
+        if (res.ok) options.onChange();
+        refresh(state);
+      });
+      row.appendChild(letGo);
+      crewEl.appendChild(row);
     }
-    const builtAlt = state.features.some(
-      (f) => f.kind === "worker_house" && f.x === STEP3A.workerHouseBuildTile.x && f.y === STEP3A.workerHouseBuildTile.y,
-    );
-    buildHouseBtn.hidden = builtAlt;
+    buildHouseBtn.hidden = houses >= 6;
+    const horses = state.story?.horses ?? [];
+    horseStatus.textContent =
+      horses.length === 0
+        ? state.story?.uiLang === "af"
+          ? "Geen perd nie. 'n Tropskuif te voet is stadiger."
+          : "No horse. A herd move on foot is slower."
+        : horses
+            .map((horse) => `${horse.name}: ${horse.lame ? text(state, "horseLame") : text(state, "horseSound")}`)
+            .join(". ");
+    horseEl.replaceChildren();
+    buyHorseBtn.textContent = `${text(state, "buyHorse")} (${formatNad(CONFIG.crewUpkeep.horsePurchaseNad)})`;
+    buyHorseBtn.hidden = horses.length >= CONFIG.crewUpkeep.maxHorses;
+    breakEl.replaceChildren();
+    const breaks = state.story?.breaks ?? [];
+    if (breaks.length === 0) {
+      const quiet = document.createElement("p");
+      quiet.className = "extra";
+      quiet.textContent = state.story?.uiLang === "af" ? "Niks is stukkend nie." : "Nothing is broken.";
+      breakEl.appendChild(quiet);
+    }
+    for (const item of breaks) {
+      const row = document.createElement("p");
+      row.className = "extra";
+      row.textContent = `${item.kind} ${formatNad(item.repairNad)}`;
+      const fix = document.createElement("button");
+      fix.type = "button";
+      fix.className = "pill-btn ghost";
+      fix.textContent = text(state, "repair");
+      fix.addEventListener("click", () => {
+        const res = repairBreak(state, item.id);
+        options.onToast(res.message);
+        if (res.ok) options.onChange();
+        refresh(state);
+      });
+      row.appendChild(fix);
+      breakEl.appendChild(row);
+    }
+    const bill = monthlyOperatingCosts(state);
+    moneyEl.textContent = [
+      `${text(state, "wageLine")} ${formatNad(bill.wages)}`,
+      `${text(state, "rationLine")} ${formatNad(bill.rations)}`,
+      `Lick ${formatNad(bill.lick)}`,
+      `Diesel ${formatNad(bill.diesel)}`,
+      `Repairs ${formatNad(bill.repairs)}`,
+      `Horses ${formatNad(bill.horses)}`,
+      `Other ${formatNad(bill.other)}`,
+      `Total ${formatNad(bill.total)}`,
+    ].join(". ");
+    langBtn.textContent = text(state, "langToggle");
     renderWorkGrid(state);
     const levers = state.story?.costLevers;
     if (levers) {
@@ -266,9 +351,22 @@ export function mountOpsSheet(options: {
   closeBtn.addEventListener("click", close);
   hireBtn.addEventListener("click", () => {
     const state = options.getState();
-    const res = hireFarmhand(state);
+    const res = hireWorker(state);
     options.onToast(res.message);
     if (res.ok) options.onChange();
+    refresh(state);
+  });
+  buyHorseBtn.addEventListener("click", () => {
+    const state = options.getState();
+    const res = buyHorse(state);
+    options.onToast(res.message);
+    if (res.ok) options.onChange();
+    refresh(state);
+  });
+  langBtn.addEventListener("click", () => {
+    const state = options.getState();
+    if (state.story) state.story.uiLang = state.story.uiLang === "af" ? "en" : "af";
+    options.onChange();
     refresh(state);
   });
   const spendBox = sheet.querySelector<HTMLElement>("#ops-spend-confirm")!;

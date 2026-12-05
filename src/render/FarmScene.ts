@@ -32,6 +32,7 @@ import {
   type PlayerPrompt,
 } from "../sim/playerLoop";
 import { defaultWorkGrid, setWorkPriority, tickFarmhandWorld, WORK_JOB_LABELS } from "../sim/workGrid";
+import { buyHorse, forceBreak, herderHasSoundHorse, repairBreak } from "../sim/depth2";
 import { hireFarmhand } from "../sim/workers";
 import type { DayLengthSeconds } from "../sim/clock";
 import { driveSlowsClock, herdInTransit, herdMoveActive, herdWorldTile, pathTangent } from "../sim/transit";
@@ -206,6 +207,7 @@ import {
   WATER_TANK_HEIGHT_METRES,
   WHEEL_DIAMETER_METRES,
   WINDMILL_HEIGHT_METRES,
+  displayScaleForFile,
   uniformScale,
 } from "./worldScale";
 import {
@@ -304,6 +306,8 @@ export class FarmScene extends Phaser.Scene {
   private market!: MarketSheet;
   private ops!: OpsSheet;
   private farmhandSprite?: Phaser.GameObjects.Image;
+  private horseSprite?: Phaser.GameObjects.Image;
+  private brokenFenceSprite?: Phaser.GameObjects.Image;
   private farmerSprite?: Phaser.GameObjects.Image;
   private farmerNameTag?: Phaser.GameObjects.Text;
   private farmhandLastPos = { x: 0, y: 0 };
@@ -561,6 +565,17 @@ export class FarmScene extends Phaser.Scene {
     this.farmhandSprite = this.add.image(0, 0, SPRITE_KEYS.farmhand);
     this.farmhandSprite.setOrigin(0.5, 0.92);
     this.farmhandSprite.setVisible(false);
+    if (this.textures.exists(v2Key("prop-horse-rider-se.png"))) {
+      this.horseSprite = this.add.image(0, 0, v2Key("prop-horse-rider-se.png"));
+      this.horseSprite.setOrigin(0.55, 0.98);
+      this.horseSprite.setVisible(false);
+      this.horseSprite.setDepth(25000);
+    }
+    if (this.textures.exists(v2Key("fence-broken.png"))) {
+      this.brokenFenceSprite = this.add.image(0, 0, v2Key("fence-broken.png"));
+      this.brokenFenceSprite.setOrigin(0.42, 0.92);
+      this.brokenFenceSprite.setVisible(false);
+    }
     this.farmhandNameTag = this.add
       .text(0, 0, "Piet", {
         fontFamily: "system-ui, sans-serif",
@@ -1964,6 +1979,22 @@ export class FarmScene extends Phaser.Scene {
         return prompt.kind;
       },
       prompt: () => activePrompt(this.state),
+      settleOpenPrompt: () => {
+        const prompt = activePrompt(this.state);
+        if (!prompt) return null;
+        if (prompt.kind === "water") {
+          if (this.state.story?.playerLoop?.waterStatus === "due") startWaterRound(this.state);
+          pumpWaterRound(this.state, 100000);
+          acknowledgeWaterRound(this.state);
+        } else if (prompt.kind === "lick") {
+          chooseSeasonLick(this.state, prompt.recommended);
+        } else if (prompt.kind === "warning") {
+          dismissWarning(this.state, prompt.key);
+        }
+        this.syncHud();
+        this.syncPlayerPrompt();
+        return prompt.kind;
+      },
       finishWaterRound: () => {
         if (this.state.story?.playerLoop?.waterStatus === "due") startWaterRound(this.state);
         pumpWaterRound(this.state, 100000);
@@ -2004,6 +2035,81 @@ export class FarmScene extends Phaser.Scene {
         this.market.close();
         return true;
       },
+      closeOps: () => {
+        this.ops.close();
+        return true;
+      },
+      hireHand: () => hireFarmhand(this.state),
+      buyHorse: () => buyHorse(this.state),
+      forceWindmillBreak: () => {
+        const point = this.state.farmWaterPoints?.[0];
+        if (!point) return null;
+        const item = forceBreak(this.state, "windmill", point.id);
+        this.syncDepth2Art();
+        return item;
+      },
+      repairFirstBreak: () => {
+        const id = this.state.story?.breaks?.[0]?.id;
+        if (!id) return { ok: false, message: "Nothing to repair." };
+        const res = repairBreak(this.state, id);
+        this.syncDepth2Art();
+        return res;
+      },
+      showWindmillTrouble: () => {
+        const point = this.state.farmWaterPoints?.[0];
+        if (!point) return false;
+        forceBreak(this.state, "windmill", point.id);
+        this.syncDepth2Art();
+        const mill = this.propSprites.find(
+          (sprite) => sprite.getData("waterRole") === "windmill" && sprite.getData("waterPointId") === point.id,
+        );
+        if (mill) this.pinCapture(mill.x, mill.y - 36, 0.62);
+        else this.frameTiles([point.tile], 0.55);
+        this.hud.showEventCard(
+          "Windmill stopped",
+          "The windmill has stopped pumping. The trough will run dry and condition will fall until someone repairs it.",
+        );
+        return true;
+      },
+      repairShownBreak: () => {
+        const id = this.state.story?.breaks?.[0]?.id;
+        if (!id) return { ok: false, message: "Nothing to repair." };
+        const res = repairBreak(this.state, id);
+        this.syncDepth2Art();
+        this.hud.showEventCard("Repaired", res.message);
+        return res;
+      },
+      startHorseMove: () => {
+        if ((this.state.story?.horses?.length ?? 0) === 0) {
+          this.state.cashNad += 20000;
+          buyHorse(this.state);
+        }
+        const dest = this.state.camps.find((camp) => camp.id !== this.state.herd.campId && camp.id >= 0);
+        if (!dest) return { ok: false };
+        this.state.date.hour = 8;
+        const result = moveHerd(this.state, dest.id);
+        for (let i = 0; i < 12; i += 1) tickHerdingRealtime(this.state, 400, "x1");
+        this.placeHerd(performance.now());
+        this.placeFarmhand();
+        this.placeFarmer();
+        this.syncDepth2Art();
+        if (this.horseSprite?.visible) this.pinCapture(this.horseSprite.x, this.horseSprite.y - 20, 0.78);
+        else this.frameHerdForCapture(1.1);
+        return {
+          ok: result.ok,
+          mounted: Boolean(this.state.herd.transit?.mounted),
+          horse: Boolean(this.horseSprite?.visible),
+        };
+      },
+      focusBreak: () => {
+        const point = this.state.farmWaterPoints?.[0];
+        if (!point) return false;
+        const tile = point.tile;
+        const center = tileCenter(tile.x, tile.y, this.layout, this.groundTileW, this.groundTileH);
+        this.cameras.main.centerOn(center.x, center.y);
+        this.clampScroll();
+        return true;
+      },
       snapshot: () => {
         const loop = this.state.story?.playerLoop;
         return {
@@ -2023,6 +2129,10 @@ export class FarmScene extends Phaser.Scene {
           letters: this.state.notifications?.letters.length ?? 0,
           letterTitles: (this.state.notifications?.letters ?? []).map((letter) => letter.title),
           prompt: activePrompt(this.state)?.kind ?? null,
+          wages: Math.round(this.state.story?.crew?.length ? (this.state.story.crew.length * CONFIG.crewUpkeep.workerCashWageNadPerMonth) : 0),
+          breaks: (this.state.story?.breaks ?? []).map((item) => item.kind),
+          horses: (this.state.story?.horses ?? []).map((horse) => ({ name: horse.name, lame: horse.lame })),
+          crew: (this.state.story?.crew ?? []).map((worker) => worker.name),
         };
       },
     };
@@ -2153,6 +2263,7 @@ export class FarmScene extends Phaser.Scene {
     this.placeHerd(time);
     this.placeFarmhand();
     this.placeFarmer();
+    this.syncDepth2Art();
     this.frameWaterRound();
     this.refreshCampLabelScale();
     this.cullProps();
@@ -4692,6 +4803,48 @@ export class FarmScene extends Phaser.Scene {
       workerAtHomeAtNight(this.state) &&
       hourOk
     );
+  }
+
+  private syncDepth2Art(): void {
+    const brokenWind = new Set(
+      (this.state.story?.breaks ?? [])
+        .filter((item) => item.kind === "windmill" || item.kind === "solar_pump")
+        .map((item) => item.ref),
+    );
+    for (const sprite of this.propSprites) {
+      if (sprite.getData("waterRole") !== "windmill") continue;
+      const pointId = sprite.getData("waterPointId") as string | undefined;
+      const broken = pointId ? brokenWind.has(pointId) : false;
+      const file = broken ? "prop-windmill-broken.png" : "prop-windmill-reservoir.png";
+      const key = v2Key(file);
+      if (this.textures.exists(key) && sprite.texture.key !== key) sprite.setTexture(key);
+    }
+    const fence = (this.state.story?.breaks ?? []).find((item) => item.kind === "fence");
+    if (this.brokenFenceSprite) {
+      if (!fence) {
+        this.brokenFenceSprite.setVisible(false);
+      } else {
+        const camp = this.state.camps.find((item) => String(item.id) === fence.ref);
+        const at = camp?.anchor ?? { x: this.state.width / 2, y: this.state.height / 2 };
+        const center = tileCenter(at.x, at.y, this.layout, this.groundTileW, this.groundTileH);
+        this.brokenFenceSprite.setPosition(center.x, center.y);
+        this.brokenFenceSprite.setVisible(true);
+        this.brokenFenceSprite.setDepth(12 + center.y * 0.04);
+      }
+    }
+    const transit = this.state.herd.transit;
+    const mounted = Boolean(transit?.mounted) || (transit?.herder ? herderHasSoundHorse(this.state, transit.herder) : false);
+    const rider = transit?.herder === "piet" ? this.farmhandSprite : this.farmerSprite;
+    if (this.horseSprite && mounted && rider?.visible) {
+      this.horseSprite.setPosition(rider.x, rider.y);
+      const horseScale = displayScaleForFile("prop-horse-rider-se.png") ?? rider.scaleX * 2;
+      this.horseSprite.setScale(horseScale);
+      this.horseSprite.setDepth(rider.depth + 1);
+      this.horseSprite.setVisible(true);
+      rider.setVisible(false);
+    } else {
+      this.horseSprite?.setVisible(false);
+    }
   }
 
   private placeFarmhand(): void {

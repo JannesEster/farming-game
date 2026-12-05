@@ -13,13 +13,14 @@ import type { GameState } from "./types";
 import type { FarmWaterPoint, HerdComposition } from "./storyTypes";
 import { STEP3B } from "./step3bConfig";
 
+import { ensureDepth2 } from "./depth2";
 import { ensureAnimals } from "./animals";
 import { defaultDrinkingTrip } from "./water";
 import { defaultBakkieRun } from "./bakkie";
 import { generateFarm } from "./generate";
 import { usesMetreCoords } from "./metreFarm";
 
-export const GAME_STATE_VERSION = 11;
+export const GAME_STATE_VERSION = 12;
 
 function isOldTileSave(state: GameState): boolean {
   if (usesMetreCoords(state)) return false;
@@ -221,6 +222,21 @@ export function migrateState(state: GameState): GameState {
     if (state.herd.transit.approachProgress === undefined) state.herd.transit.approachProgress = 1;
   }
   if (state.story) {
+    if (state.story.crew === undefined) {
+      // A version 7 save opens with one farmhand and no horse. Housing is the cottage already on the farm.
+      state.story.crew = [
+        {
+          id: "hand-1",
+          name: "Piet",
+          jobsLeft: CONFIG.crewUpkeep.jobsPerWorkerPerDay,
+          task: "",
+        },
+      ];
+      state.story.farmhand.hired = true;
+      state.story.farmhand.wageCashNad = CONFIG.crewUpkeep.workerCashWageNadPerMonth;
+      state.story.horses = [];
+    }
+    ensureDepth2(state);
     if (!state.story.animals) state.story.animals = [];
     if (state.story.cutOut === undefined) state.story.cutOut = null;
     if (!state.story.selectedAnimalIds) state.story.selectedAnimalIds = [];

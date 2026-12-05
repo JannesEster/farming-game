@@ -359,6 +359,6 @@ describe("save migration", () => {
     expect(loaded?.lastUsefulRain).toBeNull();
     expect(loaded?.camps.every((item) => item.restDaysAfterRain === 0 && item.restOwedAfterRain === false)).toBe(true);
     expect(loaded?.story?.restWarnCampId).toBeNull();
-    expect(loaded?.stateVersion).toBe(11);
+    expect(loaded?.stateVersion).toBe(12);
   });
 });

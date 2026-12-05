@@ -24,6 +24,7 @@ import { DEFAULT_PLAYER_DISPLAY_NAME } from "./playerName";
 import { tickPlayerLoop } from "./playerLoop";
 import { defaultWorkGrid, freshDailyPlay, tickDailyGoal, tickFarmhandWorld } from "./workGrid";
 import { tickPeopleSchedule } from "./people";
+import { ensureDepth2, tickUpkeepDay } from "./depth2";
 import { tickFarmhand } from "./workers";
 import { tickHerdWaterDay } from "./water";
 import { isLastGameDayOfMonth } from "./calendar";
@@ -58,8 +59,16 @@ export function createStoryState(headCount: number, config: GameConfig = CONFIG)
       hired: false,
       job: null,
       daysUntilPayroll: config.economy.payrollIntervalDays,
-      wageCashNad: config.economy.farmhandMonthlyCashNad,
+      wageCashNad: config.crewUpkeep.workerCashWageNadPerMonth,
     },
+    uiLang: "en",
+    crew: [],
+    horses: [],
+    breaks: [],
+    playerJobsLeft: config.crewUpkeep.playerJobsPerDay,
+    repairsPaidThisMonth: 0,
+    autoRepairNad: 0,
+    horseVetNad: 0,
     breedingPaused: false,
     supplementDaysLeft: 0,
     lastMonthKey: "",
@@ -130,6 +139,8 @@ export function afterFeedDay(
     );
   }
 
+  ensureDepth2(state);
+  tickUpkeepDay(state, config);
   tickInfrastructureWear(state, config);
   tickDailyEscapes(state);
   tickLickCondition(state, config);

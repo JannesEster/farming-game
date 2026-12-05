@@ -1,6 +1,7 @@
 import { CONFIG, type GameConfig } from "./config";
 import { calvingFromPregnantHeifers } from "./cattleClasses";
 import { addDays, daysInMonth, isRainyMonth } from "./calendar";
+import { foldUncrewedRepairs, clearMonthUpkeep } from "./depth2";
 import { chargeMonthlyCosts, syncHeadFromComposition } from "./economy";
 import { buildMonthDiaryBody } from "./monthDiary";
 import type { CalendarDate } from "./types";
@@ -117,7 +118,9 @@ export function closeMonth(state: GameState, config: GameConfig = CONFIG): void 
   const key = monthKey(state.date);
   if (story.lastMonthKey === key) return;
   story.lastMonthKey = key;
+  foldUncrewedRepairs(state);
   const costs = chargeMonthlyCosts(state, config);
+  clearMonthUpkeep(state);
   const lines: string[] = [];
   const transition = monthPhaseTransitionLine(state.date, config);
   if (transition) lines.push(transition);

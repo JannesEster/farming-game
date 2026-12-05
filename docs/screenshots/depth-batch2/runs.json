@@ -1,0 +1,346 @@
+{
+  "before": {
+    "note": "Fix batch 4 careful run, before workers, horses, and upkeep.",
+    "year5Cash": 2204640,
+    "year2Income": 591067,
+    "year2Spend": 293631
+  },
+  "runs": [
+    {
+      "mode": "careful",
+      "crew": 2,
+      "horses": 2,
+      "years": [
+        {
+          "year": 1,
+          "cash": 702386,
+          "income": 596280,
+          "expense": 319064,
+          "costs": {
+            "wages": 60060,
+            "rations": 14300,
+            "labour": 74360,
+            "lick": 57532,
+            "diesel": 50259,
+            "repairs": 23172,
+            "horses": 15000,
+            "other": 78341,
+            "total": 283664
+          },
+          "head": 132,
+          "cows": 78,
+          "condition": 95.3,
+          "score": 100
+        },
+        {
+          "year": 2,
+          "cash": 979202,
+          "income": 609842,
+          "expense": 333026,
+          "costs": {
+            "wages": 65520,
+            "rations": 15600,
+            "labour": 81120,
+            "lick": 66794,
+            "diesel": 54828,
+            "repairs": 18261,
+            "horses": 15000,
+            "other": 93123,
+            "total": 314126
+          },
+          "head": 144,
+          "cows": 85,
+          "condition": 100,
+          "score": 100
+        },
+        {
+          "year": 3,
+          "cash": 1299449,
+          "income": 660165,
+          "expense": 339918,
+          "costs": {
+            "wages": 65520,
+            "rations": 15600,
+            "labour": 81120,
+            "lick": 70377,
+            "diesel": 54828,
+            "repairs": 25020,
+            "horses": 16600,
+            "other": 97323,
+            "total": 328668
+          },
+          "head": 157,
+          "cows": 93,
+          "condition": 100,
+          "score": 100
+        },
+        {
+          "year": 4,
+          "cash": 1665393,
+          "income": 717309,
+          "expense": 351365,
+          "costs": {
+            "wages": 65520,
+            "rations": 15600,
+            "labour": 81120,
+            "lick": 74326,
+            "diesel": 54828,
+            "repairs": 26272,
+            "horses": 15000,
+            "other": 105319,
+            "total": 341865
+          },
+          "head": 172,
+          "cows": 102,
+          "condition": 100,
+          "score": 100
+        },
+        {
+          "year": 5,
+          "cash": 2073308,
+          "income": 786383,
+          "expense": 378468,
+          "costs": {
+            "wages": 65520,
+            "rations": 15600,
+            "labour": 81120,
+            "lick": 78650,
+            "diesel": 54828,
+            "repairs": 16056,
+            "horses": 15000,
+            "other": 112314,
+            "total": 342968
+          },
+          "head": 188,
+          "cows": 112,
+          "condition": 100,
+          "score": 100
+        }
+      ]
+    },
+    {
+      "mode": "none",
+      "crew": 0,
+      "horses": 0,
+      "years": [
+        {
+          "year": 1,
+          "cash": 427624,
+          "income": 299718,
+          "expense": 297264,
+          "costs": {
+            "wages": 0,
+            "rations": 0,
+            "labour": 41485,
+            "lick": 56001,
+            "diesel": 50259,
+            "repairs": 55729,
+            "horses": 0,
+            "other": 93341,
+            "total": 296814
+          },
+          "head": 132,
+          "cows": 78,
+          "condition": 0,
+          "score": 12
+        },
+        {
+          "year": 2,
+          "cash": 220422,
+          "income": 109518,
+          "expense": 316719,
+          "costs": {
+            "wages": 0,
+            "rations": 0,
+            "labour": 36718,
+            "lick": 49567,
+            "diesel": 54828,
+            "repairs": 92542,
+            "horses": 0,
+            "other": 82615,
+            "total": 316269
+          },
+          "head": 107,
+          "cows": 69,
+          "condition": 0,
+          "score": 19
+        },
+        {
+          "year": 3,
+          "cash": -40095,
+          "income": 65480,
+          "expense": 325997,
+          "costs": {
+            "wages": 0,
+            "rations": 0,
+            "labour": 32358,
+            "lick": 43685,
+            "diesel": 54828,
+            "repairs": 121422,
+            "horses": 0,
+            "other": 72804,
+            "total": 325097
+          },
+          "head": 94,
+          "cows": 61,
+          "condition": 0,
+          "score": 17
+        },
+        {
+          "year": 4,
+          "cash": -324111,
+          "income": 55379,
+          "expense": 339395,
+          "costs": {
+            "wages": 0,
+            "rations": 0,
+            "labour": 29885,
+            "lick": 40344,
+            "diesel": 54828,
+            "repairs": 147097,
+            "horses": 0,
+            "other": 67241,
+            "total": 339395
+          },
+          "head": 84,
+          "cows": 54,
+          "condition": 0,
+          "score": 42
+        },
+        {
+          "year": 5,
+          "cash": -625062,
+          "income": 51622,
+          "expense": 352573,
+          "costs": {
+            "wages": 0,
+            "rations": 0,
+            "labour": 27871,
+            "lick": 37622,
+            "diesel": 54828,
+            "repairs": 169543,
+            "horses": 0,
+            "other": 62709,
+            "total": 352573
+          },
+          "head": 75,
+          "cows": 48,
+          "condition": 0,
+          "score": 42
+        }
+      ]
+    },
+    {
+      "mode": "big",
+      "crew": 6,
+      "horses": 4,
+      "years": [
+        {
+          "year": 1,
+          "cash": 344666,
+          "income": 596280,
+          "expense": 676784,
+          "costs": {
+            "wages": 180180,
+            "rations": 42900,
+            "labour": 223080,
+            "lick": 57532,
+            "diesel": 50259,
+            "repairs": 23172,
+            "horses": 30000,
+            "other": 63341,
+            "total": 417384
+          },
+          "head": 132,
+          "cows": 78,
+          "condition": 95.3,
+          "score": 100
+        },
+        {
+          "year": 2,
+          "cash": 473562,
+          "income": 609842,
+          "expense": 480946,
+          "costs": {
+            "wages": 196560,
+            "rations": 46800,
+            "labour": 243360,
+            "lick": 66794,
+            "diesel": 54828,
+            "repairs": 18941,
+            "horses": 30000,
+            "other": 78123,
+            "total": 462046
+          },
+          "head": 144,
+          "cows": 85,
+          "condition": 100,
+          "score": 100
+        },
+        {
+          "year": 3,
+          "cash": 648169,
+          "income": 660165,
+          "expense": 485558,
+          "costs": {
+            "wages": 196560,
+            "rations": 46800,
+            "labour": 243360,
+            "lick": 70377,
+            "diesel": 54828,
+            "repairs": 25020,
+            "horses": 33200,
+            "other": 80723,
+            "total": 474308
+          },
+          "head": 157,
+          "cows": 93,
+          "condition": 100,
+          "score": 100
+        },
+        {
+          "year": 4,
+          "cash": 866873,
+          "income": 717309,
+          "expense": 498605,
+          "costs": {
+            "wages": 196560,
+            "rations": 46800,
+            "labour": 243360,
+            "lick": 74326,
+            "diesel": 54828,
+            "repairs": 26272,
+            "horses": 30000,
+            "other": 90319,
+            "total": 489105
+          },
+          "head": 172,
+          "cows": 102,
+          "condition": 100,
+          "score": 100
+        },
+        {
+          "year": 5,
+          "cash": 1127548,
+          "income": 786383,
+          "expense": 525708,
+          "costs": {
+            "wages": 196560,
+            "rations": 46800,
+            "labour": 243360,
+            "lick": 78650,
+            "diesel": 54828,
+            "repairs": 16056,
+            "horses": 30000,
+            "other": 97314,
+            "total": 490208
+          },
+          "head": 188,
+          "cows": 112,
+          "condition": 100,
+          "score": 100
+        }
+      ]
+    }
+  ]
+}

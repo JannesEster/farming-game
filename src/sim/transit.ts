@@ -86,7 +86,8 @@ export function tickTransitRealtime(
   const transit = state.herd.transit;
   if (!transit || transit.phase === "approach" || transit.phase === "night" || mode === "pause") return;
   const hours = gameHoursElapsed(state.date.hour, deltaMs, mode, config.transit.driveClockFactor, config);
-  const km = hours * config.transit.cattleWalkKmH;
+  const speed = transit.mounted ? config.crewUpkeep.mountedHerdKmH : config.transit.cattleWalkKmH;
+  const km = hours * speed;
   const distance = Math.max(transit.distanceKm, config.transit.minDistanceKm);
   if (usesMetreCoords(state)) advanceHerdMotion(state, hours * 3600, "drive", config);
   const next = Math.min(1, transit.progress + km / distance);
@@ -114,6 +115,9 @@ function presenceOf(state: GameState, who: "farmer" | "piet" | undefined) {
 export function finishTransit(state: GameState): void {
   const transit = state.herd.transit;
   if (!transit) return;
+  const mounted = Boolean(transit.mounted);
+  const loss = mounted ? CONFIG.crewUpkeep.mountedDriveConditionLoss : CONFIG.crewUpkeep.footDriveConditionLoss;
+  state.herd.condition = Math.max(CONFIG.herd.conditionMin, state.herd.condition - loss);
   const dest = state.camps.find((c) => c.id === transit.toCampId);
   // Rest and grazing days start when the drive actually finishes (last cow
   // across, lead at the end), not when the lead first crosses the gate.

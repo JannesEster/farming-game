@@ -1,5 +1,6 @@
 import { isDaylightHour } from "./clock";
-import { CONFIG, HERD_MOTION_TUNING, type GameConfig } from "./config";
+import { CONFIG, HERD_MOTION_TUNING, MOVEMENT_KMH, type GameConfig } from "./config";
+import { herderHasSoundHorse, jobsFree, spendJob } from "./depth2";
 import { findCamp } from "./simulation";
 import { farmerDisplayName } from "./playerName";
 import { STEP3A } from "./step3aConfig";
@@ -9,7 +10,6 @@ import {
   gameHoursElapsed,
   herdInTransit,
   tickTransitRealtime,
-  walkGameHours,
   type TransitSpeed,
 } from "./transit";
 import { columnMetrics, herderPathProgressBehindTail, herderStandTile } from "./convoy";
@@ -89,8 +89,11 @@ export function moveFitsBeforeDusk(
   driveKm: number,
   approachKm: number,
   config: GameConfig = CONFIG,
+  mounted = false,
 ): boolean {
-  const hours = approachKm / config.transit.herderWalkKmH + driveKm / config.transit.cattleWalkKmH;
+  const approachSpeed = mounted ? MOVEMENT_KMH.horse : config.transit.herderWalkKmH;
+  const driveSpeed = mounted ? config.crewUpkeep.mountedHerdKmH : config.transit.cattleWalkKmH;
+  const hours = approachKm / approachSpeed + driveKm / driveSpeed;
   return fractionalRanchHour(state, config) + hours < 18;
 }
 
@@ -102,18 +105,22 @@ export function beginHerdMove(state: GameState, toCampId: number, config: GameCo
   const distanceKm = pathLengthKm(path, config);
   const herdTile = path[0] ?? findCamp(state, state.herd.campId)?.anchor ?? mainHouseTile(state);
   const approachKm = approachKmEstimate(state, herder, herdTile, config);
-  if (!moveFitsBeforeDusk(state, distanceKm, approachKm, config)) return false;
+  const mounted = herderHasSoundHorse(state, herder);
+  if (!moveFitsBeforeDusk(state, distanceKm, approachKm, config, mounted)) return false;
+  if (!spendJob(state, "move_herd_help", config)) return false;
   if (state.story?.returnWalk) state.story.returnWalk = null;
+  const driveSpeed = mounted ? config.crewUpkeep.mountedHerdKmH : config.transit.cattleWalkKmH;
   state.herd.transit = {
     toCampId,
     progress: 0,
     distanceKm,
-    walkGameHours: walkGameHours(distanceKm, config),
+    walkGameHours: driveSpeed > 0 ? distanceKm / driveSpeed : 0,
     hoursApplied: 0,
     path,
     phase: "approach",
     herder,
     approachProgress: 0,
+    mounted,
   };
   ensureApproachPath(state);
   return true;
@@ -141,7 +148,12 @@ export function requestHerdMove(state: GameState, campId: number, config: GameCo
   const driveKm = pathLengthKm(preview, config);
   const herder = pickHerder(state) ?? "farmer";
   const approachKm = approachKmEstimate(state, herder, preview[0] ?? camp.anchor, config);
-  if (!moveFitsBeforeDusk(state, driveKm, approachKm, config)) {
+  const mounted = herderHasSoundHorse(state, herder);
+  if (jobsFree(state, config) < 1) {
+    state.story.herdMoveQueue = { toCampId: camp.id, reason: "day_full", campName: camp.name };
+    return { ok: true, campName: camp.name, queued: true, queueReason: "day_full" };
+  }
+  if (!moveFitsBeforeDusk(state, driveKm, approachKm, config, mounted)) {
     state.story.herdMoveQueue = { toCampId: camp.id, reason: "night", campName: camp.name };
     return { ok: true, campName: camp.name, queued: true, queueReason: "night" };
   }
@@ -184,7 +196,8 @@ export function tickHerdApproach(
   if (mode === "pause") return;
   ensureApproachPath(state, config);
   const hours = gameHoursElapsed(state.date.hour, deltaMs, mode, config.transit.driveClockFactor, config);
-  const km = hours * config.transit.herderWalkKmH;
+  const approachSpeed = transit.mounted ? MOVEMENT_KMH.horse : config.transit.herderWalkKmH;
+  const km = hours * approachSpeed;
   const distance = transit.approachKm ?? 0.01;
   const walked = (transit.approachProgress ?? 0) * distance + km;
   transit.approachProgress = Math.min(1, walked / distance);
@@ -204,7 +217,8 @@ export function tickReturnWalk(state: GameState, deltaMs: number, mode: TransitS
   const walk = state.story?.returnWalk;
   if (!walk || mode === "pause") return;
   const hours = gameHoursElapsed(state.date.hour, deltaMs, mode, config.transit.driveClockFactor, config);
-  const km = hours * config.transit.herderWalkKmH;
+  const backSpeed = herderHasSoundHorse(state, walk.who) ? MOVEMENT_KMH.horse : config.transit.herderWalkKmH;
+  const km = hours * backSpeed;
   walk.progress = Math.min(1, walk.progress + km / Math.max(walk.distanceKm, 0.01));
   const presence = presenceForHerder(state, walk.who);
   const tile = pointOnPath(walk.path, walk.progress);

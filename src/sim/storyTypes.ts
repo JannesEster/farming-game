@@ -79,8 +79,32 @@ export type FarmhandPresence = PersonPresence;
 
 export type HerdMoveQueue = {
   toCampId: number;
-  reason: "no_herder" | "night";
+  reason: "no_herder" | "night" | "day_full";
   campName?: string;
+};
+
+export type CrewWorker = {
+  id: string;
+  name: string;
+  jobsLeft: number;
+  task: string;
+};
+
+export type HorseRecord = {
+  id: string;
+  name: string;
+  riderId: string | null;
+  lame: boolean;
+  lameMonthsLeft: number;
+};
+
+export type BreakKind = "windmill" | "solar_pump" | "trough" | "reservoir" | "fence" | "bakkie";
+
+export type GearBreak = {
+  id: string;
+  kind: BreakKind;
+  ref: string;
+  repairNad: number;
 };
 
 export type MorningDecisionId = "lick_batch" | "water_round" | "fence_first";
@@ -212,6 +236,38 @@ export type StoryState = {
   focusedAnimalId?: string | null;
   /** Separate a few animals and drive them. Null when idle. */
   cutOut?: CutOutOrder | null;
+  /** en or af for the worker, horse, and upkeep lines. */
+  uiLang?: "en" | "af";
+  crew?: CrewWorker[];
+  horses?: HorseRecord[];
+  breaks?: GearBreak[];
+  /** Jobs the farmer still has today. */
+  playerJobsLeft?: number;
+  playerTask?: string;
+  /** Set when this calendar day has already handed out job slots. */
+  dayJobKey?: string;
+  /** Legacy single farmhand, when crew has not been filled in. */
+  farmhandJobsLeft?: number;
+  /** Repair cash already taken this month, so month end does not charge it again. */
+  repairsPaidThisMonth?: number;
+  /** Breaks folded into the repair share because nobody was hired to do them. */
+  autoRepairNad?: number;
+  /** Vet bills raised when a horse went lame this month. */
+  horseVetNad?: number;
+  /** Year-month key so lameness and breaks roll once. */
+  upkeepMonth?: string;
+  /** Last month-end bill, kept so a year report can add the lines up. */
+  lastCosts?: {
+    wages: number;
+    rations: number;
+    labour: number;
+    lick: number;
+    diesel: number;
+    repairs: number;
+    horses: number;
+    other: number;
+    total: number;
+  };
 };
 
 export type SellRequest = {

@@ -600,7 +600,7 @@ export function tryBuild(rng: Rng, config: GameConfig): { state: GameState; scor
   };
   initStoryPeople(state, config);
   ensureAnimals(state, config);
-  state.stateVersion = 11;
+  state.stateVersion = 12;
   return { state, score };
 }
 

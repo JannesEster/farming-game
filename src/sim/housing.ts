@@ -13,9 +13,8 @@ export function countWorkerHouses(state: GameState): number {
 export function countHousedWorkers(state: GameState): number {
   const story = state.story;
   if (!story) return 0;
-  let n = 0;
-  if (story.farmhand.hired) n += 1;
-  return n;
+  if (story.crew) return story.crew.length;
+  return story.farmhand.hired ? 1 : 0;
 }
 
 export function freeWorkerHouseSlots(state: GameState): number {
@@ -50,15 +49,43 @@ export function workerHouseDoorTile(state: GameState, house: Feature): TilePoint
   };
 }
 
+const EXTRA_COTTAGE_OFFSETS = [
+  { dx: 28, dy: -8 },
+  { dx: 30, dy: 14 },
+  { dx: 46, dy: -6 },
+  { dx: 44, dy: 16 },
+];
+
+export function nextWorkerHouseTile(state: GameState): TilePoint | null {
+  const legacy = STEP3A.workerHouseBuildTile;
+  const legacyFree = !state.features.some(
+    (feature) => feature.kind === "worker_house" && feature.x === legacy.x && feature.y === legacy.y,
+  );
+  if (legacyFree && !usesMetre(state)) return { ...legacy };
+  const main = state.features.find((feature) => feature.kind === "house");
+  const origin = main ?? { x: legacy.x, y: legacy.y };
+  for (const offset of EXTRA_COTTAGE_OFFSETS) {
+    const tile = { x: origin.x + offset.dx, y: origin.y + offset.dy };
+    const taken = state.features.some(
+      (feature) => feature.kind !== "track" && Math.hypot(feature.x - tile.x, feature.y - tile.y) < 4,
+    );
+    if (!taken) return tile;
+  }
+  if (legacyFree) return { ...legacy };
+  return null;
+}
+
+function usesMetre(state: GameState): boolean {
+  return state.camps.some((camp) => camp.rect);
+}
+
 export function buildWorkerHouse(state: GameState, _config: GameConfig = CONFIG): { ok: boolean; message: string } {
-  const tile = STEP3A.workerHouseBuildTile;
-  const occupied = state.features.some((f) => f.x === tile.x && f.y === tile.y && f.kind !== "track");
-  if (occupied) return { ok: false, message: "That plot is already in use." };
+  if (countWorkerHouses(state) >= 6) return { ok: false, message: "The yard already has enough worker houses." };
+  const tile = nextWorkerHouseTile(state);
+  if (!tile) return { ok: false, message: "No open plot for another worker house." };
   if (state.cashNad < STEP3A.workerHouseBuildCostNad) {
     return { ok: false, message: `Need N$${STEP3A.workerHouseBuildCostNad.toLocaleString("en-NA")} to build.` };
   }
-  const duplicate = state.features.some((f) => f.kind === "worker_house" && f.x === tile.x && f.y === tile.y);
-  if (duplicate) return { ok: false, message: "That house is already built." };
   state.cashNad -= STEP3A.workerHouseBuildCostNad;
   if (state.story) state.story.ledger.expenseNad += STEP3A.workerHouseBuildCostNad;
   state.features.push({ kind: "worker_house", x: tile.x, y: tile.y, scale: 1 });
