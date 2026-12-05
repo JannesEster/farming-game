@@ -1,6 +1,7 @@
 import { CONFIG, type GameConfig } from "./config";
 import { calvingFromPregnantHeifers } from "./cattleClasses";
 import { addDays, daysInMonth, isRainyMonth } from "./calendar";
+import { foldUncrewedRepairs, clearMonthUpkeep } from "./depth2";
 import { chargeMonthlyCosts, syncHeadFromComposition } from "./economy";
 import { buildMonthDiaryBody } from "./monthDiary";
 import type { CalendarDate } from "./types";
@@ -65,8 +66,15 @@ export function tryCalving(state: GameState, config: GameConfig = CONFIG): void 
   if (story.seasonEventsFired.includes(eventId)) return;
   story.seasonEventsFired.push(eventId);
   const cows = story.composition.cow;
-  const calvingRate = config.story.monthlyCalvingFraction;
-  const births = cows >= 10 ? Math.max(0, Math.floor(cows * calvingRate)) : 0;
+  const months = config.calendar.calvingMonths;
+  const crop =
+    cows >= 10
+      ? Math.max(0, Math.floor(cows * config.story.monthlyCalvingFraction * months.length))
+      : 0;
+  const index = Math.max(0, months.indexOf(state.date.month));
+  const per = Math.floor(crop / Math.max(1, months.length));
+  const extra = crop - per * months.length;
+  const births = per + (index < extra ? 1 : 0);
   const heiferBirths = calvingFromPregnantHeifers(state, config);
   const total = births + heiferBirths;
   if (total <= 0) return;
@@ -117,7 +125,9 @@ export function closeMonth(state: GameState, config: GameConfig = CONFIG): void 
   const key = monthKey(state.date);
   if (story.lastMonthKey === key) return;
   story.lastMonthKey = key;
+  foldUncrewedRepairs(state);
   const costs = chargeMonthlyCosts(state, config);
+  clearMonthUpkeep(state);
   const lines: string[] = [];
   const transition = monthPhaseTransitionLine(state.date, config);
   if (transition) lines.push(transition);

@@ -130,6 +130,8 @@ export type GameConfig = {
     /** A. TODO tune. Game over when cash is at or below this. */
     bankruptFloorNad: number;
     dieselNadPerLitre: number;
+    /** S: Reuben, about 600 L of bakkie diesel a month on about 13,000 ha. */
+    reubenBakkieLitresPerMonth: number;
     stateVetAdminNadPerMonth: number;
     vaccineNadPerHeadPerYear: number;
     lickNadPerHeadPerMonth: number;
@@ -219,13 +221,18 @@ export type GameConfig = {
     deathMaxCondition: number;
     dailyDeathRateAtZeroCondition: number;
     /**
-     * S: NAU Large Stock Management benchmark, 90% calving for the year.
-     * namibian-livestock-lesson.md section 2.5 (NAU Large Stock Management, ch. 3).
-     * Split across September and October, so each month is half of 90%.
-     * The Meat Board's about-2012 sector strategy used 65% weaning south of the
-     * veterinary cordon. That is dated national planning, not this benchmark.
+     * S: Meat Board livestock sector strategy, about 2012. Weaning south of the
+     * veterinary cordon near 65%, if that rate could be reached. Dated national
+     * planning, not a fresh census.
+     * The NAU 90% calving figure is a benchmark good farms aim for. Condition,
+     * lick, and bull ratio do not raise this crop, so the default is 65% weaned.
+     * Split across September and October.
      */
     monthlyCalvingFraction: number;
+    /**
+     * The Meat Board figure is already calves weaned. This stays at 1 so the
+     * 65% crop is not cut a second time. No separate survival rate is sourced.
+     */
     weaningFraction: number;
     bullFraction: number;
     oxFraction: number;
@@ -254,8 +261,9 @@ export type GameConfig = {
     monthlyMeanMm: number[];
     /**
      * S: the only Otjozondjupa season totals in the repo.
-     * The monthly table sums to their mean. A played year stays inside this span.
-     * A wider year to year spread is not supported by these three seasons.
+     * The monthly table sums to their mean. Each played year is one of these three,
+     * so the 287 mm dry season (the census run includes 2012/13) happens one year in three.
+     * A total outside this span is not supported by these three seasons.
      */
     censusSeasonMm: number[];
     monthlyRainDayChance: number[];
@@ -468,6 +476,68 @@ export type GameConfig = {
     /** assumption, tune by eye, not sourced. Warn when condition is at or below this, still above a lost herd. */
     conditionWarn: number;
   };
+  /**
+   * Workers, horses, and gear that breaks.
+   * Sourced wages stay as written. Anything without a source is tagged in the value.
+   */
+  crewUpkeep: {
+    /** S: agricultural minimum cash wage from 1 Jan 2026, N$14/hour times 195 hours. */
+    workerCashWageNadPerMonth: number;
+    /** S: 2023 farm ration allowance, still required on top of the cash wage. */
+    workerRationNadPerMonth: number;
+    /** assumption, tune by eye, not sourced. Jobs one farmhand can finish in a day. */
+    jobsPerWorkerPerDay: number;
+    /** assumption, tune by eye, not sourced. Jobs the farmer can finish alone in a day. */
+    playerJobsPerDay: number;
+    /** assumption, tune by eye, not sourced. Most hands on this farm. */
+    maxWorkers: number;
+    /** assumption, tune by eye, not sourced. A few horses, one per rider. */
+    maxHorses: number;
+    /** assumption, tune by eye, not sourced. What a working stock horse costs to buy. Ask Reuben. */
+    horsePurchaseNad: number;
+    /** assumption, tune by eye, not sourced. Feed for one horse for a month. Ask Reuben. */
+    horseFeedNadPerMonth: number;
+    /** assumption, tune by eye, not sourced. One farrier visit. Ask Reuben. */
+    farrierNadPerVisit: number;
+    /** S: a farrier about every six weeks. Rounded to every second game month. */
+    farrierEveryMonths: number;
+    /** assumption, tune by eye, not sourced. Chance a sound horse goes lame this month. */
+    horseLameChancePerMonth: number;
+    /** assumption, tune by eye, not sourced. Months a lame horse stays off work. */
+    horseLameMonths: number;
+    /** assumption, tune by eye, not sourced. Vet call when a horse goes lame. Ask Reuben. */
+    horseVetNad: number;
+    /** S: annual upkeep of a wind driven pump, expert interviews in the commons study. */
+    windmillServiceNadPerYear: number;
+    /** S: annual upkeep of a diesel driven pump, same study. */
+    dieselPumpServiceNadPerYear: number;
+    /** assumption, tune by eye, not sourced. Solar service until Reuben gives a figure. Same as a windmill. */
+    solarServiceNadPerYear: number;
+    /** assumption, tune by eye, not sourced. Ordinary windmill repair. Ask Reuben. */
+    windmillRepairNad: number;
+    /** assumption, tune by eye, not sourced. Ordinary solar pump repair. Ask Reuben. */
+    solarRepairNad: number;
+    /** assumption, tune by eye, not sourced. A trough that leaks. Ask Reuben. */
+    troughRepairNad: number;
+    /** assumption, tune by eye, not sourced. A reservoir that leaks. Ask Reuben. */
+    reservoirRepairNad: number;
+    /** assumption, tune by eye, not sourced. One broken fence section. Ask Reuben. */
+    fenceRepairNad: number;
+    /** assumption, tune by eye, not sourced. Bakkie that will not start. Ask Reuben. */
+    bakkieRepairNad: number;
+    /** assumption, tune by eye, not sourced. Chance each piece of gear breaks in a month if nobody checks it. */
+    breakChancePerMonth: number;
+    /** assumption, tune by eye, not sourced. Preventive checks multiply the break chance by this. */
+    preventionFactor: number;
+    /** assumption, tune by eye, not sourced. Condition lost each day a trough is dry because the pump is down. */
+    dryTroughConditionPerDay: number;
+    /** assumption, tune by eye, not sourced. Condition lost when the herd is walked on foot. */
+    footDriveConditionLoss: number;
+    /** assumption, tune by eye, not sourced. Condition lost when the same move is ridden. */
+    mountedDriveConditionLoss: number;
+    /** assumption, tune by eye, not sourced. Herd speed while a sound horse pushes them. The horse itself is 12 km/h. */
+    mountedHerdKmH: number;
+  };
   score: {
     /** assumption, tune by eye, not sourced. Year score starts here and only falls. */
     start: number;
@@ -475,9 +545,13 @@ export type GameConfig = {
     missedGoalPenalty: number;
     /** assumption, tune by eye, not sourced. Each milestone still unpaid at the year card. */
     unpaidMilestonePenalty: number;
-    /** assumption, tune by eye, not sourced. Points lost per condition point below the year start. */
+    /** assumption, tune by eye, not sourced. Points lost per condition point below the opening condition. */
     conditionDropWeight: number;
-    /** assumption, tune by eye, not sourced. Cap on the condition drop penalty. */
+    /**
+     * assumption, tune by eye, not sourced.
+     * Cap on the thin-herd penalty. High enough that condition under 10 scores under 40
+     * even when every aim is met.
+     */
     conditionDropCap: number;
     /**
      * assumption, tune by eye, not sourced.
@@ -591,10 +665,10 @@ export const CONFIG: GameConfig = {
     operatingCostAnchorHectares: 13000,
     operatingCostAnchorHead: 500,
     operatingCostAnchorMonthlyNad: 90000,
-    // A. TODO: the hectare exponent is a fit, not a published NAU formula. See the type comment.
+    // assumption, tune by eye, not sourced. The 500 head, 13,000 ha anchor is unchanged.
+    // Left at 0.52 and 0.62. A lower pair made the year's weaner cheque miss the bill.
     operatingCostHaExponent: 0.52,
-    // assumption, tune by eye, not sourced. The 500 head anchor is unchanged.
-    // Kept at 0.62. A trial at 0.80 only made a small herd cheaper.
+    // assumption, tune by eye, not sourced. A trial at 0.80 only made a small herd cheaper.
     operatingCostHeadExponent: 0.62,
     // assumption, tune by eye, not sourced. See GameConfig.economy.offtakeCullShareOfCows.
     offtakeCullShareOfCows: 0.12,
@@ -610,6 +684,8 @@ export const CONFIG: GameConfig = {
     bankruptFloorNad: -20000,
     // S: Reuben Nov 2026 ~N$30/L diesel (NAU sheet: N$21.36/L).
     dieselNadPerLitre: 30,
+    // S: Reuben, about 600 L a month on about 13,000 ha. See GameConfig.economy.reubenBakkieLitresPerMonth.
+    reubenBakkieLitresPerMonth: 600,
     // S-ish: Reuben state vets, admin only; NAU cites N$9,815/yr private visit on 488 head.
     // Already inside the 36% other share of the running-cost anchor. Not a second charge.
     stateVetAdminNadPerMonth: 150,
@@ -706,9 +782,10 @@ export const CONFIG: GameConfig = {
     deathMaxCondition: 12,
     // A: share of herd lost per day at critical condition on bare veld.
     dailyDeathRateAtZeroCondition: 0.012,
-    // S: 90% calving for the year, half in each of September and October. See the type comment.
-    monthlyCalvingFraction: 0.45,
-    weaningFraction: 0.85,
+    // S: Meat Board about 2012, 65% weaned, half in each of September and October.
+    // The NAU 90% benchmark is not applied. See the type comment.
+    monthlyCalvingFraction: 0.325,
+    weaningFraction: 1,
     bullFraction: 0.03,
     oxFraction: 0.05,
     weanerFraction: 0.08,
@@ -914,13 +991,56 @@ export const CONFIG: GameConfig = {
     conditionWarn: 40,
   },
 
+  crewUpkeep: {
+    // S: N$14/hour from 1 Jan 2026, 45 hours a week, 195 hours a month. 14 * 195 = 2730.
+    workerCashWageNadPerMonth: 2730,
+    // S: ration allowance N$650 a month where food is not given free.
+    workerRationNadPerMonth: 650,
+    // assumption, tune by eye, not sourced.
+    jobsPerWorkerPerDay: 2,
+    // assumption, tune by eye, not sourced. Alone, the day fills after one job.
+    playerJobsPerDay: 1,
+    maxWorkers: 6,
+    maxHorses: 4,
+    // assumption, tune by eye, not sourced. Ask Reuben what he pays for a stock horse.
+    horsePurchaseNad: 15000,
+    // assumption, tune by eye, not sourced. Ask Reuben what a horse eats in a month.
+    horseFeedNadPerMonth: 450,
+    // assumption, tune by eye, not sourced. Ask Reuben what the farrier charges.
+    farrierNadPerVisit: 350,
+    farrierEveryMonths: 2,
+    // assumption, tune by eye, not sourced.
+    horseLameChancePerMonth: 0.06,
+    horseLameMonths: 1,
+    // assumption, tune by eye, not sourced. Ask Reuben what a lame horse costs at the vet.
+    horseVetNad: 800,
+    windmillServiceNadPerYear: 750,
+    dieselPumpServiceNadPerYear: 2350,
+    // assumption, tune by eye, not sourced.
+    solarServiceNadPerYear: 750,
+    // assumption, tune by eye, not sourced.
+    windmillRepairNad: 4500,
+    solarRepairNad: 4500,
+    troughRepairNad: 900,
+    reservoirRepairNad: 2200,
+    fenceRepairNad: 1400,
+    bakkieRepairNad: 3800,
+    // assumption, tune by eye, not sourced.
+    breakChancePerMonth: 0.1,
+    preventionFactor: 0.3,
+    dryTroughConditionPerDay: 1.6,
+    footDriveConditionLoss: 1.1,
+    mountedDriveConditionLoss: 0.25,
+    mountedHerdKmH: 6,
+  },
+
   score: {
     // assumption, tune by eye, not sourced. See GameConfig.score.
     start: 100,
     missedGoalPenalty: 25,
     unpaidMilestonePenalty: 8,
     conditionDropWeight: 1,
-    conditionDropCap: 30,
+    conditionDropCap: 70,
     cashLossWeight: 25,
     // assumption, tune by eye, not sourced. See GameConfig.score.breedingSaleWeight.
     breedingSaleWeight: 80,

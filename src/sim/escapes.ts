@@ -1,3 +1,4 @@
+import { brokenFenceCamp } from "./depth2";
 import { STEP3C } from "./step3cConfig";
 import { ensureAnimals, livingAnimals, mixHash, unitFromHash } from "./animals";
 import { emitNotification, defaultNotificationState } from "./notifications";
@@ -17,7 +18,8 @@ export function escapeDailyChance(state: GameState): number {
   const wear = state.story?.infrastructure?.fenceWear ?? 0;
   const deferred = state.story?.infrastructure?.deferredMaintenanceMonths ?? 0;
   const base = maintain ? STEP3C.escapeDailyChanceMaintain : STEP3C.escapeDailyChanceDefer;
-  const chance = base * (1 + Math.max(0, wear) * STEP3C.escapeWearFactor) + deferred * STEP3C.escapeDeferMonthFactor;
+  const fenceDown = brokenFenceCamp(state) !== null ? 0.08 : 0;
+  const chance = base * (1 + Math.max(0, wear) * STEP3C.escapeWearFactor) + deferred * STEP3C.escapeDeferMonthFactor + fenceDown;
   return Math.min(STEP3C.escapeDailyChanceCap, Math.max(0, chance));
 }
 

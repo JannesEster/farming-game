@@ -221,7 +221,8 @@ describe("yearly offtake", () => {
     expect(sold.cows).toBeLessThanOrEqual(20);
     expect(later.cows).toBeLessThanOrEqual(sold.cows + 5);
     expect(later.head).toBeLessThan(careful.rows[2]!.head - 30);
-    expect(later.calves).toBeLessThan(careful.rows[2]!.calves);
+    // July is after weaning, so the calf pen is empty. The smaller breeding herd shows up in cows and heifers.
+    expect(later.cows + later.heifers).toBeLessThan(careful.rows[2]!.cows + careful.rows[2]!.heifers);
     expect(later.cash).toBeGreaterThan(sold.cash * 0.4);
     expect(sold.score).toBeLessThan(50);
     expect(sold.score).toBeLessThan(careful.rows[0]!.score - 40);

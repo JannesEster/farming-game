@@ -36,6 +36,13 @@ import { grassTint, lerpColour, palette, toCss } from "./palette";
 
 export type SpeedMode = "pause" | "x1" | "x2" | "x3";
 
+let sheetChromeSync: (() => void) | null = null;
+
+/** Recompute banner and sheet space after Ranch ops or the market opens or closes. */
+export function requestSheetChrome(): void {
+  sheetChromeSync?.();
+}
+
 export type Hud = {
   update(
     state: GameState,
@@ -620,10 +627,10 @@ export function mountHud(options: {
     root.style.setProperty("--hud-top-chrome", `${clearTop}px`);
     root.style.setProperty("--hud-bottom-chrome", `${clearBottom}px`);
     const yearLineBox = yearLine.hidden ? null : yearLine.getBoundingClientRect();
-    const yearBlock = yearLineBox ? yearLineBox.height + 8 : 0;
+    const yearBlock = yearLineBox && yearLineBox.height > 1 ? yearLineBox.height + 8 : 0;
     root.style.setProperty("--year-line-block", `${yearBlock}px`);
     const aimBox = aimLine.getBoundingClientRect();
-    root.style.setProperty("--aim-line-block", `${aimBox.height > 0 ? aimBox.height + 6 : 0}px`);
+    root.style.setProperty("--aim-line-block", `${aimBox.height > 1 ? aimBox.height + 6 : 0}px`);
     const miniH = minimap.getBoundingClientRect().height || 90;
     root.style.setProperty("--minimap-clearance", `${miniH + 8}px`);
     const goalBox = dailyGoalStrip.hidden ? null : dailyGoalStrip.getBoundingClientRect();
@@ -634,6 +641,7 @@ export function mountHud(options: {
     const toastLift = clearBottom + (expanded ? 12 : 8);
     root.style.setProperty("--toast-bottom", `${toastLift}px`);
   };
+  sheetChromeSync = syncChromeInsets;
 
   function applySheetChrome(): void {
     sheetLine.hidden = expanded;

@@ -465,6 +465,7 @@ export function displayScaleForSprite(sprite: V2SpriteMeta): number | null {
   if (file.startsWith("bldg-farmhouse")) return uniformScale(sprite.width, FARMHOUSE_WIDTH_METRES);
   if (file.startsWith("bldg-worker-cottage")) return uniformScale(sprite.width, COTTAGE_WIDTH_METRES);
   if (file.startsWith("bldg-shed")) return uniformScale(sprite.width, SHED_WIDTH_METRES);
+  if (file.startsWith("prop-horse-rider")) return uniformScale(sprite.height, 2.5);
   if (file.startsWith("prop-windmill")) return uniformScale(sprite.height, WINDMILL_HEIGHT_METRES);
   if (file.startsWith("prop-water-tank")) return uniformScale(sprite.height, WATER_TANK_HEIGHT_METRES);
   if (file.startsWith("prop-trough")) return uniformScale(sprite.width, TROUGH_LENGTH_METRES);
@@ -507,7 +508,7 @@ export function displayPx(file: string): number | null {
 }
 
 function sizeAxisForFile(file: string): SizeAxis {
-  if (file.startsWith("person-") || file.startsWith("prop-windmill") || file.startsWith("prop-water-tank")) return "height";
+  if (file.startsWith("person-") || file.startsWith("prop-horse-rider") || file.startsWith("prop-windmill") || file.startsWith("prop-water-tank")) return "height";
   if (file.startsWith("prop-lick-drum") || file.startsWith("tree-") || file.startsWith("bush-") || file.startsWith("termite-")) return "height";
   if (file.startsWith("yard-panel") || file.startsWith("yard-race") || file.startsWith("yard-gate") || file.startsWith("yard-corner")) return "height";
   if (file.startsWith("yard-crush") || file.startsWith("fence-")) return "height";

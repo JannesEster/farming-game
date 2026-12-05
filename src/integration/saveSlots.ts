@@ -4,9 +4,9 @@ import { migrateState, parseLegacySaved } from "../sim/stateMigrate";
 import type { FlowMeta } from "./types";
 import { defaultFlowMeta } from "./metaDefaults";
 
-export const SAVE_FORMAT_VERSION = 7;
-/** Slot payloads from these versions still load. 7 adds the year-start snapshot. */
-const READABLE_SLOT_VERSIONS = new Set([3, 4, 5, 6, 7]);
+export const SAVE_FORMAT_VERSION = 8;
+/** Slot payloads from these versions still load. 8 adds the crew, horses, and breaks. */
+const READABLE_SLOT_VERSIONS = new Set([3, 4, 5, 6, 7, 8]);
 
 /** A copy of the slot at the morning the year opened, so a failed run can be reloaded. */
 export type YearStartSnapshot = {

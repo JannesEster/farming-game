@@ -369,7 +369,7 @@ export function buildMetreFarm(rng: Rng, config: GameConfig = CONFIG, seed = con
     road,
     farmWaterPoints: waterPoints,
     story: createStoryState(config.herd.headCount, config),
-    stateVersion: 11,
+    stateVersion: 12,
   };
   initStoryPeople(state, config);
   ensureAnimals(state, config);

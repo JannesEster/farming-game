@@ -4,8 +4,9 @@ import {
   tollyNadPerKgLive,
   totalCompositionHead,
 } from "./cattleClasses";
+import { horseKeepNad, repairCalloutNad, wageBill } from "./depth2";
 import {
-  dieselCostNad,
+  dieselLitresForMonth,
   ensureStep2State,
   lickCostNad,
   lickLabel,
@@ -29,9 +30,15 @@ export type PriceQuote = {
 export type MonthlyCostBreakdown = {
   total: number;
   labour: number;
+  /** Cash wages inside the labour line. */
+  wages: number;
+  /** Ration allowance inside the labour line. */
+  rations: number;
   lick: number;
   diesel: number;
   repairs: number;
+  /** Horse feed, farrier, and vet. Folded into other when it fits. */
+  horses: number;
   other: number;
   lines: string[];
 };
@@ -63,30 +70,43 @@ export function monthlyOperatingTotalNad(
 export function monthlyOperatingCosts(state: GameState, config: GameConfig = CONFIG): MonthlyCostBreakdown {
   ensureStep2State(state);
   const totalBase = monthlyOperatingTotalNad(state, config);
-  const labourShare =
-    totalBase * config.economy.operatingCostShareLabour +
-    (state.story?.farmhand.hired ? state.story.farmhand.wageCashNad : 0);
+  const labourEnvelope = totalBase * config.economy.operatingCostShareLabour;
   const lickBase = totalBase * config.economy.operatingCostShareLick;
-  const dieselBase = totalBase * config.economy.operatingCostShareDiesel;
   const repairsBase = totalBase * config.economy.operatingCostShareRepairs;
   const lick = lickCostNad(state, lickBase);
-  const diesel = dieselCostNad(state, dieselBase, config);
-  const repairs = repairCostNad(state, repairsBase);
-  // The shares already sum to the whole running-cost anchor.
-  // Vet admin and vaccines sit inside the 36% other share. Do not add them again.
-  const other = totalBase * config.economy.operatingCostShareOther;
+  // Bakkie diesel replaces the 18% fuel share. It is not added on top of it.
+  const litres = dieselLitresForMonth(state, config);
+  const diesel = Math.round(litres * config.economy.dieselNadPerLitre);
+  const scaledRepairs = repairCostNad(state, repairsBase);
+  const callout = repairCalloutNad(state);
+  const alreadyPaid = state.story?.repairsPaidThisMonth ?? 0;
+  // A callout above the repair share is the bill. A smaller one stays inside the share.
+  const repairGross = Math.max(scaledRepairs, callout);
+  const repairs = Math.max(0, repairGross - alreadyPaid);
+  const pay = wageBill(state, config);
+  // Wages replace the labour share. Extra hands above the share are the only addition.
+  const labour = Math.max(pay.total, labourEnvelope);
+  const horses = Math.round(horseKeepNad(state, config));
+  // Vet and vaccines stay inside the 36% other share. Horse keep is paid from that
+  // same share. Only the part above the share is added. It is not a second bill,
+  // and it is not subtracted from the bill either.
+  const otherEnvelope = totalBase * config.economy.operatingCostShareOther;
+  const horseInside = Math.min(horses, otherEnvelope);
+  const other = otherEnvelope - horseInside;
+  const horseExcess = horses - horseInside;
 
-  const labour = labourShare;
-  const total = labour + lick + diesel + repairs + other;
+  const total = labour + lick + diesel + repairs + otherEnvelope + horseExcess;
 
   const lines = [
-    `Labour N$${Math.round(labour)}`,
+    `Wages N$${Math.round(pay.wages)}`,
+    `Rations N$${Math.round(pay.rations)}`,
     `Lick N$${Math.round(lick)}`,
     `Diesel N$${Math.round(diesel)}`,
-    `Repairs N$${Math.round(repairs)}`,
+    `Repairs N$${Math.round(repairGross)}`,
+    `Horses N$${Math.round(horses)}`,
     `Other N$${Math.round(other)}`,
   ];
-  return { total, labour, lick, diesel, repairs, other, lines };
+  return { total, labour, wages: pay.wages, rations: pay.rations, lick, diesel, repairs, horses, other, lines };
 }
 
 /** @deprecated use buildMonthDiaryBody in monthDiary.ts */
@@ -97,7 +117,9 @@ export function monthlyCostExplainers(
 ): string[] {
   const head = state.herd.headCount;
   const levers = state.story?.costLevers;
-  const hired = state.story?.farmhand.hired ? "Includes farmhand wage." : "You did not pay a farmhand wage.";
+  const hired = state.story?.farmhand.hired
+    ? `Wages N$${Math.round(costs.wages)} and rations N$${Math.round(costs.rations)}.`
+    : "No farmhand wage. The labour line is the owner's time already in the running cost.";
   const lickNote = levers ? lickLabel(levers.lick) : "standard lick";
   const pumpNote = levers ? pumpLabel(levers.pump) : "windmill";
   return [
@@ -371,6 +393,17 @@ export function chargeMonthlyCosts(state: GameState, config: GameConfig = CONFIG
   const costs = monthlyOperatingCosts(state, config);
   if (!story) return costs;
   state.cashNad -= costs.total;
+  story.lastCosts = {
+    wages: costs.wages,
+    rations: costs.rations,
+    labour: costs.labour,
+    lick: costs.lick,
+    diesel: costs.diesel,
+    repairs: costs.repairs,
+    horses: costs.horses,
+    other: costs.other,
+    total: costs.total,
+  };
   story.ledger.expenseNad += costs.total;
   story.ledger.notes.push(`Running costs N$${Math.round(costs.total)}`);
   return costs;

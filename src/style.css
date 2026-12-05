@@ -562,6 +562,24 @@ button.chip {
   display: none;
 }
 
+#hud-root:has(#ops-sheet:not([hidden])) .year-line,
+#hud-root:has(#ops-sheet:not([hidden])) .aim-line,
+#hud-root:has(#ops-sheet:not([hidden])) .daily-goal-strip,
+#hud-root:has(#market-sheet:not([hidden])) .year-line,
+#hud-root:has(#market-sheet:not([hidden])) .aim-line,
+#hud-root:has(#market-sheet:not([hidden])) .daily-goal-strip {
+  display: none !important;
+}
+
+@media (max-width: 430px) {
+  #hud-root:has(#ops-sheet:not([hidden])) .ops-sheet,
+  #hud-root:has(#market-sheet:not([hidden])) .market-sheet {
+    right: max(6px, env(safe-area-inset-right));
+    bottom: calc(env(safe-area-inset-bottom) + 4px);
+    max-height: calc(100dvh - var(--sheet-top-limit, 56px) - 8px);
+  }
+}
+
 .work-grid-row {
   display: flex;
   align-items: center;

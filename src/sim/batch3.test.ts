@@ -336,7 +336,7 @@ describe("save migration", () => {
         yearStart: snapshot,
       }),
     );
-    expect(parsed?.version).toBe(7);
+    expect(parsed?.version).toBe(SAVE_FORMAT_VERSION);
     expect(parsed?.yearStart?.meta.farmYear).toBe(2);
     expect(parsed?.yearStart?.state.cashNad).toBeGreaterThan(0);
     expect(parsed?.state.cashNad).toBe(-30000);
@@ -394,7 +394,9 @@ describe("review fixes", () => {
     const unpaid = monthlyOperatingCosts(state).total;
     state.story!.farmhand.hired = true;
     const paid = monthlyOperatingCosts(state).total;
-    expect(paid).toBeGreaterThan(unpaid);
+    const wage = CONFIG.crewUpkeep.workerCashWageNadPerMonth + CONFIG.crewUpkeep.workerRationNadPerMonth;
+    expect(paid - unpaid).toBeGreaterThanOrEqual(0);
+    expect(paid - unpaid).toBeLessThan(wage);
     const before = state.herd.condition;
     expect(settleHiredWaterRound(state)).toBe(true);
     expect(state.story?.playerLoop?.waterRoundsDone).toBe(1);

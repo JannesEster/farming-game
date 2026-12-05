@@ -83,24 +83,17 @@ export function pumpLabel(pump: CostLevers["pump"]): string {
   }
 }
 
-export function dieselLitresForMonth(state: GameState, _config: GameConfig = CONFIG): number {
-  const levers = state.story?.costLevers ?? defaultCostLevers();
-  const runs = Math.max(STEP2.bakkieRunsMin, Math.min(STEP2.bakkieRunsMax, levers.bakkieRunsPerMonth));
-  let pumpFactor = 1;
-  if (levers.pump === "diesel") pumpFactor = 1.35;
-  if (levers.pump === "solar") pumpFactor = 0.45;
-  if (levers.pump === "windmill") pumpFactor = 0.75;
-  const baseRuns = STEP2.bakkieRunsDefault;
-  const runRatio = runs / baseRuns;
-  return STEP2.dieselLitresPerBakkieRun * baseRuns * runRatio * pumpFactor;
+/** Reuben's 600 L a month on 13,000 ha, scaled by hectares and by bakkie runs. */
+export function dieselLitresForMonth(state: GameState, config: GameConfig = CONFIG): number {
+  const hectares = state.farmMeta?.hectares ?? config.farm.hectares;
+  const runs = state.story?.costLevers?.bakkieRunsPerMonth ?? STEP2.bakkieRunsDefault;
+  const runRatio = runs / STEP2.bakkieRunsDefault;
+  const haRatio = hectares / config.economy.operatingCostAnchorHectares;
+  return config.economy.reubenBakkieLitresPerMonth * haRatio * runRatio;
 }
 
-export function dieselCostNad(state: GameState, dieselShareBase: number, config: GameConfig = CONFIG): number {
-  const litres = dieselLitresForMonth(state, config);
-  const priced = litres * config.economy.dieselNadPerLitre;
-  const anchor = dieselShareBase;
-  const blend = anchor * 0.55 + priced * 0.45;
-  return Math.round(blend);
+export function dieselCostNad(state: GameState, _dieselShareBase: number, config: GameConfig = CONFIG): number {
+  return Math.round(dieselLitresForMonth(state, config) * config.economy.dieselNadPerLitre);
 }
 
 export function lickCostNad(state: GameState, lickShareBase: number): number {
