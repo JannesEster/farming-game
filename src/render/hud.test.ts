@@ -216,6 +216,41 @@ describe("compact phone HUD", () => {
     hud.destroy();
   });
 
+  it("hides confirm sale while the last bulls are still a choice", () => {
+    const hud = mountHud({
+      onSpeed: () => {},
+      onMinimap: () => {},
+      onNewFarm: () => {},
+      onHome: () => {},
+      onDeselect: () => {},
+      onConfirmMove: () => {},
+      onCancelMove: () => {},
+      onOpenMarket: () => {},
+    });
+    const state = initialGameState();
+    const bulls = state.story?.composition.bull ?? 0;
+    expect(bulls).toBeGreaterThan(0);
+    const market = mountMarketSheet({
+      getState: () => state,
+      onChange: () => {},
+      onToast: () => {},
+    });
+    market.open();
+    const classSel = document.querySelector<HTMLSelectElement>("#market-class")!;
+    const count = document.querySelector<HTMLInputElement>("#market-count")!;
+    classSel.value = "bull";
+    count.value = String(bulls);
+    document.getElementById("market-sell-btn")!.click();
+    expect(document.getElementById("market-sellout")!.hidden).toBe(false);
+    expect(document.getElementById("market-sell-btn")!.hidden).toBe(true);
+    expect(document.getElementById("market-sellout-text")!.textContent ?? "").toMatch(/no bulls/i);
+    document.getElementById("market-sellout-no")!.click();
+    expect(document.getElementById("market-sellout")!.hidden).toBe(true);
+    expect(document.getElementById("market-sell-btn")!.hidden).toBe(false);
+    market.destroy();
+    hud.destroy();
+  });
+
   it("lets the herd button, season bar, and rain book take the click", () => {
     const css = readFileSync("src/style.css", "utf8");
     expect(css).toMatch(/\.herd-locator,\s*\.year-line,\s*\.rain-book,[\s\S]*?pointer-events:\s*auto/);

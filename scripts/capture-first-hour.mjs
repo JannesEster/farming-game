@@ -89,6 +89,13 @@ async function main() {
       window.__farmCapture.expandSheet();
     });
     await desktop.waitForTimeout(250);
+    const title = await desktop.locator("#herd-name").innerText();
+    const tipHidden = await desktop.locator("#flow-tutorial").evaluate((el) => el.hidden);
+    const tipTitle = tipHidden ? "" : await desktop.locator("#flow-tutorial-title").innerText();
+    const locatorHidden = await desktop.locator("#herd-locator").evaluate((el) => el.hidden);
+    note("herd title", title === "Cattle herd", title);
+    note("tip moves on after the herd is open", tipHidden || tipTitle !== "Select the herd", { tipHidden, tipTitle });
+    note("locator hidden while the herd is on screen", locatorHidden, locatorHidden);
     const lead = await desktop.locator("#sheet-detail").innerText();
     const toCamp = await box(desktop, "#animal-to-camp");
     const tip = await box(desktop, "#flow-tutorial");
@@ -107,8 +114,12 @@ async function main() {
     note("grass bar matches days", Boolean(grassLine) && barLabel.startsWith(grassLine[1]), { barLabel, grassLine: grassLine?.[0] });
     await shot(desktop, "herd-card.png");
 
-    await desktop.click("#flow-tutorial-next");
-    await desktop.waitForTimeout(400);
+    await desktop.evaluate(() => window.__farmCapture.deselect());
+    await desktop.waitForTimeout(250);
+    if (await desktop.locator("#flow-tutorial:not([hidden])").count()) {
+      await desktop.click("#flow-tutorial-next");
+      await desktop.waitForTimeout(250);
+    }
     const waterUp = await desktop.locator("#player-prompt").evaluate((el) => !el.hidden);
     note("water after first tip", waterUp, waterUp);
     await desktop.click("#player-prompt-actions button[data-act='water-skip']");
@@ -137,7 +148,9 @@ async function main() {
     const broken = look.some((mill) => String(mill.key).includes("broken"));
     note("repair price matches card", repairLabel.includes("N$") && body.includes(repairLabel.replace("Repair ", "").trim()), { repairLabel, laterLabel, body });
     note("later button", laterLabel === "Later", laterLabel);
+    const marker = await desktop.evaluate(() => window.__farmCapture.breakMarker());
     note("broken windmill sprite", broken, look);
+    note("stopped mark", marker.includes("Stopped"), marker);
     await shot(desktop, "breakdown-repair.png");
     await shot(desktop, "broken-windmill.png");
     const scale = await box(desktop, "#scale-bar");
@@ -155,7 +168,9 @@ async function main() {
     await desktop.click("#market-sell-btn");
     await desktop.waitForSelector("#market-sellout:not([hidden])");
     const warn = await desktop.locator("#market-sellout-text").innerText();
+    const confirmHidden = await desktop.locator("#market-sell-btn").evaluate((el) => el.hidden);
     note("sell-out warning", /no bulls/i.test(warn), warn);
+    note("confirm sale waits behind the warning", confirmHidden, confirmHidden);
     await shot(desktop, "sell-out-warning.png");
     await desktop.click("#market-sellout-yes");
     await desktop.evaluate(() => window.__farmCapture.paySale());

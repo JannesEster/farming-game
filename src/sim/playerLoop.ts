@@ -307,7 +307,8 @@ function openWaterRound(state: GameState, slot: number): void {
   loop.waterDueMonth = state.date.month;
 }
 
-function syncLickPrompt(state: GameState): void {
+/** Match the lick control to the season the player is looking at this morning. */
+export function syncSeasonLick(state: GameState): void {
   const loop = ensurePlayerLoop(state);
   const key = aimForMonth(state.date.month);
   if (loop.lickKey === key) return;
@@ -347,7 +348,7 @@ export function tickPlayerLoop(state: GameState, config: GameConfig = CONFIG): v
   if (month === 7 && loop.daysPlayed > 20 && !loop.aims.rains.locked) {
     lockAim(loop.aims.rains, Math.round(loop.aims.rains.salesNad) >= Math.round(loop.aims.rains.costTargetNad));
   }
-  syncLickPrompt(state);
+  syncSeasonLick(state);
   refreshDayJobs(state, config);
   if ((loop.waterStatus === "due" || loop.waterStatus === "walking") && crewCoversWater(state, config)) {
     settleHiredWaterRound(state);

@@ -464,6 +464,29 @@ export function visibleContentBounds(
   };
 }
 
+export type HerdLocatorEdge = "left" | "right" | "top" | "bottom";
+
+/**
+ * Where to point the Herd chip. Null when the mob is already on the canvas.
+ * The canvas is the camera view, not the band left after sheets and banners.
+ */
+export function herdOffScreenEdge(
+  centre: { x: number; y: number },
+  points: { x: number; y: number }[],
+  view: { x: number; y: number; right: number; bottom: number },
+): HerdLocatorEdge | null {
+  const inside = (point: { x: number; y: number }): boolean =>
+    point.x >= view.x && point.x <= view.right && point.y >= view.y && point.y <= view.bottom;
+  if (inside(centre)) return null;
+  const sample = points.length > 0 ? points : [centre];
+  const seen = sample.filter(inside).length;
+  if (seen >= Math.max(1, Math.ceil(sample.length * 0.25))) return null;
+  if (centre.x < view.x) return "left";
+  if (centre.x > view.right) return "right";
+  if (centre.y < view.y) return "top";
+  return "bottom";
+}
+
 export function boundsContainsPoint(
   bounds: WorldBounds,
   x: number,

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { createGame, findCamp } from "./simulation";
+import { createGame, findCamp, stepDay } from "./simulation";
 import { CONFIG } from "./config";
-import { formatNad } from "./format";
+import { formatHerdCardTitle, formatNad } from "./format";
+import { compositionSummaryLine } from "./cattleClasses";
 import { grassBarFill, campDaysRemaining, dayScaleFor, maxGrazingDaysInCamp } from "./grazing";
 import { grazingDaysLeft } from "./pasture";
 import {
@@ -13,7 +14,7 @@ import {
   mayForageBudget,
   mayForageCardBody,
 } from "./yearFeel";
-import { failureOutlook, gameOverText, recommendedLick, tickPlayerLoop } from "./playerLoop";
+import { activePrompt, failureOutlook, gameOverText, recommendedLick, tickPlayerLoop } from "./playerLoop";
 import { forceBreak, repairBreak } from "./depth2";
 import { monthlyOperatingCosts, saleClearsBreedingStock } from "./economy";
 import { crewText } from "./crewCopy";
@@ -88,7 +89,25 @@ describe("breakdown repair price", () => {
     expect(card.body).toContain(formatNad(charged));
     expect(fixed.message).toContain(formatNad(charged));
     expect(formatNad(charged)).toBe(formatNad(item.repairNad));
-    noBadNumber(`${card.body} ${fixed.message}`);
+    expect(state.story?.playerJobsLeft).toBe(CONFIG.crewUpkeep.playerJobsPerDay - 1);
+    const again = repairBreak(state, item.id);
+    expect(again.ok).toBe(false);
+    expect(state.cashNad).toBe(before - charged);
+    noBadNumber(`${card.body} ${fixed.message} ${again.message}`);
+  });
+
+  it("does not spend the job when the cash is short", () => {
+    const state = createGame(48);
+    const point = state.farmWaterPoints?.[1] ?? state.farmWaterPoints?.[0];
+    if (!point) throw new Error("expected a water point");
+    const item = forceBreak(state, "windmill", point.id);
+    state.cashNad = item.repairNad - 1;
+    const fixed = repairBreak(state, item.id);
+    expect(fixed.ok).toBe(false);
+    expect(state.cashNad).toBe(item.repairNad - 1);
+    expect(state.story?.breaks?.some((row) => row.id === item.id)).toBe(true);
+    expect(state.story?.playerJobsLeft ?? CONFIG.crewUpkeep.playerJobsPerDay).toBe(CONFIG.crewUpkeep.playerJobsPerDay);
+    noBadNumber(fixed.message);
   });
 });
 
@@ -117,6 +136,49 @@ describe("season lick", () => {
     tickPlayerLoop(state);
     expect(recommendedLick(state)).toBe("winter_protein_urea");
     expect(state.story?.costLevers?.lick).toBe("winter_protein_urea");
+  });
+
+  it("sets the new season lick on the morning that season opens", () => {
+    const state = createGame(49);
+    state.date = { ...state.date, month: 10, day: 3, hour: 6 };
+    tickPlayerLoop(state);
+    state.story!.costLevers!.lick = "winter_protein_urea";
+    state.story!.playerLoop!.lickKey = "late_dry";
+    state.story!.playerLoop!.lickStatus = "done";
+    stepDay(state);
+    expect(state.date.month).toBe(11);
+    expect(state.date.day).toBe(1);
+    expect(recommendedLick(state)).toBe("summer_phosphate_p12");
+    expect(state.story?.costLevers?.lick).toBe(recommendedLick(state));
+
+    state.date = { ...state.date, month: 12, day: 3, hour: 6 };
+    state.story!.costLevers!.lick = "summer_phosphate_p6";
+    state.story!.playerLoop!.lickKey = "rains";
+    state.story!.playerLoop!.lickStatus = "done";
+    stepDay(state);
+    expect(state.date.month).toBe(1);
+    expect(state.story?.costLevers?.lick).toBe("summer_phosphate_p6");
+
+    state.date = { ...state.date, month: 4, day: 3, hour: 6 };
+    state.story!.costLevers!.lick = "summer_phosphate_p12";
+    state.story!.playerLoop!.lickKey = "rains";
+    state.story!.playerLoop!.lickStatus = "done";
+    stepDay(state);
+    expect(state.date.month).toBe(5);
+    expect(recommendedLick(state)).toBe("winter_protein_urea");
+    expect(state.story?.costLevers?.lick).toBe("winter_protein_urea");
+    const loop = state.story?.playerLoop;
+    if (loop) {
+      loop.waterStatus = "idle";
+      loop.warningShown = failureOutlook(state).warningKey;
+    }
+    const prompt = activePrompt(state);
+    expect(prompt?.kind).toBe("lick");
+    if (prompt?.kind === "lick") {
+      expect(prompt.body).toContain("winter protein");
+      expect(prompt.recommended).toBe(state.story?.costLevers?.lick);
+      noBadNumber(prompt.body);
+    }
   });
 });
 
@@ -152,6 +214,32 @@ describe("buy card worker houses", () => {
     expect(line).toContain(houses === 1 ? "worker house" : "worker houses");
     expect(yardWorkerHouseLine(houses, "af")).toContain(String(houses));
     noBadNumber(line);
+  });
+});
+
+describe("herd card title and an empty herd", () => {
+  it("reads Cattle herd, and Beestrop in Afrikaans", () => {
+    expect(formatHerdCardTitle("cattle herd")).toBe("Cattle herd");
+    expect(formatHerdCardTitle("Cattle herd", "af")).toBe("Beestrop");
+    expect(formatHerdCardTitle("Weaners for SA feedlots")).toBe("Weaners for SA feedlots");
+    noBadNumber(`${formatHerdCardTitle("cattle herd")} ${formatHerdCardTitle("cattle herd", "af")}`);
+  });
+
+  it("names an empty herd instead of a blank line", () => {
+    const empty = {
+      cow: 0,
+      bull: 0,
+      calf: 0,
+      heifer: 0,
+      pregnant_heifer: 0,
+      tolly: 0,
+      stoor: 0,
+      ox: 0,
+    };
+    expect(compositionSummaryLine(empty)).toBe("No cattle left.");
+    expect(compositionSummaryLine(empty, "af")).toBe("Geen beeste oor nie.");
+    expect(compositionSummaryLine({ ...empty, cow: 2 })).toBe("cows 2");
+    noBadNumber(`${compositionSummaryLine(empty)} ${compositionSummaryLine(empty, "af")}`);
   });
 });
 

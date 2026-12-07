@@ -5,6 +5,7 @@ import {
   formatCondition,
   formatHudDate,
   formatHudMoney,
+  formatHerdCardTitle,
   formatHerdSheetSummary,
   formatDaysInCamp,
   formatFeedStatus,
@@ -773,7 +774,8 @@ export function mountHud(options: {
 
         if (camp) {
           const daysLeft = campDaysRemaining(state.herd, camp, state.date, CONFIG, scale);
-          nameEl.textContent = state.herd.name;
+          const lang = state.story?.uiLang === "af" ? "af" : "en";
+          nameEl.textContent = formatHerdCardTitle(state.herd.name, lang);
           campEl.textContent = formatCampLine(camp.name, camp.hectares);
           headEl.textContent = formatHead(state.herd.headCount);
           const conditionPct = Math.max(0, Math.min(100, state.herd.condition));
@@ -795,7 +797,7 @@ export function mountHud(options: {
           recoveryEl.textContent = moveWarn.length > 0 ? COPY.moveRecovery : "";
           recoveryEl.hidden = moveWarn.length === 0;
           if (state.story?.composition) {
-            classesEl.textContent = compositionSummaryLine(state.story.composition);
+            classesEl.textContent = compositionSummaryLine(state.story.composition, lang);
             classesEl.hidden = false;
           } else {
             classesEl.hidden = true;

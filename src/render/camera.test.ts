@@ -20,6 +20,7 @@ import {
   herdLabelWings,
   preferredHomesteadZoom,
   readableCampZoom,
+  herdOffScreenEdge,
   subjectsInClearBand,
   scrollToLayoutTip,
   scrollToWorldPointInClearBand,
@@ -502,5 +503,27 @@ describe("frameWorldRectInClearBand", () => {
     const viewH = (844 - 56 - 140 - 32) / framed.zoom;
     expect(viewW).toBeGreaterThanOrEqual(500 - 1);
     expect(viewH).toBeGreaterThanOrEqual(400 - 1);
+  });
+});
+
+describe("herd locator", () => {
+  const view = { x: 0, y: 0, right: 1280, bottom: 800 };
+
+  it("stays hidden when the herd is on the canvas, even under a sheet", () => {
+    expect(herdOffScreenEdge({ x: 640, y: 420 }, [{ x: 600, y: 400 }], view)).toBeNull();
+    const centreBelowASheet = { x: 700, y: 500 };
+    const cowsOnTheCanvas = [
+      { x: 640, y: 460 },
+      { x: 700, y: 500 },
+      { x: 760, y: 480 },
+    ];
+    expect(herdOffScreenEdge(centreBelowASheet, cowsOnTheCanvas, view)).toBeNull();
+  });
+
+  it("points at the herd only when the mob has left the canvas", () => {
+    expect(herdOffScreenEdge({ x: -40, y: 400 }, [{ x: -40, y: 400 }], view)).toBe("left");
+    expect(herdOffScreenEdge({ x: 1400, y: 400 }, [{ x: 1400, y: 400 }], view)).toBe("right");
+    expect(herdOffScreenEdge({ x: 400, y: -30 }, [{ x: 400, y: -30 }], view)).toBe("top");
+    expect(herdOffScreenEdge({ x: 400, y: 900 }, [{ x: 400, y: 900 }], view)).toBe("bottom");
   });
 });

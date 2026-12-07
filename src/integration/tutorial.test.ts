@@ -6,6 +6,14 @@ import { TUTORIAL_STEPS, advanceTutorial, freshTutorial } from "./tutorial";
 const proseDash = /\u2013|\u2014|\s-\s/;
 
 describe("tutorial progress", () => {
+  it("counts a tap on one animal as selecting the herd", () => {
+    const source = readFileSync("src/render/FarmScene.ts", "utf8");
+    const start = source.indexOf("private toggleAnimal");
+    const end = source.indexOf("private applyAnimalFilter");
+    expect(start).toBeGreaterThan(0);
+    expect(source.slice(start, end)).toContain('notifySim("herdSelected")');
+  });
+
   it("advances only the step the player is on", () => {
     let progress = freshTutorial();
     progress = advanceTutorial(progress, "sellAtMarket");

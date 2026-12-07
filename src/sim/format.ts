@@ -63,6 +63,16 @@ export function formatHudRain(mm: number): string {
   return `${Math.round(mm)} mm`;
 }
 
+/** The herd card title. A stored "cattle herd" reads as a name, in either language. */
+export function formatHerdCardTitle(name: string, lang: "en" | "af" = "en"): string {
+  const trimmed = name.trim();
+  if (/^cattle herd$/i.test(trimmed)) return lang === "af" ? "Beestrop" : "Cattle herd";
+  if (trimmed.length > 0 && trimmed === trimmed.toLowerCase()) {
+    return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+  }
+  return trimmed;
+}
+
 export function formatHerdSheetSummary(headCount: number, campName: string, grassDays: number): string {
   const days = Number.isFinite(grassDays) ? Math.max(0, Math.round(grassDays)) : 0;
   const unit = days === 1 ? "day" : "days";

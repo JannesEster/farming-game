@@ -120,7 +120,7 @@ export function mountMarketSheet(options: {
     const channel = channelSel.value as SaleChannel;
     const q = quoteSale(state, stockClass, count, channel);
     const comp = state.story?.composition;
-    if (comp) herdEl.textContent = compositionSummaryLine(comp);
+    if (comp) herdEl.textContent = compositionSummaryLine(comp, state.story?.uiLang === "af" ? "af" : "en");
     syncClassName();
     if ("reason" in q) {
       quoteEl.textContent = `${STOCK_CLASS_LABELS[stockClass]}. ${q.reason}`;
@@ -136,7 +136,7 @@ export function mountMarketSheet(options: {
     cashEl.textContent = `Cash ${formatHudMoney(state.cashNad)}`;
     const comp = state.story?.composition;
     if (comp) {
-      herdEl.textContent = compositionSummaryLine(comp);
+      herdEl.textContent = compositionSummaryLine(comp, state.story?.uiLang === "af" ? "af" : "en");
     }
     const drought = state.story?.drought;
     if (drought?.choicePending) {
@@ -162,6 +162,7 @@ export function mountMarketSheet(options: {
   closeBtn.addEventListener("click", close);
   const hideSellOut = (): void => {
     sellOutBox.hidden = true;
+    sellBtn.hidden = false;
   };
   classSel.addEventListener("change", () => {
     hideSellOut();
@@ -199,6 +200,7 @@ export function mountMarketSheet(options: {
       sellOutYes.textContent = crewText(lang, "sellAnyway");
       sellOutNo.textContent = crewText(lang, "keepThem");
       sellOutBox.hidden = false;
+      sellBtn.hidden = true;
       return;
     }
     hideSellOut();

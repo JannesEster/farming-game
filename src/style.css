@@ -91,7 +91,7 @@ body {
   position: absolute;
   left: 8px;
   right: 8px;
-  bottom: var(--toast-bottom, 108px);
+  bottom: calc(var(--minimap-clearance, 100px) + 8px);
   max-width: 360px;
   margin: 0 auto;
   padding: 10px 12px;
@@ -99,7 +99,7 @@ body {
   border: 1px solid var(--gold);
   border-radius: 10px;
   color: var(--paper);
-  z-index: 6;
+  z-index: 14;
 }
 
 .event-card h3 {
@@ -206,28 +206,34 @@ body {
 
 .herd-locator[data-edge="left"] {
   left: calc(8px + var(--safe-left, 0px));
-  top: auto;
-  bottom: calc(var(--hud-bottom-chrome, 98px) + 46px);
-  transform: none;
+  top: 46%;
+  right: auto;
+  bottom: auto;
+  transform: translateY(-50%);
 }
 
 .herd-locator[data-edge="right"] {
   right: calc(8px + var(--safe-right, 0px));
-  top: 50%;
+  top: 46%;
+  left: auto;
+  bottom: auto;
   transform: translateY(-50%);
 }
 
 .herd-locator[data-edge="top"] {
-  top: calc(var(--topbar-height, 52px) + 10px);
+  top: var(--news-rail-top, 168px);
   left: 50%;
+  right: auto;
+  bottom: auto;
   transform: translateX(-50%);
 }
 
 .herd-locator[data-edge="bottom"] {
-  bottom: calc(var(--hud-bottom-chrome, 98px) + 46px);
-  left: auto;
-  right: max(108px, 22vw);
-  transform: none;
+  left: 50%;
+  right: auto;
+  top: auto;
+  bottom: calc(var(--minimap-clearance, 100px) + 48px);
+  transform: translateX(-50%);
 }
 
 .chip {
@@ -310,13 +316,7 @@ button.chip {
   }
 }
 
-/* The side herd chip sits clear of the scale bar. A prompt keeps that gap. */
-#hud-root:has(#player-prompt:not([hidden])) .herd-locator[data-edge="left"],
-#hud-root:has(#player-prompt:not([hidden])) .herd-locator[data-edge="right"] {
-  top: auto;
-  bottom: calc(var(--hud-bottom-chrome, 120px) + 46px);
-  transform: none;
-}
+/* The Herd chip stays on the map, clear of the scale bar and the banners. */
 
 .player-prompt h3 {
   margin: 0 0 6px;

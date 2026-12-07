@@ -344,11 +344,11 @@ export function repairBreak(state: GameState, id: string, config: GameConfig = C
   if (!story) return { ok: false, message: "Missing story." };
   const index = (story.breaks ?? []).findIndex((item) => item.id === id);
   if (index < 0) return { ok: false, message: uiLang(state) === "af" ? "Niks om reg te maak nie." : "Nothing to repair." };
-  if (!spendJob(state, "fix_fences", config)) return { ok: false, message: text(state, "noRepairCrew") };
   const item = story.breaks![index];
   if (state.cashNad < item.repairNad) {
     return { ok: false, message: uiLang(state) === "af" ? "Nie genoeg geld vir die herstel nie." : "Not enough cash for the repair." };
   }
+  if (!spendJob(state, "fix_fences", config)) return { ok: false, message: text(state, "noRepairCrew") };
   state.cashNad -= item.repairNad;
   story.ledger.expenseNad += item.repairNad;
   story.repairsPaidThisMonth = (story.repairsPaidThisMonth ?? 0) + item.repairNad;

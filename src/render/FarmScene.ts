@@ -10,7 +10,7 @@ import { hasBlockingCard, popNextCard } from "../sim/story";
 import { droughtChoiceBody, mayForageBudget, mayForageCardBody, restWarningBody } from "../sim/yearFeel";
 import { presentStoryCard } from "./storyPresent";
 import { formatClockTime, isDaylightHour, nightOverlayAlpha, realMsPerGameHour, sceneDaylightBlend, shouldPersistMovingClock, tickRanchClock } from "../sim/clock";
-import { elementVisible, isSimBlocked as simClockBlocked, playerPromptBlocksClock, sheetHidesPrompt, speedMultiplier, transitMayAdvance } from "./simGate";
+import { elementVisible, isSimBlocked as simClockBlocked, playerPromptBlocksClock, sheetHidesPrompt, speedMultiplier, transitMayAdvance, waterCardWaits } from "./simGate";
 import { syncAlertStrip } from "../integration/notificationHub";
 import { defaultNotificationState, emitNotification, readLetter } from "../sim/notifications";
 import { bfsCampRoute, campGateBetween } from "../sim/path";
@@ -79,6 +79,7 @@ import {
   pinchCenter,
   pinchZoom,
   boundsContainsPoint,
+  herdOffScreenEdge,
   readableCampZoom,
   visibleContentBounds,
   zoomScrollDelta,
@@ -310,6 +311,8 @@ export class FarmScene extends Phaser.Scene {
   private horseSprite?: Phaser.GameObjects.Image;
   private horseTag?: Phaser.GameObjects.Text;
   private horseRing?: Phaser.GameObjects.Graphics;
+  private breakMarks?: Phaser.GameObjects.Graphics;
+  private breakTags: Phaser.GameObjects.Text[] = [];
   private brokenFenceSprite?: Phaser.GameObjects.Image;
   private farmerSprite?: Phaser.GameObjects.Image;
   private farmerNameTag?: Phaser.GameObjects.Text;
@@ -579,6 +582,7 @@ export class FarmScene extends Phaser.Scene {
       this.horseSprite.setDepth(25000);
     }
     this.horseRing = this.add.graphics().setDepth(24900);
+    this.breakMarks = this.add.graphics().setDepth(28000);
     this.horseTag = this.add
       .text(0, 0, "On horseback", {
         fontFamily: "system-ui, sans-serif",
@@ -1192,7 +1196,9 @@ export class FarmScene extends Phaser.Scene {
       selectHerd: () => {
         this.selected = true;
         this.syncHud();
+        getGameFlow().notifySim("herdSelected");
       },
+      breakMarker: () => this.breakTags.filter((tag) => tag.visible).map((tag) => tag.text),
       breakLook: () =>
         this.propSprites
           .filter((sprite) => sprite.getData("waterRole") === "windmill" || sprite.getData("featureKind") === "windmill")
@@ -2397,27 +2403,25 @@ export class FarmScene extends Phaser.Scene {
       return;
     }
     const camera = this.cameras.main;
-    const insets = viewportCameraInsets();
-    const view = visibleContentBounds(
-      camera.scrollX,
-      camera.scrollY,
-      camera.width,
-      camera.height,
-      camera.zoom,
-      insets,
-    );
+    const view = camera.worldView;
     const centre = this.cowCentreWorld();
-    const tileW = CONFIG.view.tileWidth;
-    const herdSeen = boundsContainsPoint(view, centre.x, centre.y, tileW * 2.2);
-    if (herdSeen) {
+    const points =
+      this.herdOffsets.length > 0
+        ? this.herdOffsets.map((offset) => ({
+            x: this.herdVisual.x + offset.x,
+            y: this.herdVisual.y + offset.y,
+          }))
+        : [centre];
+    const edge = herdOffScreenEdge(centre, points, {
+      x: view.x,
+      y: view.y,
+      right: view.right,
+      bottom: view.bottom,
+    });
+    if (!edge) {
       this.hud.setHerdLocator(false, "", "right");
       return;
     }
-    let edge: "left" | "right" | "top" | "bottom" = "right";
-    if (centre.x < view.minX) edge = "left";
-    else if (centre.x > view.maxX) edge = "right";
-    else if (centre.y < view.minY) edge = "top";
-    else if (centre.y > view.maxY) edge = "bottom";
     const arrow =
       edge === "left" ? "← Herd" : edge === "right" ? "→ Herd" : edge === "top" ? "↑ Herd" : "↓ Herd";
     this.hud.setHerdLocator(true, arrow, edge);
@@ -2500,15 +2504,16 @@ export class FarmScene extends Phaser.Scene {
     const world = tileCenter(at.x, at.y, this.layout, this.groundTileW, this.groundTileH);
     const camera = this.cameras.main;
     this.refreshZoomLimits();
-    const zoom = clampZoom(0.62, this.minZoom, this.maxZoom);
+    const millWorld = WINDMILL_HEIGHT_METRES * PIXELS_PER_METRE;
+    const wantedZoom = item.kind === "windmill" || item.kind === "solar_pump" ? 170 / millWorld : 0.62;
+    const zoom = clampZoom(wantedZoom, this.minZoom, this.maxZoom);
     camera.setZoom(zoom);
     const insets = this.openingInsets();
-    insets.bottom = Math.max(insets.bottom, 180);
-    const tower =
-      item.kind === "windmill" || item.kind === "solar_pump" ? WINDMILL_HEIGHT_METRES * PIXELS_PER_METRE * 0.42 : 24;
+    insets.bottom = Math.max(insets.bottom, 300);
+    const focusY = item.kind === "windmill" || item.kind === "solar_pump" ? world.y - millWorld * 0.46 : world.y;
     const next = scrollToWorldPointInClearBand(
       world.x,
-      world.y - tower,
+      focusY,
       this.layout.width,
       this.layout.height,
       camera.width,
@@ -4982,7 +4987,42 @@ export class FarmScene extends Phaser.Scene {
     sprite.setOrigin(broken ? 0.4941 : 0.7236, broken ? 0.9867 : 0.9916);
   }
 
+  private breakTagAt(index: number): Phaser.GameObjects.Text {
+    const existing = this.breakTags[index];
+    if (existing) return existing;
+    const tag = this.add
+      .text(0, 0, "", {
+        fontFamily: "system-ui, sans-serif",
+        fontSize: "15px",
+        color: "#1a120c",
+        backgroundColor: "#ffcc66",
+        padding: { x: 6, y: 3 },
+      })
+      .setOrigin(0.5, 1)
+      .setDepth(28100)
+      .setVisible(false);
+    this.breakTags[index] = tag;
+    return tag;
+  }
+
+  /** A screen-sized label and ring, so a stopped mill reads at the breakdown zoom. */
+  private showStoppedMark(sprite: Phaser.GameObjects.Image, index: number): void {
+    const zoom = Math.max(0.05, this.cameras.main.zoom);
+    const tag = this.breakTagAt(index);
+    tag.setText(text(this.state, "stopped"));
+    tag.setScale(1 / zoom);
+    tag.setPosition(sprite.x, sprite.y - sprite.displayHeight - 10 / zoom);
+    tag.setDepth(sprite.depth + 5);
+    tag.setVisible(true);
+    if (!this.breakMarks) return;
+    this.breakMarks.lineStyle(4 / zoom, 0xc4492c, 1);
+    this.breakMarks.strokeCircle(sprite.x, sprite.y - sprite.displayHeight * 0.86, 26 / zoom);
+    this.breakMarks.setDepth(sprite.depth + 4);
+  }
+
   private syncDepth2Art(): void {
+    let mark = 0;
+    this.breakMarks?.clear();
     for (const sprite of this.propSprites) {
       const role = sprite.getData("waterRole");
       const kind = sprite.getData("featureKind");
@@ -4995,7 +5035,11 @@ export class FarmScene extends Phaser.Scene {
           ? this.windmillBrokenNear(tileX, tileY, pointId)
           : false;
       this.applyWindmillLook(sprite, broken);
+      if (!broken || !sprite.visible) continue;
+      this.showStoppedMark(sprite, mark);
+      mark += 1;
     }
+    for (let i = mark; i < this.breakTags.length; i += 1) this.breakTags[i]?.setVisible(false);
     const fence = (this.state.story?.breaks ?? []).find((item) => item.kind === "fence");
     if (this.brokenFenceSprite) {
       if (!fence) {
@@ -5413,6 +5457,7 @@ export class FarmScene extends Phaser.Scene {
     if (document.getElementById("herd-sheet")?.dataset.expanded !== "true") {
       summary?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     }
+    getGameFlow().notifySim("herdSelected");
   }
 
   private applyAnimalFilter(filter: "all" | "tolly300" | "out"): void {
@@ -6246,7 +6291,10 @@ export class FarmScene extends Phaser.Scene {
     if (!card || !title || !body || !actions) return;
     settleHiredWaterRound(this.state);
     const prompt = activePrompt(this.state);
-    if (!prompt || (prompt.kind === "water" && this.firstHerdTipOpen())) {
+    const herdSheet = document.getElementById("herd-sheet");
+    const herdSheetOpen = Boolean(herdSheet && !herdSheet.hidden && herdSheet.dataset.expanded === "true");
+    const tipOpen = elementVisible(document, "flow-tutorial");
+    if (!prompt || (prompt.kind === "water" && waterCardWaits(tipOpen, herdSheetOpen))) {
       card.hidden = true;
       this.promptKey = "";
       this.releasePromptPause();
@@ -6283,12 +6331,6 @@ export class FarmScene extends Phaser.Scene {
       el.textContent = button.label;
       actions.appendChild(el);
     }
-  }
-
-  private firstHerdTipOpen(): boolean {
-    const tip = document.getElementById("flow-tutorial");
-    if (!tip || tip.hidden) return false;
-    return getGameFlow().getTutorialStep()?.id === "selectHerd";
   }
 
   private promptSignature(prompt: PlayerPrompt): string {
