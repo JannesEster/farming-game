@@ -2,6 +2,7 @@ import { isRainyMonth } from "./calendar";
 import { STOCK_CLASS_LABELS } from "./cattleClasses";
 import { CONFIG, type GameConfig } from "./config";
 import { monthlyOperatingCosts, quoteSale } from "./economy";
+import { crewCoversWater, refreshDayJobs } from "./depth2";
 import { waterInstallation } from "./waterVisit";
 import { offtakeSentence, yearRunningBillNad, yearlyOfftake } from "./offtake";
 import { formatNad } from "./format";
@@ -346,7 +347,10 @@ export function tickPlayerLoop(state: GameState, config: GameConfig = CONFIG): v
     lockAim(loop.aims.rains, Math.round(loop.aims.rains.salesNad) >= Math.round(loop.aims.rains.costTargetNad));
   }
   syncLickPrompt(state);
-  settleHiredWaterRound(state);
+  refreshDayJobs(state, config);
+  if ((loop.waterStatus === "due" || loop.waterStatus === "walking") && crewCoversWater(state, config)) {
+    settleHiredWaterRound(state);
+  }
   loop.daysPlayed += 1;
   const interval = Math.max(1, config.play.waterRoundIntervalDays);
   const slot = Math.floor(loop.daysPlayed / interval);
@@ -354,7 +358,9 @@ export function tickPlayerLoop(state: GameState, config: GameConfig = CONFIG): v
     if (loop.waterStatus === "due" || loop.waterStatus === "walking") failWaterRound(state, config);
     openWaterRound(state, slot);
   }
-  settleHiredWaterRound(state);
+  if ((loop.waterStatus === "due" || loop.waterStatus === "walking") && crewCoversWater(state, config)) {
+    settleHiredWaterRound(state);
+  }
   const outlook = failureOutlook(state, config);
   if (!outlook.warningKey && loop.warningShown) loop.warningShown = null;
   noteDailyGoal(state);
@@ -582,11 +588,12 @@ export function cutMonthlyBill(state: GameState): string {
   const story = state.story;
   if (!story?.costLevers) return "Nothing to cut.";
   const notes: string[] = [];
-  if (story.farmhand.hired) {
+  if (story.farmhand.hired || (story.crew?.length ?? 0) > 0) {
+    story.crew = [];
     story.farmhand.hired = false;
     story.farmhand.job = null;
     if (story.farmhandPresence) story.farmhandPresence.activityLabel = "Let go";
-    notes.push("Farmhand let go.");
+    notes.push("Farmhands let go.");
   }
   if (story.costLevers.bakkieRunsPerMonth > STEP2.bakkieRunsMin) {
     story.costLevers.bakkieRunsPerMonth = STEP2.bakkieRunsMin;

@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { CONFIG } from "../sim/config";
 import { usesMetreCoords } from "../sim/metreFarm";
+import { pointBroken } from "../sim/depth2";
 import { waterInstallation } from "../sim/waterVisit";
 import type { Feature, GameState } from "../sim/types";
 import type { IsoLayout } from "./iso";
@@ -578,7 +579,8 @@ function placeWaterGear(
       { at: gear.trough, file: "prop-trough.png", role: "trough" },
     ];
     if (gear.pump && gear.pumpKind === "windmill" && !hasGear(gear.pump.x, gear.pump.y, ["windmill"])) {
-      spots.push({ at: gear.pump, file: "prop-windmill-reservoir.png", role: "windmill" });
+      const file = pointBroken(state, point.id, "windmill") ? "prop-windmill-broken.png" : "prop-windmill-reservoir.png";
+      spots.push({ at: gear.pump, file, role: "windmill" });
     }
     if (gear.pump && gear.pumpKind === "solar" && !hasGear(gear.pump.x, gear.pump.y, ["solar_pump"])) {
       spots.push({ at: gear.pump, file: "prop-solar-pump.png", role: "solar" });
@@ -597,6 +599,7 @@ function placeWaterGear(
       if (!image) continue;
       image.setData("featureKind", spot.role === "solar" ? "solar_pump" : spot.role);
       image.setData("waterRole", spot.role);
+      image.setData("waterPointId", point.id);
       image.setData("baseScale", image.scaleX);
       image.setData("homeX", image.x);
       image.setData("homeY", image.y);

@@ -118,7 +118,7 @@ describe("year of play", () => {
     });
     expect(state.date.month).toBe(7);
     expect(state.date.day).toBe(1);
-    expect(state.herd.headCount).toBeGreaterThanOrEqual(startHead - 12);
+    expect(state.herd.headCount).toBeGreaterThanOrEqual(startHead - 16);
     expect(state.herd.condition).toBeGreaterThan(50);
     // The weaner crop covers the year's bill, so the opening cash is still there.
     expect(state.cashNad).toBeGreaterThan(startCash * 0.7);

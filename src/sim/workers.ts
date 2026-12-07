@@ -1,26 +1,11 @@
 import { CONFIG, type GameConfig } from "./config";
-import { freeWorkerHouseSlots } from "./housing";
+import { hireWorker } from "./depth2";
 import { defaultWorkGrid } from "./workGrid";
-import { ensureStep2State } from "./levers";
 import type { FarmhandJob, WorkJobId } from "./storyTypes";
 import type { GameState } from "./types";
 
 export function hireFarmhand(state: GameState, config: GameConfig = CONFIG): { ok: boolean; message: string } {
-  const story = state.story;
-  if (!story) return { ok: false, message: "Missing story." };
-  if (story.farmhand.hired) return { ok: false, message: "Farmhand already hired." };
-  if (freeWorkerHouseSlots(state) < 1) {
-    return { ok: false, message: "No free worker house. Build one in Ranch ops first." };
-  }
-  story.farmhand.hired = true;
-  story.farmhand.wageCashNad = config.economy.farmhandMonthlyCashNad;
-  story.farmhand.daysUntilPayroll = config.economy.payrollIntervalDays;
-  story.farmhand.job = "check_water";
-  if (!story.workGrid) story.workGrid = defaultWorkGrid();
-  story.workGrid.check_water = 2;
-  story.playerWaterChecks = true;
-  ensureStep2State(state);
-  return { ok: true, message: "Hired Piet. Set his jobs on the work grid in Ranch ops." };
+  return hireWorker(state, config);
 }
 
 /** @deprecated use setWorkPriority from workGrid */

@@ -149,4 +149,7 @@ export const V2_SPRITES: readonly V2SpriteMeta[] = [
   { file: "tile-overgrazed-bare.png", key: "v2-tile-overgrazed-bare", category: "ground-tile", facing: null, width: 512, height: 512, sourceWidth: 512, sourceHeight: 512, anchorX: 0.5, anchorY: 0.5 },
   { file: "tile-dirt-road.png", key: "v2-tile-dirt-road", category: "ground-tile", facing: null, width: 512, height: 512, sourceWidth: 512, sourceHeight: 512, anchorX: 0.5, anchorY: 0.5 },
   { file: "tile-pen-dirt.png", key: "v2-tile-pen-dirt", category: "ground-tile", facing: null, width: 512, height: 512, sourceWidth: 512, sourceHeight: 512, anchorX: 0.5, anchorY: 0.5 },
+  { file: "prop-horse-rider-se.png", key: "v2-prop-horse-rider-se", category: "prop", facing: "SE", width: 335, height: 420, sourceWidth: 335, sourceHeight: 420, anchorX: 0.55, anchorY: 0.98 },
+  { file: "prop-windmill-broken.png", key: "v2-prop-windmill-broken", category: "prop", facing: "SE", width: 341, height: 981, sourceWidth: 341, sourceHeight: 981, anchorX: 0.4941, anchorY: 0.9867 },
+  { file: "fence-broken.png", key: "v2-fence-broken", category: "fence", facing: "SE", width: 400, height: 280, sourceWidth: 400, sourceHeight: 280, anchorX: 0.42, anchorY: 0.92 },
 ];

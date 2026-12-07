@@ -58,6 +58,8 @@ export type HerdTransit = {
   approachKm?: number;
   /** Set when dusk paused a drive. The next morning keeps this progress. */
   resumeDrive?: boolean;
+  /** A sound horse is under the herder. The drive is faster and calmer. */
+  mounted?: boolean;
 };
 
 /** Axis-aligned camp in world metres. The right and bottom edges are exclusive. */
@@ -164,5 +166,5 @@ export type GameState = {
 };
 
 export type MoveResult =
-  | { ok: true; campName: string; queued?: boolean; queueReason?: string }
+  | { ok: true; campName: string; queued?: boolean; queueReason?: "night" | "no_herder" | "day_full" | string }
   | { ok: false; reason: "same" | "missing" | "moving" };

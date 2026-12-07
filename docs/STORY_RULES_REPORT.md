@@ -24,17 +24,17 @@ Numbers are defined in `src/sim/config.ts` unless computed in `economy.ts`. **S*
 | Stoor (300 to 399 kg) | N$37/kg live | **TODO** confirm with Reuben; between tolly and ox |
 | Ox from 400 kg | N$40/kg live | Jannes and Reuben, farm data, 12 Nov 2026 |
 | Ox 401 to 600 kg (NAU ref) | N$40.17/kg live | NAU live marketing |
-| Lean cow 301–500 kg | N$27.90/kg live | NAU live marketing |
-| Calf 1–350 kg | N$33.50/kg live | NAU live marketing |
-| Bull 501–600 kg | N$33.93/kg live | NAU live marketing |
+| Lean cow 301 to 500 kg | N$27.90/kg live | NAU live marketing |
+| Calf 1 to 350 kg | N$33.50/kg live | NAU live marketing |
+| Bull 501 to 600 kg | N$33.93/kg live | NAU live marketing |
 | Running cost anchor | N$90,000/mo | Reuben: ~N$90k/mo, 13,000 ha, ~500 head |
 | Ox enterprise total | N$896,656/yr | NAU 7,500 ha, 488 cattle |
 | Insurance (farm) | N$37,585/yr | NAU Insurance & Licenses |
 | Reuben diesel use | 600 L/mo | Reuben estimate (two farms) |
-| Boskos cash price | **TODO** | Proxy N$5.5/kg from Reuben lick N$5,000–7,000/t |
+| Boskos cash price | **TODO** | Proxy N$5.5/kg from Reuben lick N$5,000 to 7,000/t |
 | Camelthorn pods price | **TODO** | Gathered; modelled at zero cash |
-| Transport loaded km | N$49–51/km | NAU abattoir transport lines |
-| Carcass A/AB/B | N$61.86–62.43/kg | NAU abattoir (not used; game sells live) |
+| Transport loaded km | N$49 to 51/km | NAU abattoir transport lines |
+| Carcass A/AB/B | N$61.86 to 62.43/kg | NAU abattoir (not used; game sells live) |
 
 ## Starvation and consequences (`consequences.ts`, `config.story`)
 
@@ -60,7 +60,7 @@ Numbers are defined in `src/sim/config.ts` unless computed in `economy.ts`. **S*
 | Calving months | Sep to Oct | S, namibian-livestock |
 | Weaning month | May | S |
 | Weaner sale months | Apr to Jun | S |
-| Monthly calving fraction | 0.45 of cows in each of Sep and Oct, 90% for the year | S, NAU benchmark 90% calving, namibian-livestock section 2.5 |
+| Weaned calf crop | 65% of cows, split across Sep and Oct. Weaning does not cut it again | S, Meat Board about 2012, dated national planning. NAU 90% is the benchmark and is not applied. No condition, lick, or bull lever climbs toward it |
 
 Month-end card lists labour, lick, diesel, repairs, other (from `economy.monthlyOperatingCosts`).
 
@@ -105,7 +105,7 @@ Scaled from Reuben anchor (N$90,000/mo at 13,000 ha and 500 head) using:
 
 `scale = (ha/13000)^0.52 × (head/500)^0.62`
 
-Shares follow NAU Ox Production cost mix (labour 16%, lick 20%, diesel 18%, repairs 10%, other 36%). Those shares are the whole running-cost anchor. The other share already includes vet and vaccines, so the NAU medicine line (N$155.50 a head a year) and the N$150 a month state vet admin are not added on top. Optional farmhand wage adds to labour on hire.
+Shares follow NAU Ox Production cost mix (labour 16%, lick 20%, diesel 18%, repairs 10%, other 36%). Those shares are the whole running-cost anchor. The other share already includes vet and vaccines, so the NAU medicine line (N$155.50 a head a year) and the N$150 a month state vet admin are not added on top. The labour line is the higher of the wage bill and the 16% share. Bakkie litres replace the diesel share. Repairs are the higher of the repair share and callouts, and a callout already paid is not charged again. Horse keep is paid from the other share. Only the part above that share is added.
 
 | Example | Monthly total (approx) | Source |
 |---|---|---|
@@ -128,13 +128,29 @@ Housing for farmhand is provided (S), not modeled as cash.
 | Boskos cost | head × days × kg × N$5.5/kg | **TODO** boskos price; Reuben lick/t proxy |
 | Supplement days | 30 | A |
 
-## Farmhand (`workers.ts`)
+## Workers, horses, and upkeep (`depth2.ts`)
+
+Save format is 8. A version 7 save loads with one farmhand (Piet) and no horse. A new game still starts with an empty crew. A careful solo player who repairs and hires nobody is solvent in year 1. Condition then falls if they never hire.
 
 | Rule | Value | Source |
 |---|---|---|
-| Hire wage | N$2,168.62/mo cash | S, NAU salary line |
-| Jobs | check water / help move | A |
-| Water check interval | every 3 days | A |
+| Cash wage | N$2,730/month | S, N$14/hour from 1 Jan 2026, 45 hours a week, 195 hours a month |
+| Rations | N$650/month | S, 2023 farm agreement, still required |
+| Housing | Provided, not a cash deduction | S, wage order and NAU Jan 2026 note |
+| NAU 2025 salary line | N$2,168.62 | Kept in config. Not added on top of the labour share |
+| Jobs a day | 2 per farmhand, 1 for the farmer alone | assumption, tune by eye, not sourced |
+| Labour line | The higher of the wage bill and the 16% share | Not added together. On 3,300 ha the wage bill is higher. At the 13,000 ha anchor the share is higher |
+| Horse buy | N$15,000 | assumption, tune by eye, not sourced |
+| Horse feed | N$450/month | assumption, tune by eye, not sourced |
+| Farrier | N$350 every second month | Cost is an assumption. Six week interval is sourced |
+| Horse vet when lame | N$800 | assumption, tune by eye, not sourced |
+| Windmill service | N$750/year | S, commons study |
+| Diesel pump service | N$2,350/year | S, same study |
+| Ordinary windmill repair | N$4,500 | assumption, tune by eye, not sourced |
+| Bakkie diesel | 600 L/month at 13,000 ha, N$30/L | S, Reuben. Scales with hectares and runs |
+| Weaned calf crop | 65% | S, Meat Board about 2012, dated national planning. NAU 90% benchmark is not applied |
+
+A careful crew of two hands and two horses stays solvent. Year 5 cash is about N$1.47 million, down from about N$2.07 million on the 90% crop, and the herd still grows. No crew and no repairs drops condition to 0 in year 1 and the cash goes negative. Six hands cost more than the labour share and end with much less cash. Details and links are in `docs/sources/depth-batch2.md`.
 
 ## Tests
 

@@ -33,8 +33,15 @@ export function buildMonthDiaryBody(
   lines.push(`Cash move: income ${formatNad(story?.ledger.incomeNad ?? 0)}, spend ${formatNad(story?.ledger.expenseNad ?? 0)}.`);
   lines.push("Why the bills moved");
   const head = state.herd.headCount;
-  const hired = story?.farmhand.hired ? "Farmhand wage included." : "No extra wage this month.";
+  const hands = story?.crew?.length ?? (story?.farmhand.hired ? 1 : 0);
+  const hired =
+    hands > 0
+      ? `Wages N$${Math.round(costs.wages)} and rations N$${Math.round(costs.rations)} for ${hands} ${hands === 1 ? "farmhand" : "farmhands"}.`
+      : "No farmhand wage. Labour here is the owner's time already in the running cost.";
   lines.push(`Labour N$${Math.round(costs.labour)}. ${hired}`);
+  if (costs.horses > 0) {
+    lines.push(`Horses N$${Math.round(costs.horses)}. Feed, the farrier, and the vet come out of other costs when they fit.`);
+  }
   if (levers) {
     const lickNad = lickCostNad(state, costs.lick);
     lines.push(

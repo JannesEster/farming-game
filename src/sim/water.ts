@@ -1,3 +1,4 @@
+import { campWaterBroken } from "./depth2";
 import { CONFIG, type GameConfig } from "./config";
 import { STEP3B } from "./step3bConfig";
 import { findCamp } from "./simulation";
@@ -52,6 +53,7 @@ export function campWaterDistanceMetres(state: GameState, camp: CampState, confi
 }
 
 export function waterGrazeMultiplier(state: GameState, camp: CampState, config: GameConfig = CONFIG): number {
+  if (campWaterBroken(state, camp.id)) return STEP3B.grazeRemoteFraction;
   if (campHasTroughInPolygon(state, camp)) return 1;
   if (!campHasWaterAccess(state, camp)) return STEP3B.grazeRemoteFraction;
   const trough = troughInCamp(state, camp);
@@ -94,10 +96,13 @@ export function tickHerdWaterDay(state: GameState, config: GameConfig = CONFIG):
   const camp = findCamp(state, state.herd.campId);
   if (!camp) return;
 
-  if (!campHasWaterAccess(state, camp)) {
+  if (!campHasWaterAccess(state, camp) || campWaterBroken(state, camp.id)) {
+    const loss = campWaterBroken(state, camp.id)
+      ? config.crewUpkeep.dryTroughConditionPerDay
+      : STEP3B.thirstConditionLossPerDay;
     state.herd.condition = Math.max(
       config.herd.conditionMin,
-      state.herd.condition - STEP3B.thirstConditionLossPerDay,
+      state.herd.condition - loss,
     );
     trip.active = false;
     trip.walkProgress = 1;

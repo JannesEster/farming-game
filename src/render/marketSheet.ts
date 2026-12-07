@@ -13,6 +13,7 @@ import { greenerCampLines } from "../sim/yearFeel";
 import { formatHudMoney, formatMoney } from "../sim/format";
 import type { DroughtChoiceId, SaleChannel, SaleLine, StockClass } from "../sim/storyTypes";
 import type { GameState } from "../sim/types";
+import { requestSheetChrome } from "./hud";
 
 export type MarketSheet = {
   open(): void;
@@ -140,6 +141,7 @@ export function mountMarketSheet(options: {
   const close = (): void => {
     open = false;
     sheet.hidden = true;
+    requestSheetChrome();
     options.onClose?.();
   };
 
@@ -188,12 +190,14 @@ export function mountMarketSheet(options: {
     open() {
       open = true;
       sheet.hidden = false;
+      requestSheetChrome();
       refresh(options.getState());
       options.onOpen?.();
     },
     openForSale(stockClass: string, count: number) {
       open = true;
       sheet.hidden = false;
+      requestSheetChrome();
       classSel.value = stockClass;
       countEl.value = String(Math.max(1, count));
       refresh(options.getState());
