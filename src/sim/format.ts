@@ -63,8 +63,20 @@ export function formatHudRain(mm: number): string {
   return `${Math.round(mm)} mm`;
 }
 
-export function formatHerdSheetSummary(headCount: number, campName: string, grassPercent: number): string {
-  return `Herd ${headCount}, ${campName}, grass ${grassPercent}%`;
+/** The herd card title. A stored "cattle herd" reads as a name, in either language. */
+export function formatHerdCardTitle(name: string, lang: "en" | "af" = "en"): string {
+  const trimmed = name.trim();
+  if (/^cattle herd$/i.test(trimmed)) return lang === "af" ? "Beestrop" : "Cattle herd";
+  if (trimmed.length > 0 && trimmed === trimmed.toLowerCase()) {
+    return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+  }
+  return trimmed;
+}
+
+export function formatHerdSheetSummary(headCount: number, campName: string, grassDays: number): string {
+  const days = Number.isFinite(grassDays) ? Math.max(0, Math.round(grassDays)) : 0;
+  const unit = days === 1 ? "day" : "days";
+  return `Herd ${headCount}, ${campName}, grass ${days} ${unit}`;
 }
 
 export function formatMoney(amount: number): string {
@@ -88,8 +100,8 @@ export function formatDaysInCamp(days: number): string {
   return `${days} ${unit} in this camp`;
 }
 
-export function formatGrassLeft(daysLeft: number, fraction: number): string {
-  if (fraction <= 0 || daysLeft <= 0) return "No grazable grass left.";
+export function formatGrassLeft(daysLeft: number): string {
+  if (!Number.isFinite(daysLeft) || daysLeft <= 0) return "No grazable grass left.";
   const days = Math.max(0, Math.round(daysLeft));
   const unit = days === 1 ? "day" : "days";
   return `About ${days} ${unit} of grass left.`;

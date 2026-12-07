@@ -1,4 +1,5 @@
 import { cashAfterPurchase, generateFarmOffers } from "../picker/generateOffers";
+import { countWorkerHouses, yardWorkerHouseLine } from "../sim/housing";
 import type { FarmOfferCard } from "../picker/types";
 import type { GameState } from "../sim/types";
 import type { FarmOffer, FarmPickerPort } from "./interfaces";
@@ -14,7 +15,7 @@ function toFarmOffer(card: FarmOfferCard): FarmOffer {
     infrastructure: [
       `${card.campCount} camps`,
       `${card.water.windmills} windmill(s)`,
-      card.buildings.workerHouses ? `${card.buildings.workerHouses} worker house(s)` : "Worker housing",
+      yardWorkerHouseLine(countWorkerHouses(card.previewState)),
     ],
     blurb: card.subtitle,
   };

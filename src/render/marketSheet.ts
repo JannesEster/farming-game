@@ -4,7 +4,8 @@ import {
   STOCK_CLASS_TOOLTIPS,
   compositionSummaryLine,
 } from "../sim/cattleClasses";
-import { quoteSale } from "../sim/economy";
+import { quoteSale, saleClearsBreedingStock } from "../sim/economy";
+import { crewText } from "../sim/crewCopy";
 import { beginSaleConvoy, saleConvoyActive } from "../sim/sales";
 import { repairStuckTransit } from "../sim/transit";
 import { isDaylightHour } from "../sim/clock";
@@ -67,6 +68,11 @@ export function mountMarketSheet(options: {
         <button type="button" class="pill-btn ghost" data-drought="move_herd">Move camps</button>
       </div>
       <p class="extra" id="market-quote"></p>
+      <div id="market-sellout" class="spend-confirm" hidden>
+        <p id="market-sellout-text"></p>
+        <button type="button" class="pill-btn confirm" id="market-sellout-yes">Sell anyway</button>
+        <button type="button" class="pill-btn ghost" id="market-sellout-no">Keep them</button>
+      </div>
       <p class="market-status" id="market-status"></p>
       <button type="button" class="pill-btn confirm" id="market-sell-btn">Confirm sale</button>
     </div>
@@ -102,12 +108,19 @@ export function mountMarketSheet(options: {
 
   let open = false;
 
+  const sellOutBox = sheet.querySelector<HTMLElement>("#market-sellout")!;
+  const sellOutText = sheet.querySelector<HTMLElement>("#market-sellout-text")!;
+  const sellOutYes = sheet.querySelector<HTMLButtonElement>("#market-sellout-yes")!;
+  const sellOutNo = sheet.querySelector<HTMLButtonElement>("#market-sellout-no")!;
+
   const updateQuote = (): void => {
     const state = options.getState();
     const stockClass = classSel.value as StockClass;
     const count = Math.max(1, Number.parseInt(countEl.value, 10) || 1);
     const channel = channelSel.value as SaleChannel;
     const q = quoteSale(state, stockClass, count, channel);
+    const comp = state.story?.composition;
+    if (comp) herdEl.textContent = compositionSummaryLine(comp, state.story?.uiLang === "af" ? "af" : "en");
     syncClassName();
     if ("reason" in q) {
       quoteEl.textContent = `${STOCK_CLASS_LABELS[stockClass]}. ${q.reason}`;
@@ -123,7 +136,7 @@ export function mountMarketSheet(options: {
     cashEl.textContent = `Cash ${formatHudMoney(state.cashNad)}`;
     const comp = state.story?.composition;
     if (comp) {
-      herdEl.textContent = compositionSummaryLine(comp);
+      herdEl.textContent = compositionSummaryLine(comp, state.story?.uiLang === "af" ? "af" : "en");
     }
     const drought = state.story?.drought;
     if (drought?.choicePending) {
@@ -141,20 +154,34 @@ export function mountMarketSheet(options: {
   const close = (): void => {
     open = false;
     sheet.hidden = true;
+    sellOutBox.hidden = true;
     requestSheetChrome();
     options.onClose?.();
   };
 
   closeBtn.addEventListener("click", close);
-  classSel.addEventListener("change", updateQuote);
-  channelSel.addEventListener("change", updateQuote);
-  countEl.addEventListener("input", updateQuote);
+  const hideSellOut = (): void => {
+    sellOutBox.hidden = true;
+    sellBtn.hidden = false;
+  };
+  classSel.addEventListener("change", () => {
+    hideSellOut();
+    updateQuote();
+  });
+  channelSel.addEventListener("change", () => {
+    hideSellOut();
+    updateQuote();
+  });
+  countEl.addEventListener("input", () => {
+    hideSellOut();
+    updateQuote();
+  });
 
   const say = (text: string): void => {
     if (statusEl) statusEl.textContent = text;
     options.onToast(text);
   };
-  sellBtn.addEventListener("click", () => {
+  const placeSale = (confirmed: boolean): void => {
     const state = options.getState();
     if (state.herd.transit && !isDaylightHour(state.date.hour)) repairStuckTransit(state);
     const stockClass = classSel.value as StockClass;
@@ -162,9 +189,21 @@ export function mountMarketSheet(options: {
     const channel = channelSel.value as SaleChannel;
     const q = quoteSale(state, stockClass, count, channel);
     if ("reason" in q) {
+      hideSellOut();
       updateQuote();
       return;
     }
+    const lang = state.story?.uiLang === "af" ? "af" : "en";
+    const clears = state.story ? saleClearsBreedingStock(state.story.composition, stockClass, count) : null;
+    if (clears && !confirmed) {
+      sellOutText.textContent = crewText(lang, clears === "cows" ? "sellOutCows" : "sellOutBulls");
+      sellOutYes.textContent = crewText(lang, "sellAnyway");
+      sellOutNo.textContent = crewText(lang, "keepThem");
+      sellOutBox.hidden = false;
+      sellBtn.hidden = true;
+      return;
+    }
+    hideSellOut();
     if (saleConvoyActive(state)) {
       say("A sale is already running at the kraal.");
       return;
@@ -174,7 +213,10 @@ export function mountMarketSheet(options: {
     if (!begin.ok) return;
     options.onChange();
     refresh(state);
-  });
+  };
+  sellBtn.addEventListener("click", () => placeSale(false));
+  sellOutNo.addEventListener("click", hideSellOut);
+  sellOutYes.addEventListener("click", () => placeSale(true));
 
   droughtBox.querySelectorAll<HTMLButtonElement>("button[data-drought]").forEach((btn) => {
     btn.addEventListener("click", () => {

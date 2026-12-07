@@ -1,6 +1,7 @@
 import { unitFromHash } from "./animals";
 import { CONFIG, type GameConfig } from "./config";
 import { crewText, type UiLang } from "./crewCopy";
+import { formatNad } from "./format";
 import { ensureStep2State } from "./levers";
 import type { HerderId, GameState } from "./types";
 import type { BreakKind, CrewWorker, GearBreak, HorseRecord, WorkJobId } from "./storyTypes";
@@ -314,7 +315,7 @@ function pushBreak(state: GameState, kind: BreakKind, ref: string, repairNad: nu
     id: `break-${item.id}`,
     kind: kind === "windmill" || kind === "solar_pump" ? "critical" : "warning",
     title: text(state, BREAK_TITLE[kind]),
-    body: `${text(state, BREAK_BODY[kind])} Repair N$${repairNad}.`,
+    body: `${text(state, BREAK_BODY[kind])} ${text(state, "repair")} ${formatNad(repairNad)}.`,
     priority: kind === "windmill" ? 9 : 6,
   });
   return item;
@@ -343,19 +344,20 @@ export function repairBreak(state: GameState, id: string, config: GameConfig = C
   if (!story) return { ok: false, message: "Missing story." };
   const index = (story.breaks ?? []).findIndex((item) => item.id === id);
   if (index < 0) return { ok: false, message: uiLang(state) === "af" ? "Niks om reg te maak nie." : "Nothing to repair." };
-  if (!spendJob(state, "fix_fences", config)) return { ok: false, message: text(state, "noRepairCrew") };
   const item = story.breaks![index];
   if (state.cashNad < item.repairNad) {
     return { ok: false, message: uiLang(state) === "af" ? "Nie genoeg geld vir die herstel nie." : "Not enough cash for the repair." };
   }
+  if (!spendJob(state, "fix_fences", config)) return { ok: false, message: text(state, "noRepairCrew") };
   state.cashNad -= item.repairNad;
   story.ledger.expenseNad += item.repairNad;
   story.repairsPaidThisMonth = (story.repairsPaidThisMonth ?? 0) + item.repairNad;
   story.breaks!.splice(index, 1);
+  const price = formatNad(item.repairNad);
   const line =
     uiLang(state) === "af"
-      ? `Reggemaak vir N$${item.repairNad}. Dit het 'n werksdag gevat.`
-      : `Repaired for N$${item.repairNad}. It took a day's work.`;
+      ? `Reggemaak vir ${price}. Dit het 'n werksdag gevat.`
+      : `Repaired for ${price}. It took a day's work.`;
   return { ok: true, message: line };
 }
 

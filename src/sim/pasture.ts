@@ -61,12 +61,15 @@ export function grazingDaysLeft(
   config: GameConfig = CONFIG,
   dayScale = 1,
 ): number {
-  const demand = dailyDemandKg(herd, config) * Math.max(1e-9, dayScale);
-  if (demand <= 0) return Number.POSITIVE_INFINITY;
+  if (herd.headCount <= 0) return 0;
+  const demand = dailyDemandKg(herd, config) * Math.max(0, dayScale);
+  if (!(demand > 0) || !Number.isFinite(demand)) return 0;
   const floor = residualDmKgPerHa(camp.peakDmKgPerHa, config);
   const available =
     Math.max(0, camp.standingDmKgPerHa - floor) * effectiveGrazingHectares(camp.hectares, config);
-  return available / demand;
+  const days = available / demand;
+  if (!Number.isFinite(days) || days < 0) return 0;
+  return days;
 }
 
 export function growthKgPerHa(

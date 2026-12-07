@@ -4,6 +4,7 @@ import type { CalendarDate } from "./types";
 import type { GameState } from "./types";
 import type { ClassLiveweights, HerdComposition, StockClass, StoryState } from "./storyTypes";
 import { syncHeadFromComposition } from "./economy";
+import { crewText, type UiLang } from "./crewCopy";
 
 export type GrowerStockClass = "heifer" | "tolly" | "stoor" | "ox";
 
@@ -253,7 +254,7 @@ export function calvingFromPregnantHeifers(state: GameState, config: GameConfig 
   return calved;
 }
 
-export function compositionSummaryLine(composition: HerdComposition): string {
+export function compositionSummaryLine(composition: HerdComposition, lang: UiLang = "en"): string {
   const parts: string[] = [];
   const push = (label: string, n: number) => {
     if (n > 0) parts.push(`${label} ${n}`);
@@ -266,6 +267,7 @@ export function compositionSummaryLine(composition: HerdComposition): string {
   push("tollies", composition.tolly);
   push("stoors", composition.stoor);
   push("oxen", composition.ox);
+  if (parts.length === 0) return crewText(lang, "noCattle");
   return parts.join(", ");
 }
 

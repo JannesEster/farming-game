@@ -3,6 +3,7 @@ import { cashAfterPurchase, generateFarmOffers } from "./generateOffers";
 import type { FarmOfferCard } from "./types";
 import { drawOfferMinimap } from "./minimap";
 import { formatMoney } from "../sim/format";
+import { countWorkerHouses, yardWorkerHouseLine } from "../sim/housing";
 import type { GameState } from "../sim/types";
 import { hasSavedGame, loadSavedGame } from "../sim/persist";
 
@@ -169,7 +170,7 @@ function mountPickerUi(): void {
               <div><dt>Rain (3-season avg)</dt><dd>${offer.rainfallMm} mm</dd></div>
               <div><dt>Camps</dt><dd>${offer.campCount}</dd></div>
               <div><dt>Water</dt><dd>${offer.water.boreholes} borehole(s), ${offer.water.windmills} windmill(s), ${offer.water.solar} solar</dd></div>
-              <div><dt>Yard</dt><dd>House, kraal, ${offer.buildings.workerHouses} worker house(s)</dd></div>
+              <div><dt>Yard</dt><dd>${yardWorkerHouseLine(countWorkerHouses(offer.previewState))}</dd></div>
               <div><dt>Fences</dt><dd>${fenceLabel(offer.fenceCondition)}</dd></div>
               <div><dt>Livestock</dt><dd>${offer.livestock.head > 0 ? `${offer.livestock.head} ${offer.livestock.classLabel}` : offer.livestock.classLabel}</dd></div>
               <div><dt>Asking</dt><dd>${formatMoney(offer.askingPriceNad)}</dd></div>

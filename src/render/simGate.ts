@@ -90,6 +90,11 @@ export function playerPromptBlocksClock(
 }
 
 /** Sheets and year cards keep the map. The water card waits until they close. */
+/** The water card waits while a tip is up, or while the herd card is open over that corner. */
+export function waterCardWaits(tipVisible: boolean, herdSheetOpen: boolean): boolean {
+  return tipVisible || herdSheetOpen;
+}
+
 export function sheetHidesPrompt(open: {
   market: boolean;
   ops: boolean;

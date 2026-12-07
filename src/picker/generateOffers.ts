@@ -180,7 +180,7 @@ export function generateFarmOffers(bundleSeed = 88001): FarmOfferCard[] {
       base + 303,
       true,
       undefined,
-      { species: "cattle", head: 120, classLabel: "cattle herd" },
+      { species: "cattle", head: 120, classLabel: "Cattle herd" },
       120,
       "Thornbush savanna. Your classic 120 head ranch.",
       true,

@@ -329,8 +329,15 @@ export class GameFlowService {
       this.ui?.hideTutorial();
       return;
     }
-    this.ui?.showTutorial(step, { dockTop: this.hudPanels.market });
+    this.ui?.showTutorial(step, this.tutorialDock());
     this.farmHud?.holdToasts();
+  }
+
+  private tutorialDock(): { dockTop: boolean; dockBeside: boolean } {
+    return {
+      dockTop: this.hudPanels.market,
+      dockBeside: this.hudPanels.herdSheet && !this.hudPanels.market,
+    };
   }
 
   attachFarmHud(hud: Hud): void {
@@ -525,7 +532,7 @@ export class GameFlowService {
       this.ui?.hideTutorial();
       return;
     }
-    this.ui?.showTutorial(step, { dockTop: this.hudPanels.market });
+    this.ui?.showTutorial(step, this.tutorialDock());
     this.farmHud?.holdToasts();
   }
 

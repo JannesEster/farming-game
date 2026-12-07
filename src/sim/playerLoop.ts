@@ -8,7 +8,7 @@ import { offtakeSentence, yearRunningBillNad, yearlyOfftake } from "./offtake";
 import { formatNad } from "./format";
 import { campDaysRemaining, dayScaleFor } from "./grazing";
 import { grazingDaysLeft } from "./pasture";
-import { seasonAppropriateLick } from "./levers";
+import { applySeasonLick, seasonAppropriateLick } from "./levers";
 import { yearMoney } from "./seasonCycle";
 import { STEP2 } from "./step2Config";
 import type { LickChoice, StockClass } from "./storyTypes";
@@ -307,13 +307,15 @@ function openWaterRound(state: GameState, slot: number): void {
   loop.waterDueMonth = state.date.month;
 }
 
-function syncLickPrompt(state: GameState): void {
+/** Match the lick control to the season the player is looking at this morning. */
+export function syncSeasonLick(state: GameState): void {
   const loop = ensurePlayerLoop(state);
   const key = aimForMonth(state.date.month);
   if (loop.lickKey === key) return;
   if (loop.lickStatus === "due") loop.lickMissed += 1;
   loop.lickKey = key;
   loop.lickStatus = "due";
+  applySeasonLick(state);
 }
 
 function lockAim(record: SeasonAimRecord, met: boolean): void {
@@ -346,7 +348,7 @@ export function tickPlayerLoop(state: GameState, config: GameConfig = CONFIG): v
   if (month === 7 && loop.daysPlayed > 20 && !loop.aims.rains.locked) {
     lockAim(loop.aims.rains, Math.round(loop.aims.rains.salesNad) >= Math.round(loop.aims.rains.costTargetNad));
   }
-  syncLickPrompt(state);
+  syncSeasonLick(state);
   refreshDayJobs(state, config);
   if ((loop.waterStatus === "due" || loop.waterStatus === "walking") && crewCoversWater(state, config)) {
     settleHiredWaterRound(state);
@@ -525,7 +527,9 @@ export function failureOutlook(state: GameState, config: GameConfig = CONFIG): F
     const shown = Math.max(0, Math.floor(cash.months));
     bits.push(`Cash covers ${shown} ${shown === 1 ? "month" : "months"} at ${formatNad(cash.bill)} a month.`);
   }
-  if (grass) bits.push(`Grass in ${grass.name}: about ${Math.max(0, Math.round(grass.days))} days.`);
+  if (grass && state.herd.headCount > 0 && Number.isFinite(grass.days)) {
+    bits.push(`Grass in ${grass.name}: about ${Math.max(0, Math.round(grass.days))} days.`);
+  }
   if (conditionWarn) bits.push(`Condition is ${Math.round(state.herd.condition)}.`);
   return {
     months: cash.months,
@@ -717,11 +721,17 @@ export function gameOverText(state: GameState, reason: "bankrupt" | "herdLost", 
   if (reason === "bankrupt") {
     return `The cash ran out. The farm was spending about ${bill} a month and cash reached ${cash}. Sales did not cover the bill.`;
   }
+  const condition = Number.isFinite(state.herd.condition) ? Math.round(state.herd.condition) : 0;
+  const head = Number.isFinite(state.herd.headCount) ? Math.max(0, Math.round(state.herd.headCount)) : 0;
+  if (head <= 0) {
+    return `The herd failed. Condition is ${condition} and 0 head are left. No cattle are left to graze.`;
+  }
+  const days = outlook.grassDays;
   const grass =
-    outlook.grassDays === null
+    days === null || !Number.isFinite(days)
       ? ""
-      : ` Grass in ${outlook.grassName} was about ${Math.max(0, Math.round(outlook.grassDays))} days.`;
-  return `The herd failed. Condition is ${Math.round(state.herd.condition)} and ${state.herd.headCount} head are left.${grass}`;
+      : ` Grass in ${outlook.grassName} was about ${Math.max(0, Math.round(days))} days.`;
+  return `The herd failed. Condition is ${condition} and ${head} head are left.${grass}`;
 }
 
 export type AimCardLine = {

@@ -14,7 +14,7 @@ import {
   repairCostNad,
 } from "./levers";
 import { reconcileAnimals } from "./animals";
-import type { SaleChannel, SaleLine, StockClass } from "./storyTypes";
+import type { HerdComposition, SaleChannel, SaleLine, StockClass } from "./storyTypes";
 import type { GameState } from "./types";
 
 /**
@@ -265,6 +265,18 @@ export function sellingCosts(
     levy = totalNad * config.economy.liveExportLevyRate;
   }
   return levy + commission + grading;
+}
+
+/** A sale that would leave the farm with no cows or no bulls. */
+export function saleClearsBreedingStock(
+  composition: HerdComposition,
+  stockClass: StockClass,
+  count: number,
+): "cows" | "bulls" | null {
+  if (!Number.isFinite(count) || count <= 0) return null;
+  if (stockClass === "cow" && composition.cow - count <= 0) return "cows";
+  if (stockClass === "bull" && composition.bull - count <= 0) return "bulls";
+  return null;
 }
 
 export function quoteSale(

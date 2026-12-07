@@ -2,6 +2,7 @@ import { CONFIG, type GameConfig } from "./config";
 import { defaultRanchClock, ecologyScalePerGameDay, rollGameDayFromState } from "./clock";
 import { defaultNotificationState } from "./notifications";
 import { isSeasonStart, gameDaysInMonth, seasonOpenedOn } from "./calendar";
+import { syncSeasonLick } from "./playerLoop";
 import {
   createGameFromDefinition,
   isFarmDefinition,
@@ -155,6 +156,7 @@ export function stepDayWithRain(state: GameState, rainMm: number, config: GameCo
   }
 
   state.date = nextDate;
+  if (state.story) syncSeasonLick(state);
   tryDispatchHerdQueue(state, config);
 }
 

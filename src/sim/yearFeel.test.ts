@@ -291,6 +291,7 @@ describe("lick and rest letters", () => {
 
     const dry = createGame(26);
     dry.date = { year: 2027, month: 5, day: 2, hour: 6 };
+    if (dry.story?.costLevers) dry.story.costLevers.lick = "summer_phosphate_p12";
     tickYearFeel(dry);
     const dryCard = dry.story?.pendingCards.find((item) => item.id.startsWith("lick-dry"));
     expect(dryCard?.body).toContain("winter protein");

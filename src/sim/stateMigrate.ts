@@ -181,7 +181,7 @@ export function migrateState(state: GameState): GameState {
     state.story.waterCheckExplained = false;
   }
   if (state.story) {
-    if (!state.story.costLevers) state.story.costLevers = defaultCostLevers();
+    if (!state.story.costLevers) state.story.costLevers = defaultCostLevers(state.date.month);
     if (!state.story.workGrid) state.story.workGrid = defaultWorkGrid();
     if (!state.story.infrastructure) state.story.infrastructure = defaultInfrastructureWear();
     if (!state.story.dailyPlay) state.story.dailyPlay = freshDailyPlay();

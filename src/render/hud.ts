@@ -5,17 +5,17 @@ import {
   formatCondition,
   formatHudDate,
   formatHudMoney,
+  formatHerdCardTitle,
   formatHerdSheetSummary,
   formatDaysInCamp,
   formatFeedStatus,
   formatGrassLeft,
-  formatGrassPercent,
   formatHead,
   formatMoveWarning,
 } from "../sim/format";
 import { compositionSummaryLine } from "../sim/cattleClasses";
 import { seasonLabelForHud } from "../sim/story";
-import { campDaysRemaining, dayScaleFor, moveAdvice } from "../sim/grazing";
+import { campDaysRemaining, dayScaleFor, grassBarFill, maxGrazingDaysInCamp, moveAdvice } from "../sim/grazing";
 import { findCamp } from "../sim/simulation";
 import { campHasTroughInPolygon, campHasWaterAccess } from "../sim/water";
 import { formatClockTime, type DayLengthSeconds } from "../sim/clock";
@@ -25,7 +25,6 @@ import { herdMoveStatusLine } from "../sim/herding";
 import { seasonAimLine } from "../sim/playerLoop";
 import { dailyGoalKey, dailyGoalLine } from "../sim/workGrid";
 import { DEFAULT_PLAYER_DISPLAY_NAME } from "../sim/playerName";
-import { grazeableFraction } from "../sim/pasture";
 import { isRainyMonth } from "../sim/calendar";
 import { formatRainChip, formatYearLine, rainBookModel } from "../sim/yearFeel";
 import { renderAnimalPanel, type AnimalFilterId } from "./animalSheet";
@@ -52,7 +51,11 @@ export type Hud = {
   setSpeed(mode: SpeedMode): void;
   setHint(text: string): void;
   clearHint(): void;
-  showEventCard(title: string, body: string): void;
+  showEventCard(
+    title: string,
+    body: string,
+    options?: { repairLabel?: string; dismissLabel?: string; onRepair?: () => void },
+  ): void;
   hideEventCard(): void;
   /** Hide the hint toast while a tutorial or story card is on screen. */
   holdToasts(): void;
@@ -117,6 +120,7 @@ export function mountHud(options: {
         <span class="chip chip-icon" id="stat-season" title="Season"></span>
         <span class="chip chip-cash" id="stat-cash" title="${COPY.cashTitle}"></span>
         <button type="button" class="chip chip-rain" id="stat-rain" title="${COPY.rainTitle}"></button>
+        <button type="button" class="chip letter-inbox" id="letter-inbox" hidden>Letters</button>
       </div>
       <div class="top-actions">
         <div class="speeds compact" role="group" aria-label="Speed">
@@ -179,7 +183,6 @@ export function mountHud(options: {
       <button type="button" class="icon-btn" id="daily-goal-close" aria-label="Close today's note">×</button>
     </div>
     <aside class="news-rail" id="news-rail" aria-label="News">
-      <button type="button" class="chip letter-inbox" id="letter-inbox" hidden>Letters</button>
       <aside class="letter-inbox-panel" id="letter-inbox-panel" hidden>
         <header>
           <strong>Letters</strong>
@@ -201,7 +204,10 @@ export function mountHud(options: {
     <article class="event-card" id="event-card" hidden>
       <h3 id="event-title"></h3>
       <p id="event-body"></p>
-      <button type="button" class="pill-btn ghost" id="event-dismiss">OK</button>
+      <div class="event-actions">
+        <button type="button" class="pill-btn confirm" id="event-repair" hidden>Repair</button>
+        <button type="button" class="pill-btn ghost" id="event-dismiss">OK</button>
+      </div>
     </article>
     <section class="sheet" id="herd-sheet" hidden data-expanded="false">
       <div class="sheet-summary" id="sheet-summary" role="button" tabindex="0" aria-expanded="false">
@@ -211,6 +217,10 @@ export function mountHud(options: {
         <button type="button" class="icon-btn sheet-close" id="sheet-close" aria-label="Close herd card">×</button>
       </div>
       <div class="sheet-detail" id="sheet-detail" hidden>
+        <p id="herd-camp"></p>
+        <p id="herd-head"></p>
+        <p class="extra" id="herd-left"></p>
+        <div class="meter"><span>Grass</span><div class="bar"><span id="grass-bar"></span></div><b id="grass-value"></b></div>
         <div class="animal-panel" id="animal-panel">
           <div class="animal-filters" role="group" aria-label="Animal filters">
             <button type="button" class="chip" id="animal-filter-all">All</button>
@@ -229,15 +239,11 @@ export function mountHud(options: {
             <button type="button" class="pill-btn ghost" id="animal-round-up">Round up</button>
           </div>
         </div>
-        <p id="herd-camp"></p>
-        <p id="herd-head"></p>
         <div class="meter"><span>Condition</span><div class="bar"><span id="condition-bar"></span></div><b id="condition-value"></b></div>
-        <div class="meter"><span>Grass</span><div class="bar"><span id="grass-bar"></span></div><b id="grass-value"></b></div>
         <p id="herd-days"></p>
         <p class="warn move-warn" id="herd-move-warn" hidden></p>
         <p class="move-recovery" id="herd-recovery" hidden></p>
         <p class="extra" id="herd-classes"></p>
-        <p class="extra" id="herd-left"></p>
         <p class="extra warn" id="herd-status"></p>
         <div class="move-confirm" id="move-confirm" hidden>
           <p id="move-confirm-text"></p>
@@ -302,7 +308,7 @@ export function mountHud(options: {
     rainBookList.replaceChildren();
     if (book.lines.length === 0) {
       const empty = document.createElement("li");
-      empty.textContent = "No storms recorded yet.";
+      empty.textContent = book.emptyNote;
       rainBookList.append(empty);
       return;
     }
@@ -514,8 +520,18 @@ export function mountHud(options: {
     showToast(text);
   };
 
+  const eventRepair = requiredButton(root, "event-repair");
+  let repairHandler: (() => void) | null = null;
   eventDismiss.addEventListener("click", () => {
     eventCard.hidden = true;
+    repairHandler = null;
+    flushQueuedToast();
+  });
+  eventRepair.addEventListener("click", () => {
+    const run = repairHandler;
+    eventCard.hidden = true;
+    repairHandler = null;
+    run?.();
     flushQueuedToast();
   });
   newFarmBtn.addEventListener("click", () => {
@@ -708,7 +724,11 @@ export function mountHud(options: {
       const play = state.story?.dailyPlay;
       const goalLine = dailyGoalLine(state);
       const goalKey = dailyGoalKey(state);
-      if (play && goalLine && goalKey !== dismissedGoalKey) {
+      const firstTip = document.getElementById("flow-tutorial");
+      const tipBlocksGoal =
+        Boolean(firstTip && !firstTip.hidden) &&
+        document.getElementById("flow-tutorial-title")?.textContent === "Select the herd";
+      if (play && goalLine && goalKey !== dismissedGoalKey && !tipBlocksGoal) {
         dailyGoalStrip.hidden = false;
         dailyGoalText.textContent = goalLine;
       } else {
@@ -742,19 +762,20 @@ export function mountHud(options: {
         if (prevExpanded !== expanded) options.onSheetExpanded?.(expanded);
 
         const camp = findCamp(state, state.herd.campId);
-        const fraction = camp ? grazeableFraction(camp) : 0;
-        const pct = Math.round(fraction * 100);
         const scale = dayScaleFor(state);
+        const daysForSummary = camp ? campDaysRemaining(state.herd, camp, state.date, CONFIG, scale) : 0;
+        const summaryDays = Number.isFinite(daysForSummary) ? daysForSummary : 0;
         const warn = camp ? formatMoveWarning(state.herd, camp, state.date, CONFIG, scale).length > 0 : false;
         const moveSummary = herdMoveStatusLine(state);
         sheetLine.textContent = moveSummary
-          ? `${formatHerdSheetSummary(state.herd.headCount, camp?.name ?? "Camp", pct)} · ${moveSummary}`
-          : formatHerdSheetSummary(state.herd.headCount, camp?.name ?? "Camp", pct);
+          ? `${formatHerdSheetSummary(state.herd.headCount, camp?.name ?? "Camp", summaryDays)} · ${moveSummary}`
+          : formatHerdSheetSummary(state.herd.headCount, camp?.name ?? "Camp", summaryDays);
         warnDot.hidden = !warn;
 
         if (camp) {
           const daysLeft = campDaysRemaining(state.herd, camp, state.date, CONFIG, scale);
-          nameEl.textContent = state.herd.name;
+          const lang = state.story?.uiLang === "af" ? "af" : "en";
+          nameEl.textContent = formatHerdCardTitle(state.herd.name, lang);
           campEl.textContent = formatCampLine(camp.name, camp.hectares);
           headEl.textContent = formatHead(state.herd.headCount);
           const conditionPct = Math.max(0, Math.min(100, state.herd.condition));
@@ -763,9 +784,12 @@ export function mountHud(options: {
             lerpColour(palette.grassBrown, palette.grassGreen, conditionPct / 100),
           );
           conditionValue.textContent = formatCondition(state.herd.condition);
-          grassBar.style.width = `${pct}%`;
-          grassBar.style.background = toCss(grassTint(fraction));
-          grassValue.textContent = formatGrassPercent(fraction);
+          const spell = maxGrazingDaysInCamp(state.date);
+          const fill = grassBarFill(daysLeft, spell);
+          grassBar.style.width = `${Math.round(fill * 100)}%`;
+          grassBar.style.background = toCss(grassTint(fill));
+          const shownDays = Number.isFinite(daysLeft) ? Math.max(0, Math.round(daysLeft)) : 0;
+          grassValue.textContent = state.herd.headCount <= 0 ? "0 days" : `${shownDays} ${shownDays === 1 ? "day" : "days"}`;
           daysEl.textContent = formatDaysInCamp(state.herd.daysInCamp);
           const moveWarn = formatMoveWarning(state.herd, camp, state.date, CONFIG, scale);
           moveWarnEl.textContent = moveWarn;
@@ -773,12 +797,12 @@ export function mountHud(options: {
           recoveryEl.textContent = moveWarn.length > 0 ? COPY.moveRecovery : "";
           recoveryEl.hidden = moveWarn.length === 0;
           if (state.story?.composition) {
-            classesEl.textContent = compositionSummaryLine(state.story.composition);
+            classesEl.textContent = compositionSummaryLine(state.story.composition, lang);
             classesEl.hidden = false;
           } else {
             classesEl.hidden = true;
           }
-          leftEl.textContent = formatGrassLeft(daysLeft, fraction);
+          leftEl.textContent = state.herd.headCount <= 0 ? "No cattle left to graze." : formatGrassLeft(daysLeft);
           const status = formatFeedStatus(daysLeft);
           const farmhand = state.story?.farmhand;
           const presence = state.story?.farmhandPresence;
@@ -790,7 +814,7 @@ export function mountHud(options: {
           renderAnimalPanel(state, animalFilter);
           const summaryMove = herdMoveStatusLine(state);
           if (summaryMove) {
-            sheetLine.textContent = `${formatHerdSheetSummary(state.herd.headCount, camp?.name ?? "Camp", pct)} · ${summaryMove}`;
+            sheetLine.textContent = `${formatHerdSheetSummary(state.herd.headCount, camp?.name ?? "Camp", summaryDays)} · ${summaryMove}`;
           }
         }
 
@@ -833,9 +857,18 @@ export function mountHud(options: {
       queuedHint = null;
       showToast(text);
     },
-    showEventCard(title, body) {
+    showEventCard(title, body, options) {
       eventTitle.textContent = title;
       eventBody.textContent = body;
+      eventDismiss.textContent = options?.dismissLabel ?? "OK";
+      if (options?.repairLabel) {
+        eventRepair.hidden = false;
+        eventRepair.textContent = options.repairLabel;
+        repairHandler = options.onRepair ?? null;
+      } else {
+        eventRepair.hidden = true;
+        repairHandler = null;
+      }
       eventCard.hidden = false;
       rememberBlockedCopy();
       if (!toastEl.hidden && toastEl.textContent && !echoesCard(toastEl.textContent, blockedText)) {

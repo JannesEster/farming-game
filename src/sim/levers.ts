@@ -5,9 +5,9 @@ import { defaultWorkGrid, freshDailyPlay } from "./workGrid";
 import type { CostLevers, InfrastructureWear } from "./storyTypes";
 import type { GameState } from "./types";
 
-export function defaultCostLevers(): CostLevers {
+export function defaultCostLevers(month: number = CONFIG.calendar.startMonth): CostLevers {
   return {
-    lick: "summer_phosphate_p12",
+    lick: seasonAppropriateLick(month),
     pump: "windmill",
     bakkieRunsPerMonth: STEP2.bakkieRunsDefault,
     maintenance: "maintain",
@@ -162,4 +162,14 @@ export function payForSolarUpgrade(state: GameState): { ok: boolean; message: st
 
 export function seasonAppropriateLick(month: number): CostLevers["lick"] {
   return isRainyMonth(month, CONFIG) ? "summer_phosphate_p12" : "winter_protein_urea";
+}
+
+/** At a season change, use the lick that season's prompt names. A matching choice stays. */
+export function applySeasonLick(state: GameState): void {
+  const levers = state.story?.costLevers;
+  if (!levers) return;
+  const wanted = seasonAppropriateLick(state.date.month);
+  const summer = wanted.startsWith("summer");
+  const onSummer = levers.lick.startsWith("summer");
+  if (summer !== onSummer) levers.lick = wanted;
 }

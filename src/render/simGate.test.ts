@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayStepsThisFrame, isSimBlocked, playerPromptBlocksClock, sheetHidesPrompt, transitMayAdvance } from "./simGate";
+import { dayStepsThisFrame, isSimBlocked, playerPromptBlocksClock, sheetHidesPrompt, transitMayAdvance, waterCardWaits } from "./simGate";
 
 const clear = {
   tutorialHolding: false,
@@ -84,5 +84,8 @@ describe("sim gate", () => {
     expect(sheetHidesPrompt({ ...closed, yearEnd: true })).toBe(true);
     expect(sheetHidesPrompt({ ...closed, gameOver: true })).toBe(true);
     expect(sheetHidesPrompt({ ...closed, eventCard: true })).toBe(true);
+    expect(waterCardWaits(true, false)).toBe(true);
+    expect(waterCardWaits(false, true)).toBe(true);
+    expect(waterCardWaits(false, false)).toBe(false);
   });
 });
