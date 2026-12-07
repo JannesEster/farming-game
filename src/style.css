@@ -117,6 +117,16 @@ body {
   white-space: pre-line;
 }
 
+.event-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.event-actions .pill-btn {
+  min-height: 44px;
+}
+
 @media (max-width: 420px) {
   .event-card p {
     line-height: 1.55;
@@ -156,6 +166,7 @@ body {
   top: 0;
   left: 0;
   right: 0;
+  z-index: 46;
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
@@ -195,8 +206,9 @@ body {
 
 .herd-locator[data-edge="left"] {
   left: calc(8px + var(--safe-left, 0px));
-  top: 50%;
-  transform: translateY(-50%);
+  top: auto;
+  bottom: calc(var(--hud-bottom-chrome, 98px) + 46px);
+  transform: none;
 }
 
 .herd-locator[data-edge="right"] {
@@ -212,9 +224,10 @@ body {
 }
 
 .herd-locator[data-edge="bottom"] {
-  bottom: calc(var(--sheet-collapsed-height, 56px) + 14px);
-  left: 50%;
-  transform: translateX(-50%);
+  bottom: calc(var(--hud-bottom-chrome, 98px) + 46px);
+  left: auto;
+  right: max(108px, 22vw);
+  transform: none;
 }
 
 .chip {
@@ -274,7 +287,7 @@ button.chip {
   position: fixed;
   left: max(8px, env(safe-area-inset-left));
   top: calc(var(--hud-top-chrome, 52px) + var(--year-line-block, 40px) + var(--aim-line-block, 36px) + 8px);
-  z-index: 28;
+  z-index: 18;
   width: min(320px, calc(100% - 96px));
   max-height: calc(
     100dvh - var(--hud-top-chrome, 52px) - var(--year-line-block, 40px) - var(--aim-line-block, 36px) -
@@ -292,15 +305,16 @@ button.chip {
 
 @media (max-width: 520px) {
   .player-prompt {
-    width: calc(100% - 148px);
+    width: min(230px, calc(100% - 168px));
+    max-height: min(46dvh, calc(100dvh - var(--hud-top-chrome, 96px) - 210px));
   }
 }
 
-/* The side herd chip sits at mid-screen. Drop it while a card is open so the two do not stack. */
+/* The side herd chip sits clear of the scale bar. A prompt keeps that gap. */
 #hud-root:has(#player-prompt:not([hidden])) .herd-locator[data-edge="left"],
 #hud-root:has(#player-prompt:not([hidden])) .herd-locator[data-edge="right"] {
   top: auto;
-  bottom: calc(var(--hud-bottom-chrome, 120px) + 8px);
+  bottom: calc(var(--hud-bottom-chrome, 120px) + 46px);
   transform: none;
 }
 
@@ -453,7 +467,7 @@ button.chip {
 
 .overflow-menu {
   position: fixed;
-  top: var(--sheet-top-limit, calc(var(--hud-top-chrome, 52px) + var(--year-line-block, 48px)));
+  top: calc(var(--hud-top-chrome, 52px) + 4px);
   right: max(6px, env(safe-area-inset-right));
   display: flex;
   flex-direction: column;
@@ -463,7 +477,7 @@ button.chip {
   border: 1px solid var(--gold);
   border-radius: 10px;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
-  z-index: 8;
+  z-index: 48;
   opacity: 1;
 }
 
@@ -589,7 +603,7 @@ button.chip {
 }
 
 .work-grid-row select {
-  min-width: 4.5rem;
+  min-width: 6.5rem;
 }
 
 .ops-sheet .ops-heading {
@@ -599,6 +613,7 @@ button.chip {
 
 .ops-sheet .sheet-detail {
   overflow-y: auto;
+  padding-bottom: 56px;
 }
 
 .ops-sheet .work-grid-row {
@@ -980,8 +995,10 @@ button.chip {
   }
 
   .speeds.compact button {
-    width: 28px;
-    height: 28px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
     padding: 0;
   }
 
@@ -990,13 +1007,29 @@ button.chip {
   }
 
   .dock-ranch {
-    padding: 2px 6px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 10px;
+    justify-content: center;
+  }
+
+  .chip-rain,
+  .letter-inbox {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
   }
 
   #menu-overflow {
-    width: 28px;
-    height: 28px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
     padding: 0;
+  }
+
+  .overflow-menu button {
+    min-height: 44px;
   }
 }
 
@@ -1542,16 +1575,40 @@ button.chip {
 
 .flow-tutorial {
   position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: calc(108px + env(safe-area-inset-bottom));
-  max-width: 420px;
-  margin: 0 auto;
+  left: auto;
+  right: max(12px, calc(120px + env(safe-area-inset-right)));
+  top: calc(var(--hud-top-chrome, 52px) + var(--year-line-block, 40px) + var(--aim-line-block, 36px) + 8px);
+  bottom: auto;
+  width: min(360px, calc(100vw - 24px));
+  max-height: min(220px, 34vh);
+  margin: 0;
+  overflow: auto;
 }
 
 .flow-tutorial--dock-top {
   bottom: auto;
   top: max(58px, calc(var(--hud-top-chrome, 52px) + 8px));
+}
+
+.flow-tutorial--beside-sheet {
+  left: auto;
+  right: max(12px, calc(128px + env(safe-area-inset-right)));
+  top: auto;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  margin: 0;
+  width: min(340px, 42vw);
+}
+
+@media (max-width: 720px) {
+  .flow-tutorial,
+  .flow-tutorial--beside-sheet {
+    left: 8px;
+    right: 8px;
+    width: auto;
+    max-height: 168px;
+    top: calc(var(--hud-top-chrome, 52px) + var(--year-line-block, 40px) + var(--aim-line-block, 36px) + 8px);
+    bottom: auto;
+  }
 }
 
 .flow-tutorial-inner {
@@ -1773,7 +1830,18 @@ button.chip {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin-top: 4px;
+  margin-top: 8px;
+}
+
+.animal-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 0 4px;
+  background: #241a12;
 }
 
 .animal-filters {
@@ -1848,7 +1916,7 @@ button.chip {
 
 .animal-actions .pill-btn {
   flex: 1 1 30%;
-  min-height: 40px;
+  min-height: 44px;
 }
 
 #animal-detail h3,

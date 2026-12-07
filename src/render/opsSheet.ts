@@ -63,6 +63,7 @@ export function mountOpsSheet(options: {
       <button type="button" class="pill-btn ghost ops-hide-on-event-focus ops-hide-on-lever-focus" id="ops-build-house-btn">Build worker house (${formatNad(STEP3A.workerHouseBuildCostNad)})</button>
       <h3 class="ops-heading ops-hide-on-event-focus ops-hide-on-lever-focus" id="ops-heading-grid">Jobs</h3>
       <p class="extra ops-hide-on-event-focus ops-hide-on-lever-focus" id="ops-july"></p>
+      <p class="extra ops-hide-on-event-focus ops-hide-on-lever-focus" id="ops-priority-hint"></p>
       <div class="work-grid ops-hide-on-event-focus ops-hide-on-lever-focus" id="work-grid"></div>
       <label class="market-field ops-hide-on-event-focus" id="ops-lick-field">Lick
         <select id="lever-lick">
@@ -139,9 +140,13 @@ export function mountOpsSheet(options: {
 
   const jobs: WorkJobId[] = ["check_water", "fix_fences", "fill_lick", "move_herd_help"];
 
+  const priorityKeys = ["priorityOff", "priorityLow", "priorityNormal", "priorityHigh"] as const;
+
   const renderWorkGrid = (state: GameState): void => {
     workGridEl.replaceChildren();
     const grid = state.story?.workGrid ?? defaultWorkGrid();
+    const hint = sheet.querySelector<HTMLElement>("#ops-priority-hint");
+    if (hint) hint.textContent = text(state, "priorityHint");
     for (const job of jobs) {
       const row = document.createElement("div");
       row.className = "work-grid-row";
@@ -152,7 +157,7 @@ export function mountOpsSheet(options: {
       for (const pri of [0, 1, 2, 3] as WorkPriority[]) {
         const opt = document.createElement("option");
         opt.value = String(pri);
-        opt.textContent = pri === 0 ? "Off" : String(pri);
+        opt.textContent = text(state, priorityKeys[pri]);
         if (grid[job] === pri) opt.selected = true;
         select.appendChild(opt);
       }

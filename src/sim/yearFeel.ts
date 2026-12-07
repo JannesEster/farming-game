@@ -2,6 +2,7 @@ import { CONFIG, type GameConfig } from "./config";
 import { daysBetween, isRainyMonth, seasonOpenedOn } from "./calendar";
 import { campDaysRemaining, dayScaleFor } from "./grazing";
 import { consumableDmKgInCamp, dailyDemandKg, grazeableFraction, grazingDaysLeft } from "./pasture";
+import { crewText } from "./crewCopy";
 import type { CalendarDate, CampState, GameState, HerdState, RainLogEntry } from "./types";
 import type { UiCard } from "./storyTypes";
 
@@ -107,7 +108,8 @@ export function mayForageBudget(
   const standingKg = camps.reduce((sum, camp) => sum + camp.standingDmKgPerHa * camp.hectares, 0);
   const consumableKg = camps.reduce((sum, camp) => sum + consumableDmKgInCamp(camp, config), 0);
   const demandKgPerDay = dailyDemandKg(herd, config);
-  const days = demandKgPerDay <= 0 ? Number.POSITIVE_INFINITY : consumableKg / demandKgPerDay;
+  const rawDays = demandKgPerDay > 0 ? consumableKg / demandKgPerDay : 0;
+  const days = Number.isFinite(rawDays) && rawDays > 0 ? rawDays : 0;
   const horizonDays = config.pasture.forageBudgetHorizonDays;
   return {
     standingKg,
@@ -164,24 +166,46 @@ export function campDutyCounts(state: GameState, config: GameConfig = CONFIG): C
   const scale = dayScaleFor(state, config);
   for (const camp of state.camps) {
     if (camp.id !== state.herd.campId && camp.restDays > 0) resting += 1;
-    if (camp.id !== state.herd.campId) continue;
+    if (camp.id !== state.herd.campId || state.herd.headCount <= 0) continue;
     const daysLeft = campDaysRemaining(state.herd, camp, state.date, config, scale);
-    if (daysLeft < 2) due += 1;
+    if (Number.isFinite(daysLeft) && daysLeft < 2) due += 1;
   }
   return { resting, due };
+}
+
+export function herdGrassDays(state: GameState, config: GameConfig = CONFIG): number {
+  if (state.herd.headCount <= 0) return 0;
+  const camp = state.camps.find((item) => item.id === state.herd.campId);
+  if (!camp) return 0;
+  const days = campDaysRemaining(state.herd, camp, state.date, config, dayScaleFor(state, config));
+  return Number.isFinite(days) && days > 0 ? days : 0;
 }
 
 export function formatCampDuty(state: GameState, config: GameConfig = CONFIG): string {
   const { resting, due } = campDutyCounts(state, config);
   const restLabel = resting === 1 ? "1 camp resting" : `${resting} camps resting`;
+  if (state.herd.headCount <= 0) return `${restLabel}, no herd.`;
+  const shown = Math.max(0, Math.round(herdGrassDays(state, config)));
+  const dayWord = shown === 1 ? "day" : "days";
   const dueLabel = due === 0 ? "none due to move" : due === 1 ? "1 due to move" : `${due} due to move`;
-  return `${restLabel}, ${dueLabel}.`;
+  return `${restLabel}, ${shown} ${dayWord} of grass, ${dueLabel}.`;
+}
+
+function uiLangCode(state: GameState): "en" | "af" {
+  return state.story?.uiLang === "af" ? "af" : "en";
+}
+
+/** A fall below the useful-rain line is rain. It is not a storm. */
+export function isStormFall(mm: number, config: GameConfig = CONFIG): boolean {
+  return Number.isFinite(mm) && mm >= config.rain.usefulRainMm;
 }
 
 export function formatRainStatus(state: GameState, config: GameConfig = CONFIG): string {
   const season = Math.round(state.seasonRainMm);
   if (state.todayRainMm > 0) {
-    return `Storm today, ${Math.round(state.todayRainMm)} mm. Season ${season} mm.`;
+    const word = crewText(uiLangCode(state), isStormFall(state.todayRainMm, config) ? "stormToday" : "rainToday");
+    const mm = Number.isFinite(state.todayRainMm) ? Math.round(state.todayRainMm) : 0;
+    return `${word}, ${mm} mm. Season ${season} mm.`;
   }
   const log = state.rainLog ?? [];
   const last = log[log.length - 1];
@@ -202,15 +226,17 @@ export function formatYearLine(state: GameState, config: GameConfig = CONFIG): s
   return `${seasonStage(state.date).label}. ${formatRainStatus(state, config)} ${formatCampDuty(state, config)}`;
 }
 
-export type RainBookModel = { headline: string; lines: string[] };
+export type RainBookModel = { headline: string; lines: string[]; emptyNote: string };
 
 export function rainBookModel(state: GameState, config: GameConfig = CONFIG): RainBookModel {
   const log = [...(state.rainLog ?? [])].reverse();
+  const emptyNote = crewText(uiLangCode(state), "noRainYet");
   if (log.length === 0) {
     const opened = seasonOpenedOn(state.date, config);
     return {
       headline: `No reading yet. No rain since ${shortDate(opened)}.`,
       lines: [],
+      emptyNote,
     };
   }
   const latest = log[0];
@@ -223,6 +249,7 @@ export function rainBookModel(state: GameState, config: GameConfig = CONFIG): Ra
   return {
     headline,
     lines: log.map((entry) => `${shortDate(entry)} ${entry.year}: ${Math.round(entry.mm)} mm`),
+    emptyNote,
   };
 }
 

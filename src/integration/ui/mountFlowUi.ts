@@ -19,7 +19,7 @@ export type FlowUiRenderModel = {
 
 export type FlowUi = {
   render: (model: FlowUiRenderModel) => void;
-  showTutorial: (step: TutorialStep, options?: { dockTop?: boolean }) => void;
+  showTutorial: (step: TutorialStep, options?: { dockTop?: boolean; dockBeside?: boolean }) => void;
   hideTutorial: () => void;
   hideAll: () => void;
   destroy: () => void;
@@ -135,12 +135,14 @@ export function mountFlowUi(handlers: FlowUiHandlers): FlowUi {
     showTutorial(step, options) {
       tutorialEl.hidden = false;
       tutorialEl.classList.toggle("flow-tutorial--dock-top", Boolean(options?.dockTop));
+      tutorialEl.classList.toggle("flow-tutorial--beside-sheet", Boolean(options?.dockBeside) && !options?.dockTop);
       required(root, "flow-tutorial-title").textContent = step.title;
       required(root, "flow-tutorial-body").textContent = step.body;
     },
     hideTutorial() {
       tutorialEl.hidden = true;
       tutorialEl.classList.remove("flow-tutorial--dock-top");
+      tutorialEl.classList.remove("flow-tutorial--beside-sheet");
     },
     hideAll() {
       hideScreens();

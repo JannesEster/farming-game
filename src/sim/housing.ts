@@ -10,6 +10,16 @@ export function countWorkerHouses(state: GameState): number {
   return workerHouseFeatures(state).length;
 }
 
+export function yardWorkerHouseLine(count: number, lang: "en" | "af" = "en"): string {
+  const n = Number.isFinite(count) ? Math.max(0, Math.round(count)) : 0;
+  if (lang === "af") {
+    if (n === 1) return "Huis, kraal, 1 werkershuis";
+    return `Huis, kraal, ${n} werkershuise`;
+  }
+  if (n === 1) return "House, kraal, 1 worker house";
+  return `House, kraal, ${n} worker houses`;
+}
+
 export function countHousedWorkers(state: GameState): number {
   const story = state.story;
   if (!story) return 0;

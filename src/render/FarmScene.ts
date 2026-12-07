@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import { CONFIG, PREVIOUS_MAP_TILES } from "../sim/config";
 import { usesMetreCoords } from "../sim/metreFarm";
 import { bushesInRect, treesInRect, type VegPoint } from "../sim/vegetation";
-import { COPY } from "../sim/format";
+import { COPY, formatNad } from "../sim/format";
 import { clamp } from "../sim/math";
 import { getGameFlow } from "../integration/GameFlowService";
 import { herdAuctionValueNad } from "../integration/goals";
@@ -32,7 +32,7 @@ import {
   type PlayerPrompt,
 } from "../sim/playerLoop";
 import { defaultWorkGrid, setWorkPriority, tickFarmhandWorld, WORK_JOB_LABELS } from "../sim/workGrid";
-import { buyHorse, forceBreak, herderHasSoundHorse, repairBreak } from "../sim/depth2";
+import { buyHorse, forceBreak, herderHasSoundHorse, repairBreak, text } from "../sim/depth2";
 import { hireFarmhand } from "../sim/workers";
 import type { DayLengthSeconds } from "../sim/clock";
 import { driveSlowsClock, herdInTransit, herdMoveActive, herdWorldTile, pathTangent } from "../sim/transit";
@@ -43,6 +43,7 @@ import { ensurePeopleState, tickPeopleSchedule, workerAtHomeAtNight } from "../s
 import { farmerDisplayName, DEFAULT_PLAYER_DISPLAY_NAME } from "../sim/playerName";
 import { columnMetrics, herdRearPathProgress, herderPathProgressBehindTail, herderStandTile } from "../sim/convoy";
 import { tickDrinkingRealtime, herdDrinkingAtTrough, campHasWaterAccess } from "../sim/water";
+import { waterInstallation } from "../sim/waterVisit";
 import { roadTileBesideRamp, tileAlongRoad, truckParkTile } from "../sim/yard";
 import {
   beginSaleConvoy,
@@ -85,6 +86,7 @@ import {
 } from "./camera";
 import { grazeableFraction } from "../sim/pasture";
 import { TILE_HOMESTEAD, TILE_OUTSIDE, type GameState, type HerdTransit } from "../sim/types";
+import type { GearBreak, UiCard } from "../sim/storyTypes";
 import {
   ART_ORIGIN,
   buildArt,
@@ -125,7 +127,6 @@ import { resolveGroundTap, resolveHerdTap } from "./selection";
 import { isoLayout, tileCenter, tileTop, worldToTile, type IsoLayout } from "./iso";
 import { frameWaterCheck } from "./waterFrame";
 import { V2_SPRITES } from "./v2Manifest";
-import { waterInstallation } from "../sim/waterVisit";
 import { farmMapView, liveCameraView, paintCampShapes, paintMidWater, paintSimpleRoad, paintTwoTrack, syncMetreChunks } from "./metreView";
 import {
   CANOPY_SHADOW,
@@ -317,6 +318,9 @@ export class FarmScene extends Phaser.Scene {
   private farmhandNameTag?: Phaser.GameObjects.Text;
   private farmhandJobTag?: Phaser.GameObjects.Text;
   private mode: SpeedMode = "x1";
+  private openingRefits = 10;
+  private playerNudgedCamera = false;
+  private openingFencePoint: { x: number; y: number } | null = null;
   private promptPaused = false;
   private heldSpeed: SpeedMode | null = null;
   private promptKey = "";
@@ -1188,6 +1192,52 @@ export class FarmScene extends Phaser.Scene {
       selectHerd: () => {
         this.selected = true;
         this.syncHud();
+      },
+      breakLook: () =>
+        this.propSprites
+          .filter((sprite) => sprite.getData("waterRole") === "windmill" || sprite.getData("featureKind") === "windmill")
+          .map((sprite) => ({
+            key: sprite.texture.key,
+            point: (sprite.getData("waterPointId") as string | undefined) ?? null,
+            x: sprite.x,
+            y: sprite.y,
+          })),
+      openingCheck: () => {
+        const camera = this.cameras.main;
+        const aimBottom = document.getElementById("aim-line")?.getBoundingClientRect().bottom ?? 0;
+        const view = camera.worldView;
+        let cowsSeen = 0;
+        let cowsClipped = 0;
+        for (const cow of this.cows) {
+          if (cow.displayHeight < 2) continue;
+          cowsSeen += 1;
+          const top = (cow.y - cow.displayHeight * cow.originY - view.y) * camera.zoom;
+          const bottom = (cow.y + cow.displayHeight * (1 - cow.originY) - view.y) * camera.zoom;
+          const left = (cow.x - cow.displayWidth * 0.5 - view.x) * camera.zoom;
+          const right = left + cow.displayWidth * camera.zoom;
+          if (top < aimBottom + 4 || bottom > camera.height - 4 || left < 0 || right > camera.width) cowsClipped += 1;
+        }
+        const names = [...this.campLabels.values()].filter((label) => label.visible).map((label) => label.text);
+        const water = document.getElementById("player-prompt");
+        return {
+          zoom: camera.zoom,
+          cowsSeen,
+          cowsClipped,
+          names,
+          waterHidden: !water || water.hidden,
+          tip: document.getElementById("flow-tutorial-body")?.textContent ?? "",
+        };
+      },
+      herdScreen: () => {
+        const centre = this.cowCentreWorld();
+        const camera = this.cameras.main;
+        const view = camera.worldView;
+        return {
+          x: (centre.x - view.x) * camera.zoom,
+          y: (centre.y - view.y) * camera.zoom,
+          zoom: camera.zoom,
+          head: this.state.herd.headCount,
+        };
       },
       setPendingMove: (campId: number) => {
         const camp = this.state.camps.find((item) => item.id === campId);
@@ -2171,6 +2221,10 @@ export class FarmScene extends Phaser.Scene {
     this.pumpWaterRound(delta);
     this.syncPlayerPrompt();
     this.presentQueuedCard();
+    if (this.openingRefits > 0 && !this.playerNudgedCamera && !this.capturePin && !this.captureFollow) {
+      this.openingRefits -= 1;
+      this.layoutCamera(true);
+    }
     const blocked = this.clockBlocked();
     const driveOn = driveSlowsClock(this.state.herd) || Boolean(this.state.story?.returnWalk) || Boolean(this.state.story?.cutOut && this.state.story.cutOut.phase !== "done" && this.state.story.cutOut.phase !== "queued");
     if (!this.state.clock) {
@@ -2268,6 +2322,7 @@ export class FarmScene extends Phaser.Scene {
       const saleNowPaid = Boolean(this.state.story?.saleConvoy?.paid);
       if ((!saleWasPaid && saleNowPaid) || this.state.herd.headCount !== saleHead) {
         this.syncHud();
+        this.market.refresh(this.state);
         this.persist();
       }
       tickBakkieRealtime(this.state, delta, spd);
@@ -2388,12 +2443,84 @@ export class FarmScene extends Phaser.Scene {
     if (this.clockBlocked()) return;
     const card = popNextCard(this.state);
     if (!card) return;
+    if (card.id.startsWith("break-")) {
+      this.presentBreakCard(card);
+      return;
+    }
     presentStoryCard(this.state, card, this.hud);
     if (this.state.notifications?.log.length) {
       this.hud.pushNewsLog(
         this.state.notifications.log.slice(0, 3).map((item) => `${item.title}: ${item.body}`),
       );
     }
+  }
+
+  private presentBreakCard(card: UiCard): void {
+    const breakId = card.id.slice("break-".length);
+    const item = this.state.story?.breaks?.find((row) => row.id === breakId);
+    const price = item ? formatNad(item.repairNad) : "";
+    this.focusBrokenGear(item);
+    this.hud.showEventCard(card.title, card.body, {
+      repairLabel: price ? `${text(this.state, "repair")} ${price}` : text(this.state, "repair"),
+      dismissLabel: text(this.state, "later"),
+      onRepair: () => {
+        const res = repairBreak(this.state, breakId);
+        this.syncDepth2Art();
+        this.hud.setHint(res.message);
+        this.syncHud();
+        this.ops.refresh(this.state);
+        this.persist();
+      },
+    });
+  }
+
+  /** Put the broken windmill or fence on screen, above the card, in its broken art. */
+  private focusBrokenGear(item: GearBreak | undefined): void {
+    if (!item) return;
+    this.syncDepth2Art();
+    let at: { x: number; y: number } | null = null;
+    if (item.kind === "fence") {
+      const camp = this.state.camps.find((row) => String(row.id) === item.ref);
+      const rect = camp?.rect;
+      at = rect ? { x: rect.x + rect.w * 0.35, y: rect.y + rect.h } : (camp?.anchor ?? null);
+    } else if (item.kind !== "bakkie") {
+      const point = this.state.farmWaterPoints?.find((water) => water.id === item.ref);
+      if (point) {
+        const gear = waterInstallation(point, this.state.camps);
+        const spot =
+          item.kind === "trough"
+            ? gear.trough
+            : item.kind === "reservoir"
+              ? (gear.reservoir ?? gear.trough)
+              : (gear.pump ?? point.tile);
+        at = spot;
+      }
+    }
+    if (!at) return;
+    const world = tileCenter(at.x, at.y, this.layout, this.groundTileW, this.groundTileH);
+    const camera = this.cameras.main;
+    this.refreshZoomLimits();
+    const zoom = clampZoom(0.62, this.minZoom, this.maxZoom);
+    camera.setZoom(zoom);
+    const insets = this.openingInsets();
+    insets.bottom = Math.max(insets.bottom, 180);
+    const tower =
+      item.kind === "windmill" || item.kind === "solar_pump" ? WINDMILL_HEIGHT_METRES * PIXELS_PER_METRE * 0.42 : 24;
+    const next = scrollToWorldPointInClearBand(
+      world.x,
+      world.y - tower,
+      this.layout.width,
+      this.layout.height,
+      camera.width,
+      camera.height,
+      camera.zoom,
+      insets,
+      16,
+    );
+    camera.scrollX = next.scrollX;
+    camera.scrollY = next.scrollY;
+    this.clampScroll();
+    this.syncDepth2Art();
   }
 
   private setSpeed(mode: SpeedMode): void {
@@ -4833,8 +4960,11 @@ export class FarmScene extends Phaser.Scene {
       if (pointId && item.ref === pointId) return true;
       const point = this.state.farmWaterPoints?.find((water) => water.id === item.ref);
       if (!point) continue;
-      const spots = [point.tile, point.trough];
-      if (spots.some((spot) => Math.hypot(spot.x - tileX, spot.y - tileY) < 40)) return true;
+      const gear = waterInstallation(point, this.state.camps);
+      const spots = [point.tile, point.trough, gear.trough, gear.pump, gear.reservoir].filter(
+        (spot): spot is { x: number; y: number } => Boolean(spot),
+      );
+      if (spots.some((spot) => Math.hypot(spot.x - tileX, spot.y - tileY) < 48)) return true;
     }
     return false;
   }
@@ -4874,7 +5004,7 @@ export class FarmScene extends Phaser.Scene {
         const camp = this.state.camps.find((item) => String(item.id) === fence.ref);
         const rect = camp?.rect;
         const at = rect
-          ? { x: rect.x + rect.w * 0.5, y: rect.y + rect.h - 1 }
+          ? { x: rect.x + rect.w * 0.35, y: rect.y + rect.h }
           : (camp?.anchor ?? { x: this.state.width / 2, y: this.state.height / 2 });
         const center = tileCenter(at.x, at.y, this.layout, this.groundTileW, this.groundTileH);
         const base = displayScaleForFile("fence-broken.png") ?? 0.08;
@@ -6116,7 +6246,7 @@ export class FarmScene extends Phaser.Scene {
     if (!card || !title || !body || !actions) return;
     settleHiredWaterRound(this.state);
     const prompt = activePrompt(this.state);
-    if (!prompt) {
+    if (!prompt || (prompt.kind === "water" && this.firstHerdTipOpen())) {
       card.hidden = true;
       this.promptKey = "";
       this.releasePromptPause();
@@ -6153,6 +6283,12 @@ export class FarmScene extends Phaser.Scene {
       el.textContent = button.label;
       actions.appendChild(el);
     }
+  }
+
+  private firstHerdTipOpen(): boolean {
+    const tip = document.getElementById("flow-tutorial");
+    if (!tip || tip.hidden) return false;
+    return getGameFlow().getTutorialStep()?.id === "selectHerd";
   }
 
   private promptSignature(prompt: PlayerPrompt): string {
@@ -6232,6 +6368,7 @@ export class FarmScene extends Phaser.Scene {
     });
     this.refreshCampLabels();
     this.refreshHerdLabel();
+    if (this.market?.isOpen()) this.market.refresh(this.state);
     if (herdInTransit(this.state.herd)) this.redrawFences();
   }
 
@@ -6305,6 +6442,8 @@ export class FarmScene extends Phaser.Scene {
   private bindInput(): void {
     this.input.addPointer(1);
     this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+      this.playerNudgedCamera = true;
+      this.openingRefits = 0;
       this.panVel = null;
       const now = performance.now();
       this.pointers.set(pointer.id, {
@@ -6581,35 +6720,95 @@ export class FarmScene extends Phaser.Scene {
   private openingInsets(): { top: number; bottom: number; left: number; right: number } {
     const insets = viewportCameraInsets();
     let top = insets.top;
-    for (const id of ["year-line", "daily-goal-strip"]) {
+    for (const id of ["year-line", "aim-line", "daily-goal-strip"]) {
       const el = document.getElementById(id);
       if (!el || el.hasAttribute("hidden")) continue;
       const bottom = el.getBoundingClientRect().bottom;
       if (Number.isFinite(bottom) && bottom > top) top = bottom;
     }
+    const tip = document.getElementById("flow-tutorial");
+    if (tip && !tip.hidden) {
+      const tipBottom = tip.getBoundingClientRect().bottom;
+      if (Number.isFinite(tipBottom) && tipBottom > top) top = tipBottom;
+    }
     return { ...insets, top: top + 8 };
   }
 
-  /** House, plus every cow's sprite corners, so the whole mob is framed, not only its centre. */
+  /**
+   * The whole mob, plus the nearest fence when it is close enough to stay readable.
+   * The camp name is pinned by the label pass while the zoom stays under the name cap.
+   */
   private openingSightPoints(): { x: number; y: number }[] {
     const points: { x: number; y: number }[] = [];
-    const house = this.state.features.find((feature) => feature.kind === "house");
-    if (house) {
-      const pt = tileCenter(house.x, house.y, this.layout, this.groundTileW, this.groundTileH);
-      const rise = this.metre ? WINDMILL_HEIGHT_METRES * PIXELS_PER_METRE : this.groundTileH * 2.2;
-      points.push({ x: pt.x, y: pt.y - rise }, { x: pt.x, y: pt.y + this.groundTileH });
-    }
-    let cows = 0;
+    const fallbackH = cowDisplayPx();
+    const fallbackW = fallbackH * 1.15;
     for (const cow of this.cows) {
-      if (!cow.visible) continue;
-      const rise = cow.displayHeight * cow.originY;
-      const drop = cow.displayHeight * (1 - cow.originY);
-      const half = cow.displayWidth * 0.55;
-      if (rise < 1 && half < 1) continue;
-      points.push({ x: cow.x - half, y: cow.y - rise }, { x: cow.x + half, y: cow.y + drop });
-      cows += 1;
+      const h = cow.displayHeight > 4 ? cow.displayHeight : fallbackH;
+      const w = cow.displayWidth > 4 ? cow.displayWidth : fallbackW;
+      const originY = cow.originY > 0.05 ? cow.originY : 0.92;
+      points.push(
+        { x: cow.x - w * 0.55, y: cow.y - h * originY },
+        { x: cow.x + w * 0.55, y: cow.y + h * (1 - originY) },
+      );
     }
-    if (cows === 0) points.push({ x: this.herdVisual.x, y: this.herdVisual.y });
+    if (points.length === 0) {
+      const centre = this.cowCentreWorld();
+      points.push(
+        { x: centre.x - fallbackW, y: centre.y - fallbackH },
+        { x: centre.x + fallbackW, y: centre.y + fallbackH * 0.25 },
+      );
+    }
+    if (this.openingFencePoint) points.push(this.openingFencePoint);
+    return points;
+  }
+
+  /** Nearest fence wire. A far wire is pulled in so the cattle stay big enough to read. */
+  private nearestOpeningFence(
+    insets: { top: number; bottom: number; left: number; right: number },
+    nameCap: number,
+  ): { x: number; y: number } | null {
+    const centre = this.cowCentreWorld();
+    const segments = collectFenceSegments(this.state, this.layout, this.state.herd.campId, false);
+    let best: { x: number; y: number } | null = null;
+    let bestD = Number.POSITIVE_INFINITY;
+    for (const segment of segments) {
+      const point = closestPointOnFence(centre.x, centre.y, segment);
+      const dist = Math.hypot(point.x - centre.x, point.y - centre.y);
+      if (dist < bestD) {
+        bestD = dist;
+        best = point;
+      }
+    }
+    if (!best || !Number.isFinite(bestD) || bestD < 8) return best;
+    const camera = this.cameras.main;
+    const trial = boundsFromPoints(this.herdOpeningPoints().concat([best]), 8);
+    if (trial) {
+      const framed = frameWorldRectInClearBand(
+        trial,
+        camera.width,
+        camera.height,
+        insets,
+        this.minZoom,
+        nameCap,
+        OPENING_COMFORT_MARGIN_PX,
+      );
+      if (framed.zoom >= 0.45) return best;
+    }
+    const cap = (camera.width < 700 ? 16 : 28) * PIXELS_PER_METRE;
+    if (bestD <= cap) return best;
+    const scale = cap / bestD;
+    return {
+      x: centre.x + (best.x - centre.x) * scale,
+      y: centre.y + (best.y - centre.y) * scale,
+    };
+  }
+
+  /** Cow sprites only. The fence point is added after the readable-zoom check. */
+  private herdOpeningPoints(): { x: number; y: number }[] {
+    const saved = this.openingFencePoint;
+    this.openingFencePoint = null;
+    const points = this.openingSightPoints();
+    this.openingFencePoint = saved;
     return points;
   }
 
@@ -6618,6 +6817,8 @@ export class FarmScene extends Phaser.Scene {
     this.refreshZoomLimits();
     if (resetView) {
       const insets = this.openingInsets();
+      const nameCap = Math.min(this.maxZoom, Math.max(this.minZoom, CONFIG.view.campLabelMaxZoom - 0.04));
+      this.openingFencePoint = this.nearestOpeningFence(insets, nameCap);
       const bounds =
         boundsFromPoints(this.openingSightPoints(), 8) ??
         boundsFromPoints(
@@ -6633,7 +6834,7 @@ export class FarmScene extends Phaser.Scene {
         camera.height,
         insets,
         this.minZoom,
-        Math.min(this.maxZoom, 1.15),
+        nameCap,
         OPENING_COMFORT_MARGIN_PX,
       );
       camera.setZoom(framed.zoom);
@@ -6661,7 +6862,7 @@ export class FarmScene extends Phaser.Scene {
         screenW: camera.width,
         screenH: camera.height,
         insets,
-        minZoom: this.minZoom,
+        minZoom: Math.max(this.minZoom, 0.36),
         margin: OPENING_COMFORT_MARGIN_PX,
       });
       camera.setZoom(fit.zoom);

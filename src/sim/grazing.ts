@@ -35,7 +35,18 @@ export function campDaysRemaining(
   const forage = grazingDaysLeft(camp, herd, config, dayScale);
   const spell = Math.max(0, maxGrazingDaysInCamp(date, config) - herd.daysInCamp);
   if (!Number.isFinite(forage)) return spell;
-  return Math.min(forage, spell);
+  const days = Math.min(forage, spell);
+  return Number.isFinite(days) && days > 0 ? days : 0;
+}
+
+/**
+ * One grass measure for the bar and the days line.
+ * The bar is days left over the season's graze spell, so 3 days is not a full bar.
+ */
+export function grassBarFill(daysLeft: number, spellDays: number): number {
+  if (!Number.isFinite(daysLeft) || daysLeft <= 0) return 0;
+  const span = Number.isFinite(spellDays) && spellDays > 0 ? spellDays : 1;
+  return Math.min(1, daysLeft / span);
 }
 
 export function moveAdvice(
