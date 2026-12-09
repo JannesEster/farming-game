@@ -1,6 +1,9 @@
 import type Phaser from "phaser";
+import { CONFIG } from "../sim/config";
+import { BUSH_SPACING_M, TREE_SPACING_M } from "../sim/vegetation";
 import { tileCenter, type IsoLayout } from "./iso";
 import { vegetationPose } from "./v2Art";
+import { PIXELS_PER_METRE } from "./worldScale";
 
 export type BakePlant = { x: number; y: number; scale: number; kind: "tree" | "bush" };
 
@@ -54,8 +57,19 @@ export function spriteInk(
 }
 
 /**
- * Paint every plant with its real sprite. Under two texture pixels, a 2px
- * stamp of that sprite's own colour stands in so the plant is still there.
+ * On-screen size of one far speck. It stays at the configured floor, and it
+ * stays under half the gap to the next plant so the dots do not join up.
+ */
+export function plantSpeckScreenPx(kind: "tree" | "bush", zoom: number): number {
+  const floor = kind === "tree" ? CONFIG.view.minTreeScreenPx : CONFIG.view.minBushScreenPx;
+  const spacingM = kind === "tree" ? TREE_SPACING_M : BUSH_SPACING_M;
+  const gap = spacingM * PIXELS_PER_METRE * Math.max(zoom, 0.0004);
+  return Math.min(Math.max(floor, 2), Math.max(2, gap * 0.45));
+}
+
+/**
+ * Paint every plant with its real sprite. Once that sprite would be under the
+ * screen floor, a dark speck of that floor stands in so the plant still reads.
  */
 export function paintVegBake(
   ctx: CanvasRenderingContext2D,
@@ -67,7 +81,8 @@ export function paintVegBake(
   minWX: number,
   minWY: number,
   texScale: number,
-  ink: Map<string, string>,
+  _ink: Map<string, string>,
+  zoom = 1,
 ): VegBakeStats {
   const ordered = plants.slice().sort((a, b) => a.y - b.y);
   let drew = 0;
@@ -84,13 +99,16 @@ export function paintVegBake(
     if (!source) continue;
     const dw = source.width * pose.scale * texScale;
     const dh = source.height * pose.scale * texScale;
-    if (dw >= 6 && dh >= 6) {
+    const screenH = source.height * pose.scale * Math.max(zoom, 0.0004);
+    const floor = plant.kind === "tree" ? CONFIG.view.minTreeScreenPx : CONFIG.view.minBushScreenPx;
+    if (dw >= 6 && dh >= 6 && screenH >= floor) {
       ctx.drawImage(source, px - dw * pose.originX, py - dh * pose.originY, dw, dh);
       imageStamps += 1;
     } else {
-      const color = spriteInk(pose.key, source, source.width, source.height, ink);
-      ctx.fillStyle = color;
-      ctx.fillRect(px - 1, py - 2, 2, 2);
+      const screen = plantSpeckScreenPx(plant.kind, zoom);
+      const side = Math.max(2, (screen / Math.max(zoom, 0.0004)) * texScale);
+      ctx.fillStyle = plant.kind === "tree" ? "#0c1408" : "#6d6244";
+      ctx.fillRect(px - side / 2, py - side * 0.8, side, side * 0.85);
       inkStamps += 1;
     }
     drew += 1;

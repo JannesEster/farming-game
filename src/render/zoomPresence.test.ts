@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 import { CONFIG } from "../sim/config";
 import { generateFarm } from "../sim/generate";
 import { bushesInRect, treesInRect } from "../sim/vegetation";
-import { computeZoomLimits, fullMapZoom, maxOnScreenTileBudget } from "./camera";
+import { computeZoomLimits, fullMapZoom, maxOnScreenTileBudget, plantReadableMinZoom } from "./camera";
 import { collectFenceSegments, farFenceStrokes } from "./fences";
 import { isoLayout } from "./iso";
 import { PIXELS_PER_METRE } from "./worldScale";
 import { plantDrawState, scaleForMinScreen, worldDrawState, WORLD_DRAW_KINDS, zoomSweep } from "./zoomPresence";
+import { plantSpeckScreenPx } from "./vegBake";
 
 describe("nothing in the world changes visibility across a zoom sweep", () => {
   const zooms = zoomSweep();
@@ -83,12 +84,22 @@ describe("nothing in the world changes visibility across a zoom sweep", () => {
         terrainChunkTiles: CONFIG.view.terrainChunkTiles,
         campCount: state.camps.length,
       });
-      const fitted = fullMapZoom(layout.width, layout.height, viewport.w, viewport.h, CONFIG.view.fitMargin) * 0.92;
+      const fitted = fullMapZoom(layout.width, layout.height, viewport.w, viewport.h, CONFIG.view.fitMargin);
       expect(fitted).toBeGreaterThanOrEqual(CONFIG.view.verifiedRenderMinZoom - 1e-9);
       expect(limits.minZoom).toBeGreaterThanOrEqual(CONFIG.view.verifiedRenderMinZoom);
-      expect(limits.minZoom).toBeCloseTo(fitted, 4);
+      expect(limits.minZoom).toBeGreaterThanOrEqual(fitted - 1e-9);
+      expect(limits.minZoom).toBeCloseTo(Math.max(fitted, plantReadableMinZoom()), 4);
       expect(limits.maxZoom).toBeGreaterThan(limits.minZoom);
     }
+  });
+
+  it("keeps a far tree speck at least 2px and inside the gap to the next tree", () => {
+    const zoom = plantReadableMinZoom();
+    const speck = plantSpeckScreenPx("tree", zoom);
+    const bush = plantSpeckScreenPx("bush", zoom);
+    expect(speck).toBeGreaterThanOrEqual(2);
+    expect(bush).toBeGreaterThanOrEqual(2);
+    expect(speck).toBeLessThanOrEqual(CONFIG.view.minTreeScreenPx + 0.01);
   });
 
   it("only enlarges a sprite once it would be under the screen floor", () => {

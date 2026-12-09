@@ -1,5 +1,7 @@
 import { CONFIG } from "../sim/config";
 import { clamp } from "../sim/math";
+import { BUSH_SPACING_M, TREE_SPACING_M } from "../sim/vegetation";
+import { PIXELS_PER_METRE } from "./worldScale";
 
 /** World x of the left edge of the visible view (Phaser 4 scroll model). */
 export function visibleWorldLeft(scrollX: number, screenW: number, zoom: number): number {
@@ -605,6 +607,17 @@ export function minZoomForTileBudget(
   return Math.sqrt(viewArea / (safeTiles * tileArea));
 }
 
+/**
+ * Closest of the two plant floors. A speck of minTreeScreenPx or minBushScreenPx
+ * stays under half the gap to the next plant, so the dots do not merge.
+ * assumption, tune by eye, not sourced. The pixel floors live on GameConfig.view.
+ */
+export function plantReadableMinZoom(): number {
+  const treeZoom = CONFIG.view.minTreeScreenPx / (TREE_SPACING_M * PIXELS_PER_METRE * 0.45);
+  const bushZoom = CONFIG.view.minBushScreenPx / (BUSH_SPACING_M * PIXELS_PER_METRE * 0.45);
+  return Math.max(treeZoom, bushZoom);
+}
+
 /** Fit-zoom that shows the whole world bounds inside the viewport. */
 export function fullMapZoom(
   layoutWidth: number,
@@ -628,7 +641,7 @@ export function computeZoomLimits(input: ZoomLimitsInput): { minZoom: number; ma
     input.viewportHeight,
     input.fitMargin,
   );
-  const fullMin = fullMap * 0.92;
+  const fullMin = fullMap;
   const chunked = (input.terrainChunkTiles ?? 0) > 0;
   const mapTiles = input.mapWidth * input.mapHeight;
   let minZoom: number;
@@ -650,7 +663,7 @@ export function computeZoomLimits(input: ZoomLimitsInput): { minZoom: number; ma
     );
     minZoom = tileBudget >= mapTiles ? fullMin : Math.max(cullFloor, fullMin);
   }
-  minZoom = Math.max(minZoom, CONFIG.view.verifiedRenderMinZoom);
+  minZoom = Math.max(minZoom, CONFIG.view.verifiedRenderMinZoom, plantReadableMinZoom());
   const maxZoom = Math.max(minZoom, input.maxTilePx / input.tileWidth);
   return { minZoom, maxZoom };
 }

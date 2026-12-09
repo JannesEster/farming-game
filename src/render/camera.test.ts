@@ -10,6 +10,7 @@ import {
   clampZoom,
   computeZoomLimits,
   fullMapZoom,
+  plantReadableMinZoom,
   homesteadBoundsPad,
   minimapTileFromNormalized,
   pinchCenter,
@@ -165,7 +166,7 @@ describe("zoom limits for map size", () => {
       maxTilePx: 96,
       maxOnScreenTiles: 900,
     });
-    expect(limits.minZoom).toBeCloseTo(full * 0.92, 4);
+    expect(limits.minZoom).toBeCloseTo(Math.max(full, plantReadableMinZoom()), 4);
   });
 
   it("pins minimum zoom to whole-ranch fit on the chunked 76 by 76 ranch", () => {
@@ -186,12 +187,14 @@ describe("zoom limits for map size", () => {
       terrainChunkTiles: 16,
       campCount: 14,
     });
-    expect(limits.minZoom).toBeCloseTo(full * 0.92, 4);
+    expect(limits.minZoom).toBeCloseTo(Math.max(full, plantReadableMinZoom()), 4);
     const scroll = clampCameraScroll(0, 0, ranch.width, ranch.height, viewport.w, viewport.h, limits.minZoom);
     const left = visibleWorldLeft(scroll.scrollX, viewport.w, limits.minZoom);
     const viewW = viewport.w / limits.minZoom;
-    expect(left).toBeLessThanOrEqual(0);
-    expect(left + viewW).toBeGreaterThanOrEqual(ranch.width);
+    if (limits.minZoom <= full + 1e-6) {
+      expect(left).toBeLessThanOrEqual(0);
+      expect(left + viewW).toBeGreaterThanOrEqual(ranch.width);
+    }
   });
 
   it("still frames the whole ranch on the 132 by 132 map", () => {
@@ -212,12 +215,37 @@ describe("zoom limits for map size", () => {
       terrainChunkTiles: 16,
       campCount: 18,
     });
-    expect(limits.minZoom).toBeCloseTo(full * 0.92, 4);
+    expect(limits.minZoom).toBeCloseTo(Math.max(full, plantReadableMinZoom()), 4);
     const scroll = clampCameraScroll(0, 0, ranch.width, ranch.height, viewport.w, viewport.h, limits.minZoom);
     const left = visibleWorldLeft(scroll.scrollX, viewport.w, limits.minZoom);
     const viewW = viewport.w / limits.minZoom;
-    expect(left).toBeLessThanOrEqual(0);
-    expect(left + viewW).toBeGreaterThanOrEqual(ranch.width);
+    if (limits.minZoom <= full + 1e-6) {
+      expect(left).toBeLessThanOrEqual(0);
+      expect(left + viewW).toBeGreaterThanOrEqual(ranch.width);
+    }
+  });
+
+  it("does not zoom further out than the whole ranch, and keeps plants apart", () => {
+    const ranch = isoLayout(132, 132, TILE_W, TILE_H, PAD);
+    const full = fullMapZoom(ranch.width, ranch.height, viewport.w, viewport.h, fitMargin);
+    expect(plantReadableMinZoom()).toBeGreaterThan(0.005);
+    expect(plantReadableMinZoom()).toBeLessThan(0.03);
+    const limits = computeZoomLimits({
+      layoutWidth: ranch.width,
+      layoutHeight: ranch.height,
+      mapWidth: 132,
+      mapHeight: 132,
+      viewportWidth: viewport.w,
+      viewportHeight: viewport.h,
+      tileWidth: TILE_W,
+      tileHeight: TILE_H,
+      fitMargin,
+      maxTilePx: 96,
+      maxOnScreenTiles: 900,
+      terrainChunkTiles: 16,
+    });
+    expect(limits.minZoom).toBeGreaterThanOrEqual(full - 1e-9);
+    expect(limits.minZoom).toBeGreaterThanOrEqual(plantReadableMinZoom() - 1e-9);
   });
 });
 

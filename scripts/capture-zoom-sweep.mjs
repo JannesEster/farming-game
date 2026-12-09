@@ -106,6 +106,22 @@ async function main() {
           }
         }
       }
+      if (viewport.id === "desktop") {
+        const worker = await page.evaluate(() => window.__farmCapture.frameFarWorker());
+        await page.waitForTimeout(600);
+        const workerName = `${viewport.id}-${viewport.width}x${viewport.height}-worker-water-zfurthest.png`;
+        await page.screenshot({ path: path.join(outDir, workerName) });
+        report.shots.push({
+          file: `screenshots/zoom-sweep/${workerName}`,
+          viewport: viewport.id,
+          focus: "worker",
+          weather: "dry",
+          requestedZoom: limits.min,
+          zoom: worker.zoom,
+          mode: worker.mode,
+        });
+        console.log("worker", worker);
+      }
       for (const step of [
         { id: "closest", zoom: limits.max },
         { id: "mid", zoom: 0.35 },

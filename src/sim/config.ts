@@ -424,6 +424,14 @@ export type GameConfig = {
     minTreeScreenPx: number;
     /** assumption, tune by eye, not sourced. A bush speck never shrinks below this. */
     minBushScreenPx: number;
+    /** assumption, tune by eye, not sourced. House, sheds, and worker houses stay this tall as one cluster. */
+    minHomesteadClusterScreenPx: number;
+    /** assumption, tune by eye, not sourced. The cattle stay a visible cluster at least this wide. */
+    minHerdClusterScreenPx: number;
+    /** assumption, tune by eye, not sourced. Each windmill, solar pump, and trough stays at least this tall. */
+    minWaterKitScreenPx: number;
+    /** assumption, tune by eye, not sourced. A person or vehicle out on a job stays at least this tall. */
+    minActorScreenPx: number;
     /** assumption, tune by eye, not sourced. Below this zoom the two sandy ruts are thinner than a pixel, so the road is one thickened line. */
     twoTrackMinZoom: number;
     /** assumption, tune by eye, not sourced. That thickened road stays at least this many pixels on screen. */
@@ -432,7 +440,8 @@ export type GameConfig = {
     gateSpriteMinScreenPx: number;
     /**
      * assumption, tune by eye, not sourced. Furthest camera zoom the render sweep has checked.
-     * Pinch-out stops here. A smaller number would be further out than that check.
+     * Pinch-out never goes further than this, and never further than the whole farm with a small margin.
+     * A smaller number would be further out than that check.
      */
     verifiedRenderMinZoom: number;
     /** assumption, tune by eye, not sourced. One wet-sand disc around the house, in metres. */
@@ -981,9 +990,17 @@ export const CONFIG: GameConfig = {
     // assumption, tune by eye, not sourced. See GameConfig.view.campLabelPinScreenPx.
     campLabelPinScreenPx: 36,
     // assumption, tune by eye, not sourced. See GameConfig.view.minTreeScreenPx.
-    minTreeScreenPx: 0.95,
+    minTreeScreenPx: 2.8,
     // assumption, tune by eye, not sourced. See GameConfig.view.minBushScreenPx.
-    minBushScreenPx: 0.85,
+    minBushScreenPx: 2,
+    // assumption, tune by eye, not sourced. See GameConfig.view.minHomesteadClusterScreenPx.
+    minHomesteadClusterScreenPx: 52,
+    // assumption, tune by eye, not sourced. See GameConfig.view.minHerdClusterScreenPx.
+    minHerdClusterScreenPx: 44,
+    // assumption, tune by eye, not sourced. See GameConfig.view.minWaterKitScreenPx.
+    minWaterKitScreenPx: 18,
+    // assumption, tune by eye, not sourced. See GameConfig.view.minActorScreenPx.
+    minActorScreenPx: 20,
     // assumption, tune by eye, not sourced. See GameConfig.view.twoTrackMinZoom.
     twoTrackMinZoom: 0.18,
     // assumption, tune by eye, not sourced. See GameConfig.view.minRoadScreenPx.
