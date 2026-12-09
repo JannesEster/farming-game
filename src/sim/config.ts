@@ -29,9 +29,9 @@ function tilesFromPrevious(previous: number): number {
 
 /**
  * Kilometres per hour for each way of getting around.
- * This build only walks. Cattle are 3.5. The farmer and a hired worker are 5.
- * Horse and bakkie figures are reserved for later upgrades. Nothing reads them yet.
- * Assumption: a stock horse at 12 km/h, a farm bakkie on a two-track at 40 km/h.
+ * Cattle are 3.5. The farmer and a hired worker are 5 on foot.
+ * A sound horse is 12. The farm bakkie on a track is 40.
+ * assumption, tune by eye, not sourced.
  */
 export const MOVEMENT_KMH = {
   footCattle: 3.5,

@@ -358,17 +358,23 @@ describe("review fixes", () => {
     }
   });
 
-  it("starts the water walk close to the trough", () => {
+  it("starts the water walk where the farmer is, not on the trough", () => {
     const state = createGame(80);
+    state.date = { ...state.date, hour: 10 };
     const started = startWaterRound(state);
     expect(started.ok).toBe(true);
     const loop = state.story?.playerLoop;
-    if (!loop) throw new Error("missing loop");
-    const dist = Math.hypot(loop.waterFromX - loop.waterToX, loop.waterFromY - loop.waterToY);
-    expect(dist).toBeGreaterThan(0.5);
-    expect(dist).toBeLessThanOrEqual(CONFIG.play.waterApproachTiles + 0.01);
+    const farmer = state.story?.farmerPresence;
+    if (!loop || !farmer) throw new Error("missing loop");
+    expect(Math.hypot(farmer.tileX - loop.waterFromX, farmer.tileY - loop.waterFromY)).toBeLessThan(1.5);
+    expect(loop.waterLengthM ?? 0).toBeGreaterThan(CONFIG.play.waterApproachTiles);
     const far = waterApproachFrom({ x: 0, y: 0 }, { x: 100, y: 0 }, CONFIG.play.waterApproachTiles);
     expect(far.x).toBeCloseTo(100 - CONFIG.play.waterApproachTiles, 5);
+    const start = { x: farmer.tileX, y: farmer.tileY };
+    pumpWaterRound(state, 80);
+    const step = Math.hypot(farmer.tileX - start.x, farmer.tileY - start.y);
+    expect(step).toBeGreaterThan(1);
+    if (loop.waterStatus === "walking") expect(step).toBeLessThan((loop.waterLengthM ?? 1) * 0.85);
   });
 
   it("charges a dry skip harder than a rainy one, and one skip does not empty the herd", () => {

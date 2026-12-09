@@ -1,4 +1,5 @@
 import { isDaylightHour } from "./clock";
+import { actorTravelling } from "./jobTravel";
 import { CONFIG, type GameConfig } from "./config";
 import { activeHerder } from "./herding";
 import { defaultFarmerPresence } from "./herding";
@@ -32,7 +33,7 @@ export function tickPeopleSchedule(state: GameState, _config: GameConfig = CONFI
   const hour = state.date.hour;
   const daylight = isDaylightHour(hour);
   const farmer = story.farmerPresence;
-  if (farmer && !farmer.onHerdingDuty && activeHerder(state) !== "farmer") {
+  if (farmer && !farmer.onHerdingDuty && activeHerder(state) !== "farmer" && !actorTravelling(state, "farmer")) {
     const home = mainHouseTile(state);
     if (!daylight) {
       farmer.tileX = home.x;
@@ -50,7 +51,7 @@ export function tickPeopleSchedule(state: GameState, _config: GameConfig = CONFI
   if (piet && story.farmhand.hired) {
     const home = workerHouseForFarmhand(state) ?? mainHouseTile(state);
     const onDuty = piet.onHerdingDuty || activeHerder(state) === "piet";
-    if (!daylight && !onDuty) {
+    if (!daylight && !onDuty && !actorTravelling(state, "farmhand")) {
       const door = workerHouseForFarmhand(state) ?? home;
       piet.tileX = door.x;
       piet.tileY = door.y;

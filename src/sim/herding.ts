@@ -223,10 +223,11 @@ export function tickReturnWalk(state: GameState, deltaMs: number, mode: TransitS
   const presence = presenceForHerder(state, walk.who);
   const tile = pointOnPath(walk.path, walk.progress);
   if (presence) {
-    const moved = stepPerson(presence, tile);
+    presence.tileX = tile.x;
+    presence.tileY = tile.y;
     presence.targetTileX = tile.x;
     presence.targetTileY = tile.y;
-    presence.walkProgress = walk.progress < 1 && moved ? 0.4 : 1;
+    presence.walkProgress = walk.progress < 1 ? 0.4 : 1;
     presence.activityLabel = walk.progress < 1 ? "Walking home" : "At the main house";
     presence.onHerdingDuty = walk.progress < 1;
     presence.atHome = walk.progress >= 1;
@@ -237,7 +238,12 @@ export function tickReturnWalk(state: GameState, deltaMs: number, mode: TransitS
 function sendHerderHome(state: GameState, who: HerderId | undefined): void {
   const presence = presenceForHerder(state, who);
   const home = who === "piet" ? workerHouseForFarmhand(state) ?? mainHouseTile(state) : mainHouseTile(state);
-  if (presence) {
+  if (!presence || !state.story || !who) {
+    if (state.story) state.story.returnWalk = null;
+    return;
+  }
+  const from = { x: presence.tileX, y: presence.tileY };
+  if (Math.hypot(home.x - from.x, home.y - from.y) < 2) {
     presence.tileX = home.x;
     presence.tileY = home.y;
     presence.targetTileX = home.x;
@@ -246,8 +252,22 @@ function sendHerderHome(state: GameState, who: HerderId | undefined): void {
     presence.onHerdingDuty = false;
     presence.atHome = true;
     presence.activityLabel = "At the main house";
+    state.story.returnWalk = null;
+    return;
   }
-  if (state.story) state.story.returnWalk = null;
+  const path = planPersonPath(state, from, home);
+  state.story.returnWalk = {
+    path,
+    progress: 0,
+    distanceKm: Math.max(pathLengthKm(path), 0.01),
+    who,
+  };
+  presence.targetTileX = home.x;
+  presence.targetTileY = home.y;
+  presence.walkProgress = 0.4;
+  presence.onHerdingDuty = true;
+  presence.atHome = false;
+  presence.activityLabel = "Walking home";
 }
 
 function holdHerdForNight(state: GameState): void {

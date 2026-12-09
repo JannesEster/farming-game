@@ -3,7 +3,6 @@ import { STOCK_CLASS_LABELS } from "./cattleClasses";
 import { CONFIG, type GameConfig } from "./config";
 import { monthlyOperatingCosts, quoteSale } from "./economy";
 import { crewCoversWater, refreshDayJobs } from "./depth2";
-import { waterInstallation } from "./waterVisit";
 import { offtakeSentence, yearRunningBillNad, yearlyOfftake } from "./offtake";
 import { formatNad } from "./format";
 import { campDaysRemaining, dayScaleFor } from "./grazing";
@@ -12,7 +11,21 @@ import { applySeasonLick, seasonAppropriateLick } from "./levers";
 import { yearMoney } from "./seasonCycle";
 import { STEP2 } from "./step2Config";
 import type { LickChoice, StockClass } from "./storyTypes";
-import type { GameState } from "./types";
+import type { GameState, TilePoint } from "./types";
+import {
+  noteBakkieTrip,
+  pathLengthMetres,
+  placeTraveller,
+  pointAtMetres,
+  routeThrough,
+  simSkipsTravel,
+  travelMetres,
+  travelModeFor,
+  travelVerb,
+  waterCheckStops,
+  personTile,
+  type TravelMode,
+} from "./jobTravel";
 
 /**
  * One aim for each stretch of the July to June year.
@@ -44,9 +57,15 @@ export type PlayerLoopState = {
   waterFromY: number;
   waterToX: number;
   waterToY: number;
-  /** Trough the ring marks. The walker stops a few metres short of it. */
+  /** Trough the ring marks. The walker finishes on it. */
   waterMarkX: number;
   waterMarkY: number;
+  /** Route from the person to each windmill and trough. Missing on older saves. */
+  waterPath?: TilePoint[];
+  waterTravelledM?: number;
+  waterLengthM?: number;
+  waterMode?: TravelMode;
+  waterActor?: "farmer" | "farmhand";
   waterRoundsDone: number;
   waterRoundsMissed: number;
   waterRoundsMissedDry: number;
@@ -187,54 +206,37 @@ function herdCamp(state: GameState) {
   return state.camps.find((camp) => camp.id === state.herd.campId) ?? null;
 }
 
-function waterTarget(state: GameState): { x: number; y: number } {
-  const camp = herdCamp(state);
-  const point = state.farmWaterPoints?.find((water) => camp && water.servedCampIds.includes(camp.id));
-  if (point) return { ...waterInstallation(point, state.camps).trough };
-  if (camp) {
-    const trough = state.features.find(
-      (feature) => feature.kind === "trough" && camp.tiles.some((tile) => tile.x === feature.x && tile.y === feature.y),
-    );
-    if (trough) return { x: trough.x, y: trough.y };
-    return { ...camp.anchor };
+function finishWaterTravel(state: GameState): void {
+  const loop = state.story?.playerLoop;
+  if (!loop || (loop.waterStatus !== "walking" && loop.waterStatus !== "due")) return;
+  const end = loop.waterPath && loop.waterPath.length > 0
+    ? loop.waterPath[loop.waterPath.length - 1]
+    : { x: loop.waterToX, y: loop.waterToY };
+  loop.waterTravelledM = loop.waterLengthM ?? 0;
+  loop.waterProgress = 1;
+  loop.waterStatus = "done";
+  loop.waterRoundsDone += 1;
+  loop.waterJustFinished = true;
+  loop.waterLastDone = true;
+  const who = loop.waterActor ?? "farmer";
+  const verb = loop.waterMode === "bakkie" ? "Drove" : loop.waterMode === "horse" ? "Rode" : "Walked";
+  placeTraveller(state, who, end, `${verb} the troughs. Done.`, false, "check_water");
+  if (state.story) {
+    state.story.lastDailyNote = who === "farmhand" ? "Farmhand checked the troughs." : "Troughs checked.";
   }
-  return { x: state.width / 2, y: state.height / 2 };
+  noteDailyGoal(state);
 }
 
-function walkerStart(state: GameState): { x: number; y: number } {
-  const farmer = state.story?.farmerPresence;
-  if (farmer) return { x: farmer.tileX, y: farmer.tileY };
-  const house = state.features.find((feature) => feature.kind === "house");
-  if (house) return { x: house.x, y: house.y };
-  return { x: state.width / 2, y: state.height / 2 };
-}
-
-function placeWalker(state: GameState, x: number, y: number, label: string, walking: boolean): void {
-  const story = state.story;
-  if (!story) return;
-  if (!story.farmerPresence) {
-    story.farmerPresence = {
-      tileX: x,
-      tileY: y,
-      targetTileX: x,
-      targetTileY: y,
-      activeJob: "check_water",
-      activityLabel: label,
-      walkProgress: walking ? 0.4 : 1,
-      atHome: false,
-    };
+function coverHiredWater(state: GameState, config: GameConfig): void {
+  const loop = ensurePlayerLoop(state, config);
+  if (loop.waterStatus === "walking" && simSkipsTravel()) {
+    finishWaterTravel(state);
     return;
   }
-  const farmer = story.farmerPresence;
-  farmer.tileX = x;
-  farmer.tileY = y;
-  farmer.targetTileX = x;
-  farmer.targetTileY = y;
-  farmer.activeJob = "check_water";
-  farmer.activityLabel = label;
-  farmer.walkProgress = walking ? 0.4 : 1;
-  farmer.atHome = false;
-  farmer.onHerdingDuty = false;
+  if (loop.waterStatus !== "due") return;
+  if (!crewCoversWater(state, config)) return;
+  beginWaterTravel(state, "farmhand", config);
+  if (simSkipsTravel()) finishWaterTravel(state);
 }
 
 function noteDailyGoal(state: GameState): void {
@@ -350,9 +352,7 @@ export function tickPlayerLoop(state: GameState, config: GameConfig = CONFIG): v
   }
   syncSeasonLick(state);
   refreshDayJobs(state, config);
-  if ((loop.waterStatus === "due" || loop.waterStatus === "walking") && crewCoversWater(state, config)) {
-    settleHiredWaterRound(state);
-  }
+  coverHiredWater(state, config);
   loop.daysPlayed += 1;
   const interval = Math.max(1, config.play.waterRoundIntervalDays);
   const slot = Math.floor(loop.daysPlayed / interval);
@@ -360,9 +360,7 @@ export function tickPlayerLoop(state: GameState, config: GameConfig = CONFIG): v
     if (loop.waterStatus === "due" || loop.waterStatus === "walking") failWaterRound(state, config);
     openWaterRound(state, slot);
   }
-  if ((loop.waterStatus === "due" || loop.waterStatus === "walking") && crewCoversWater(state, config)) {
-    settleHiredWaterRound(state);
-  }
+  coverHiredWater(state, config);
   const outlook = failureOutlook(state, config);
   if (!outlook.warningKey && loop.warningShown) loop.warningShown = null;
   noteDailyGoal(state);
@@ -387,7 +385,7 @@ export function finalizeYearAims(state: GameState, config: GameConfig = CONFIG):
   }
 }
 
-/** Start a few map units from the trough so the check fits in one camera view. */
+/** A point a few metres off the trough. The live round does not start here. */
 export function waterApproachFrom(
   from: { x: number; y: number },
   to: { x: number; y: number },
@@ -404,43 +402,75 @@ export function waterApproachFrom(
   return { x: to.x + (dx / len) * span, y: to.y + (dy / len) * span };
 }
 
-export function startWaterRound(state: GameState, config: GameConfig = CONFIG): { ok: boolean; message: string } {
-  const loop = state.story ? ensurePlayerLoop(state) : null;
-  if (!loop || loop.waterStatus !== "due") return { ok: false, message: "No water round is waiting." };
-  const to = waterTarget(state);
-  const from = waterApproachFrom(walkerStart(state), to, config.play.waterApproachTiles);
-  const stand = waterApproachFrom(from, to, 4);
+function beginWaterTravel(state: GameState, who: "farmer" | "farmhand", config: GameConfig): boolean {
+  const loop = ensurePlayerLoop(state, config);
+  if (loop.waterStatus !== "due" && loop.waterStatus !== "walking") return false;
+  const from = personTile(state, who);
+  const stops = waterCheckStops(state, from);
+  const path = routeThrough(state, from, stops);
+  const last = path[path.length - 1] ?? from;
+  const mode = travelModeFor(state);
   loop.waterFromX = from.x;
   loop.waterFromY = from.y;
-  loop.waterToX = stand.x;
-  loop.waterToY = stand.y;
-  loop.waterMarkX = to.x;
-  loop.waterMarkY = to.y;
+  loop.waterToX = last.x;
+  loop.waterToY = last.y;
+  loop.waterMarkX = last.x;
+  loop.waterMarkY = last.y;
+  loop.waterPath = path;
+  loop.waterTravelledM = 0;
+  loop.waterLengthM = Math.max(1, pathLengthMetres(path));
+  loop.waterMode = mode;
+  loop.waterActor = who;
   loop.waterProgress = 0;
   loop.waterStatus = "walking";
   loop.waterJustFinished = false;
-  placeWalker(state, from.x, from.y, "Checking the trough", true);
-  return { ok: true, message: "Checking the trough." };
+  if (who === "farmhand" && state.story) state.story.jobTravel = null;
+  if (mode === "bakkie" && !simSkipsTravel()) noteBakkieTrip(state, "check_water");
+  placeTraveller(state, who, from, `${travelVerb(mode)} to the trough`, true, "check_water");
+  return true;
+}
+
+export function startWaterRound(state: GameState, config: GameConfig = CONFIG): { ok: boolean; message: string } {
+  const loop = state.story ? ensurePlayerLoop(state) : null;
+  if (!loop || loop.waterStatus !== "due") return { ok: false, message: "No water round is waiting." };
+  beginWaterTravel(state, "farmer", config);
+  const mode = loop.waterMode ?? "foot";
+  const message = mode === "bakkie" ? "Driving out to the trough." : mode === "horse" ? "Riding out to the trough." : "Walking out to the trough.";
+  return { ok: true, message };
+}
+
+/** A hired hand starts the round. While the picture is moving, they travel. A day tick with nobody watching still finishes it. */
+export function ensureHiredWaterWalk(state: GameState, config: GameConfig = CONFIG): void {
+  if (!state.story?.farmhand.hired) return;
+  const loop = state.story.playerLoop ?? ensurePlayerLoop(state, config);
+  if (loop.waterStatus !== "due") return;
+  if (state.story.farmhandPresence?.onHerdingDuty) return;
+  if (!crewCoversWater(state, config)) return;
+  beginWaterTravel(state, "farmhand", config);
 }
 
 export function pumpWaterRound(state: GameState, deltaMs: number, config: GameConfig = CONFIG): void {
   const loop = state.story?.playerLoop;
   if (!loop || loop.waterStatus !== "walking") return;
-  const span = Math.max(1, config.play.waterRoundWalkMs);
-  loop.waterProgress = Math.min(1, loop.waterProgress + Math.max(0, deltaMs) / span);
-  const t = loop.waterProgress;
-  const x = loop.waterFromX + (loop.waterToX - loop.waterFromX) * t;
-  const y = loop.waterFromY + (loop.waterToY - loop.waterFromY) * t;
-  if (t >= 1) {
-    loop.waterStatus = "done";
-    loop.waterRoundsDone += 1;
-    loop.waterJustFinished = true;
-    loop.waterLastDone = true;
-    placeWalker(state, loop.waterToX, loop.waterToY, "Trough checked. Done.", false);
-    noteDailyGoal(state);
+  if (!loop.waterPath || loop.waterPath.length < 2) {
+    beginWaterTravel(state, loop.waterActor ?? "farmer", config);
+  }
+  if (deltaMs >= 60000) {
+    finishWaterTravel(state);
     return;
   }
-  placeWalker(state, x, y, "Checking the trough", true);
+  const mode = loop.waterMode ?? "foot";
+  const length = Math.max(1, loop.waterLengthM ?? 1);
+  const metres = travelMetres(state, deltaMs, mode, config);
+  loop.waterTravelledM = Math.min(length, (loop.waterTravelledM ?? 0) + metres);
+  loop.waterLengthM = length;
+  loop.waterProgress = loop.waterTravelledM / length;
+  const at = pointAtMetres(loop.waterPath ?? [], loop.waterTravelledM);
+  if (loop.waterTravelledM >= length - 0.2) {
+    finishWaterTravel(state);
+    return;
+  }
+  placeTraveller(state, loop.waterActor ?? "farmer", at, `${travelVerb(mode)} to the trough`, true, "check_water");
 }
 
 export function declineWaterRound(state: GameState, config: GameConfig = CONFIG): string {
@@ -686,11 +716,17 @@ export function activePrompt(state: GameState, config: GameConfig = CONFIG): Pla
     };
   }
   if (loop.waterStatus === "walking") {
+    const mode = loop.waterMode ?? "foot";
+    const body = mode === "bakkie"
+      ? "Someone is driving out to the windmill and the trough."
+      : mode === "horse"
+        ? "Someone is riding out to the windmill and the trough."
+        : "Someone is walking the troughs.";
     return {
       kind: "water",
       phase: "walking",
       title: "Water round",
-      body: "Someone is walking the troughs.",
+      body,
     };
   }
   if (loop.waterJustFinished || loop.waterStatus === "done") {

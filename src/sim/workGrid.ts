@@ -3,7 +3,18 @@ import { CONFIG, type GameConfig } from "./config";
 import { STEP2 } from "./step2Config";
 import { tickPeopleSchedule } from "./people";
 import { farmhandWaterBonus } from "./workers";
-import { maybeStartBakkieRun } from "./bakkie";
+import {
+  noteBakkieTrip,
+  pathLengthMetres,
+  placeTraveller,
+  pointAtMetres,
+  routeBetween,
+  routeThrough,
+  simSkipsTravel,
+  travelModeFor,
+  travelVerb,
+  waterCheckStops,
+} from "./jobTravel";
 import { findCamp } from "./simulation";
 import type {
   DailyPlayState,
@@ -144,6 +155,8 @@ export function tickFarmhandWorld(state: GameState, config: GameConfig = CONFIG)
     return;
   }
   if (story.farmhandPresence?.onHerdingDuty) return;
+  const water = story.playerLoop;
+  if (water?.waterStatus === "walking" && water.waterActor === "farmhand") return;
   if (!story.farmhandPresence) {
     story.farmhandPresence = {
       tileX: state.width / 2,
@@ -157,40 +170,56 @@ export function tickFarmhandWorld(state: GameState, config: GameConfig = CONFIG)
   }
   const presence = story.farmhandPresence;
   const job = pickActiveJob(state);
-  if (job && job !== presence.activeJob) {
-    maybeStartBakkieRun(state, job);
-  }
-  presence.activeJob = job;
   if (!job) {
+    presence.activeJob = null;
     presence.activityLabel = "Idle at the yard";
     return;
   }
   const target = jobTargetTile(state, job);
-  const sameTarget =
-    presence.targetTileX === target.x && presence.targetTileY === target.y && presence.walkProgress >= 1;
-  if (!sameTarget || presence.targetTileX !== target.x || presence.targetTileY !== target.y) {
-    presence.targetTileX = target.x;
-    presence.targetTileY = target.y;
-    if (presence.tileX !== target.x || presence.tileY !== target.y) {
-      presence.walkProgress = Math.max(0, presence.walkProgress - 0.35);
+  const mode = travelModeFor(state);
+  let trip = story.jobTravel;
+  const end = trip?.path[trip.path.length - 1];
+  const away = !end || Math.hypot(presence.tileX - end.x, presence.tileY - end.y) > 3;
+  const reusable =
+    trip &&
+    trip.who === "farmhand" &&
+    trip.job === job &&
+    !trip.repairId &&
+    !(away && trip.travelledM >= trip.lengthM - 1);
+  if (!reusable) {
+    if (
+      mode === "bakkie" &&
+      presence.activeJob !== job &&
+      !simSkipsTravel() &&
+      (job === "check_water" || job === "fill_lick" || job === "fix_fences")
+    ) {
+      noteBakkieTrip(state, job);
     }
+    const from = { x: presence.tileX, y: presence.tileY };
+    const path = job === "check_water" ? routeThrough(state, from, waterCheckStops(state, from)) : routeBetween(state, from, target);
+    trip = {
+      who: "farmhand",
+      mode,
+      job,
+      path,
+      travelledM: 0,
+      lengthM: Math.max(1, pathLengthMetres(path)),
+    };
+    story.jobTravel = trip;
   }
-  const dx = target.x - presence.tileX;
-  const dy = target.y - presence.tileY;
-  const dist = Math.hypot(dx, dy);
-  if (dist < 0.08) {
-    presence.tileX = target.x;
-    presence.tileY = target.y;
-    presence.walkProgress = 1;
-    presence.activityLabel = `${WORK_JOB_LABELS[job]} at camp`;
+  presence.activeJob = job;
+  presence.targetTileX = target.x;
+  presence.targetTileY = target.y;
+  if (!trip) return;
+  if (simSkipsTravel() || trip.travelledM >= trip.lengthM - 0.2) {
+    const at = pointAtMetres(trip.path, trip.lengthM);
+    placeTraveller(state, "farmhand", at, `${WORK_JOB_LABELS[job]} at camp`, false, job);
+    trip.travelledM = trip.lengthM;
     applyJobSiteEffect(state, job, config);
     return;
   }
-  const step = Math.min(0.22, dist);
-  presence.tileX += (dx / dist) * step;
-  presence.tileY += (dy / dist) * step;
   presence.walkProgress = 0.45;
-  presence.activityLabel = `Walking to ${WORK_JOB_LABELS[job].toLowerCase()}`;
+  presence.activityLabel = `${travelVerb(trip.mode)} to ${WORK_JOB_LABELS[job].toLowerCase()}`;
 }
 
 function applyJobSiteEffect(state: GameState, job: WorkJobId, config: GameConfig): void {

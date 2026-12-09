@@ -77,6 +77,17 @@ export type PersonPresence = {
 /** @deprecated alias */
 export type FarmhandPresence = PersonPresence;
 
+/** A visible trip for a job. Missing on older saves until the next job starts. */
+export type JobTravelState = {
+  who: "farmer" | "farmhand";
+  mode: "foot" | "horse" | "bakkie";
+  job: WorkJobId | "repair";
+  path: TilePoint[];
+  travelledM: number;
+  lengthM: number;
+  repairId?: string;
+};
+
 export type HerdMoveQueue = {
   toCampId: number;
   reason: "no_herder" | "night" | "day_full";
@@ -212,6 +223,8 @@ export type StoryState = {
   herdMoveQueue?: HerdMoveQueue | null;
   /** Walk home after a drive. The herd has already arrived. */
   returnWalk?: { path: TilePoint[]; progress: number; distanceKm: number; who: HerderId } | null;
+  /** Farmhand job or a repair, walked or driven instead of a jump. */
+  jobTravel?: JobTravelState | null;
   /** Cattle drift out from the gate over the next couple of game hours. */
   grazeIn?: { campId: number; startedHour: number } | null;
   dailyPlay?: DailyPlayState;

@@ -25,8 +25,8 @@ import {
   cutMonthlyBill,
   declineWaterRound,
   dismissWarning,
+  ensureHiredWaterWalk,
   pumpWaterRound,
-  settleHiredWaterRound,
   startWaterRound,
   suggestSale,
   type PlayerPrompt,
@@ -54,6 +54,7 @@ import {
 } from "../sim/sales";
 import { quoteSale } from "../sim/economy";
 import { maybeStartBakkieRun, tickBakkieRealtime, bakkieOnRoad } from "../sim/bakkie";
+import { activeRide, advanceJobTravel, setTravelLive } from "../sim/jobTravel";
 import { STEP3B } from "../sim/step3bConfig";
 import { planHerdPath, pointOnPath } from "../sim/path";
 import { initStoryPeople } from "../sim/story";
@@ -315,6 +316,9 @@ export class FarmScene extends Phaser.Scene {
   private mode: SpeedMode = "x1";
   private openingRefits = 10;
   private playerNudgedCamera = false;
+  private travelCameraLatched = false;
+  private followRepairId = "";
+  private captureHoldTravel = false;
   private openingFencePoint: { x: number; y: number } | null = null;
   private promptPaused = false;
   private heldSpeed: SpeedMode | null = null;
@@ -1934,6 +1938,7 @@ export class FarmScene extends Phaser.Scene {
       prepareZoomReadCapture: (level: string) => this.prepareZoomReadCapture(level),
       frameZoomSweep: (focus: "homestead" | "herd", zoom: number, rain: boolean) => this.frameZoomSweep(focus, zoom, rain),
       frameWorkerHouses: (phase: "before" | "after", level: "close" | "far") => this.frameWorkerHouses(phase, level),
+      sampleJobTravel: (mark: number) => this.sampleJobTravel(mark),
       prepareHomesteadAtDefaultZoom: () => this.prepareHomesteadAtDefaultZoom(),
       prepareRoadWideCapture: () => this.prepareRoadWideCapture(),
       prepareFenceLineCapture: () => this.prepareFenceLineCapture(),
@@ -2220,6 +2225,7 @@ export class FarmScene extends Phaser.Scene {
       this.syncHerdLocator();
       return;
     }
+    setTravelLive(this.visibilityCatchMs <= 0);
     this.pumpWaterRound(delta);
     this.syncPlayerPrompt();
     this.presentQueuedCard();
@@ -2328,6 +2334,7 @@ export class FarmScene extends Phaser.Scene {
         this.persist();
       }
       tickBakkieRealtime(this.state, delta, spd);
+      if (!this.captureHoldTravel) advanceJobTravel(this.state, delta);
       tickCutOutRealtime(this.state, delta, this.mode);
       tickEscapeWanderRealtime(this.state, delta, spd);
     }
@@ -2339,6 +2346,7 @@ export class FarmScene extends Phaser.Scene {
     this.placeFarmer();
     this.syncDepth2Art();
     this.frameWaterRound();
+    this.followRepairCamera();
     this.refreshCampLabelScale();
     this.cullProps();
     this.syncGroundFill();
@@ -4989,9 +4997,16 @@ export class FarmScene extends Phaser.Scene {
       }
     }
     const transit = this.state.herd.transit;
+    const ride = activeRide(this.state);
     const mounted = Boolean(transit?.mounted) || (transit?.herder ? herderHasSoundHorse(this.state, transit.herder) : false);
-    const rider = transit?.herder === "piet" ? this.farmhandSprite : this.farmerSprite;
-    const showHorse = Boolean(this.horseSprite && mounted && rider?.visible && transit);
+    const rider = ride
+      ? ride.who === "farmhand"
+        ? this.farmhandSprite
+        : this.farmerSprite
+      : transit?.herder === "piet"
+        ? this.farmhandSprite
+        : this.farmerSprite;
+    const showHorse = Boolean(this.horseSprite && rider?.visible && ((transit && mounted) || ride?.mode === "horse"));
     if (this.horseSprite && showHorse && rider) {
       this.horseSprite.setPosition(rider.x, rider.y);
       const base = displayScaleForFile("prop-horse-rider-se.png") ?? rider.scaleX * 2;
@@ -5097,6 +5112,32 @@ export class FarmScene extends Phaser.Scene {
 
   private syncBakkieVisual(): void {
     if (!this.yardBakkie) return;
+    const ride = activeRide(this.state);
+    if (ride?.mode === "bakkie") {
+      const pos = tileCenter(ride.tile.x, ride.tile.y, this.layout, this.groundTileW, this.groundTileH);
+      const ahead = tileCenter(ride.heading.x, ride.heading.y, this.layout, this.groundTileW, this.groundTileH);
+      const facing = v2Ready(this.textures) ? vehiclePose("bakkie", ahead.x - pos.x, ahead.y - pos.y) : null;
+      if (facing && this.textures.exists(facing.key)) {
+        this.yardBakkie.setTexture(facing.key).setOrigin(facing.originX, facing.originY).setScale(facing.scale).setAngle(0);
+      }
+      this.yardBakkie.setPosition(pos.x, pos.y).setVisible(true).setDepth(9.1 + pos.y * 0.04);
+      this.yardBakkie.setData("featureKind", "bakkie");
+      this.yardBakkie.setData("tileX", ride.tile.x);
+      this.yardBakkie.setData("tileY", ride.tile.y);
+      const dust = this.bakkieDust ?? this.add.graphics();
+      this.bakkieDust = dust;
+      dust.clear();
+      const dx = pos.x - ahead.x;
+      const dy = pos.y - ahead.y;
+      const len = Math.hypot(dx, dy) || 1;
+      for (let i = 1; i <= 6; i += 1) {
+        dust.fillStyle(i % 2 === 0 ? 0xf4efe4 : 0xe4d2b4, 0.7 - i * 0.08);
+        dust.fillEllipse(pos.x + (dx / len) * i * 18, pos.y + (dy / len) * i * 12, 16 + i * 6, 10 + i * 2);
+      }
+      dust.setDepth(this.yardBakkie.depth - 0.2);
+      dust.setData("active", true);
+      return;
+    }
     if (!bakkieOnRoad(this.state)) {
       this.bakkieDust?.clear();
       this.bakkieDust?.setData("active", false);
@@ -6144,10 +6185,115 @@ export class FarmScene extends Phaser.Scene {
   }
 
   private pumpWaterRound(delta: number): void {
+    if (this.captureHoldTravel) return;
     const before = this.state.story?.playerLoop?.waterStatus;
     pumpWaterRound(this.state, delta);
     const after = this.state.story?.playerLoop?.waterStatus;
     if (before === "walking" && after === "done") this.syncHud();
+  }
+
+  /** Stay on the traveller until the trough is close enough to share the view. */
+  private followSprite(sprite: { x: number; y: number }): void {
+    const camera = this.cameras.main;
+    this.refreshZoomLimits();
+    const span = Math.min(camera.width, camera.height);
+    const zoom = clampZoom(span / (70 * PIXELS_PER_METRE), this.minZoom, this.maxZoom);
+    if (zoom !== camera.zoom) camera.setZoom(zoom);
+    const insets = viewportCameraInsets();
+    const next = scrollToWorldPointInClearBand(
+      sprite.x,
+      sprite.y,
+      this.layout.width,
+      this.layout.height,
+      camera.width,
+      camera.height,
+      camera.zoom,
+      insets,
+    );
+    camera.scrollX = next.scrollX;
+    camera.scrollY = next.scrollY;
+    this.panVel = null;
+  }
+
+  private followRepairCamera(): void {
+    const trip = this.state.story?.jobTravel;
+    if (!trip || trip.job !== "repair" || trip.travelledM >= trip.lengthM) {
+      this.followRepairId = "";
+      return;
+    }
+    if (trip.repairId && trip.repairId !== this.followRepairId) {
+      this.followRepairId = trip.repairId;
+      this.playerNudgedCamera = false;
+    }
+    if (this.playerNudgedCamera) return;
+    const sprite = trip.who === "farmhand" ? this.farmhandSprite : this.farmerSprite;
+    if (!sprite?.visible) return;
+    this.followSprite(sprite);
+  }
+
+  /**
+   * Still frames along one water trip. mark 0 starts at the house.
+   * Marks 1 to 8 are eighths of the route, and 8 is the arrival.
+   */
+  private sampleJobTravel(mark: number): {
+    progress: number;
+    x: number;
+    y: number;
+    mode: string;
+    lengthM: number;
+    zoom: number;
+  } {
+    this.captureFreezeClock = true;
+    this.captureHoldTravel = true;
+    this.playerNudgedCamera = false;
+    this.quietCaptureChrome();
+    if (mark === 0 && this.state.story) {
+      this.state.date.hour = 10;
+      if (this.state.clock) {
+        this.state.clock.speed = 0;
+        this.state.clock.bankMs = 0;
+      }
+      this.state.story.farmhand.hired = false;
+      if (this.state.story.playerLoop) this.state.story.playerLoop.waterStatus = "due";
+      startWaterRound(this.state);
+    }
+    const loop = this.state.story?.playerLoop;
+    const target = Math.max(0, Math.min(1, mark / 8));
+    let guard = 0;
+    while (
+      loop &&
+      loop.waterStatus === "walking" &&
+      (loop.waterLengthM ?? 1) > 0 &&
+      (loop.waterTravelledM ?? 0) / (loop.waterLengthM ?? 1) < target - 0.001 &&
+      guard < 80
+    ) {
+      pumpWaterRound(this.state, 120);
+      guard += 1;
+    }
+    this.placeFarmer();
+    this.placeFarmhand();
+    this.syncBakkieVisual();
+    const timeEl = document.getElementById("stat-time");
+    if (timeEl && this.state.clock) {
+      timeEl.textContent = formatClockTime(
+        this.state.date,
+        this.state.clock.bankMs,
+        this.state.clock.settings.dayLengthSeconds,
+      );
+    }
+    this.playerNudgedCamera = false;
+    this.travelCameraLatched = true;
+    this.frameWaterRound();
+    const presence = loop?.waterActor === "farmhand" ? this.state.story?.farmhandPresence : this.state.story?.farmerPresence;
+    const lengthM = loop?.waterLengthM ?? 0;
+    return {
+      progress: lengthM > 0 ? (loop?.waterTravelledM ?? 0) / lengthM : 0,
+      x: presence?.tileX ?? 0,
+      y: presence?.tileY ?? 0,
+      mode: loop?.waterMode ?? "foot",
+      lengthM,
+      zoom: this.cameras.main.zoom,
+    };
   }
 
   /** Keep the farmer and the trough in one readable view, with a done mark at the water. */
@@ -6158,6 +6304,7 @@ export class FarmScene extends Phaser.Scene {
     const mark = this.waterDoneMark;
     const ring = this.waterRing;
     if (!walking && !showingDone) {
+      this.travelCameraLatched = false;
       mark?.setVisible(false);
       ring?.clear();
       this.scaleWaterGear(false);
@@ -6165,14 +6312,33 @@ export class FarmScene extends Phaser.Scene {
       return;
     }
     const farmer = this.farmerSprite;
-    if (!farmer?.visible || !loop) {
+    const actor = loop?.waterActor === "farmhand" && this.farmhandSprite?.visible ? this.farmhandSprite : farmer;
+    if (!actor?.visible || !loop) {
       mark?.setVisible(false);
       ring?.clear();
       this.scaleWaterGear(false);
       return;
     }
+    if (walking && !this.travelCameraLatched) {
+      this.travelCameraLatched = true;
+      this.playerNudgedCamera = false;
+    }
     const markX = loop.waterMarkX || loop.waterToX;
     const markY = loop.waterMarkY || loop.waterToY;
+    const presence = loop.waterActor === "farmhand" ? this.state.story?.farmhandPresence : this.state.story?.farmerPresence;
+    const distM = presence ? Math.hypot(presence.tileX - markX, presence.tileY - markY) : 0;
+    if (walking && distM > 80 && !this.playerNudgedCamera) {
+      this.followSprite(actor);
+      if (ring) {
+        const troughFar = tileCenter(markX, markY, this.layout, this.groundTileW, this.groundTileH);
+        ring.clear();
+        const radius = (CONFIG.play.waterTroughMinScreenPx * 0.34) / Math.max(0.05, this.cameras.main.zoom);
+        ring.lineStyle(3 / Math.max(0.05, this.cameras.main.zoom), 0xd8f3c4, 1);
+        ring.strokeCircle(troughFar.x, troughFar.y, radius);
+      }
+      mark?.setVisible(false);
+      return;
+    }
     const trough = tileCenter(markX, markY, this.layout, this.groundTileW, this.groundTileH);
     const pump = this.waterFramePoints();
     const camera = this.cameras.main;
@@ -6182,14 +6348,14 @@ export class FarmScene extends Phaser.Scene {
     const viewW = Math.max(1, camera.width - insets.left - insets.right);
     const viewH = Math.max(1, camera.height - insets.top - extraTop - insets.bottom);
     const framed = frameWaterCheck({
-      farmerX: farmer.x,
-      farmerY: farmer.y,
+      farmerX: actor.x,
+      farmerY: actor.y,
       troughX: trough.x,
       troughY: trough.y,
       also: pump,
       viewW,
       viewH,
-      farmerWorldPx: Math.max(8, farmer.displayHeight),
+      farmerWorldPx: Math.max(8, actor.displayHeight),
       minFarmerScreenPx: CONFIG.play.waterFarmerMinPx,
       marginPx: 28,
       minZoom: this.minZoom,
@@ -6305,7 +6471,7 @@ export class FarmScene extends Phaser.Scene {
       card.hidden = true;
       return;
     }
-    settleHiredWaterRound(this.state);
+    ensureHiredWaterWalk(this.state);
     const prompt = activePrompt(this.state);
     const herdSheet = document.getElementById("herd-sheet");
     const herdSheetOpen = Boolean(herdSheet && !herdSheet.hidden && herdSheet.dataset.expanded === "true");
