@@ -215,7 +215,7 @@ export function syncMetreChunks(
   chunks.clear();
   const existing = scene.children.getByName(SAND_NAME);
   const sand = existing instanceof Phaser.GameObjects.TileSprite ? existing : null;
-  if (farmMapView(scene) || zoom < 0.02) {
+  if (!Number.isFinite(zoom)) {
     sand?.setVisible(false);
     return;
   }

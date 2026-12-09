@@ -1,0 +1,547 @@
+{
+  "capturedAt": "2026-12-09T03:19:11.769Z",
+  "shots": [
+    {
+      "file": "screenshots/zoom-sweep/desktop-1280x800-homestead-dry-zclosest.png",
+      "viewport": "desktop",
+      "focus": "homestead",
+      "weather": "dry",
+      "requestedZoom": 1.5,
+      "zoom": 1.5,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/desktop-1280x800-homestead-dry-z075.png",
+      "viewport": "desktop",
+      "focus": "homestead",
+      "weather": "dry",
+      "requestedZoom": 0.75,
+      "zoom": 0.75,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/desktop-1280x800-homestead-dry-z035.png",
+      "viewport": "desktop",
+      "focus": "homestead",
+      "weather": "dry",
+      "requestedZoom": 0.35,
+      "zoom": 0.35,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/desktop-1280x800-homestead-dry-z019.png",
+      "viewport": "desktop",
+      "focus": "homestead",
+      "weather": "dry",
+      "requestedZoom": 0.19,
+      "zoom": 0.19,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/desktop-1280x800-homestead-dry-z008.png",
+      "viewport": "desktop",
+      "focus": "homestead",
+      "weather": "dry",
+      "requestedZoom": 0.08,
+      "zoom": 0.08,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/desktop-1280x800-homestead-dry-zfurthest.png",
+      "viewport": "desktop",
+      "focus": "homestead",
+      "weather": "dry",
+      "requestedZoom": 0.011400286219378735,
+      "zoom": 0.011400286219378735,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/desktop-1280x800-homestead-rain-zclosest.png",
+      "viewport": "desktop",
+      "focus": "homestead",
+      "weather": "rain",
+      "requestedZoom": 1.5,
+      "zoom": 1.5,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/desktop-1280x800-homestead-rain-z075.png",
+      "viewport": "desktop",
+      "focus": "homestead",
+      "weather": "rain",
+      "requestedZoom": 0.75,
+      "zoom": 0.75,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/desktop-1280x800-homestead-rain-z035.png",
+      "viewport": "desktop",
+      "focus": "homestead",
+      "weather": "rain",
+      "requestedZoom": 0.35,
+      "zoom": 0.35,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/desktop-1280x800-homestead-rain-z019.png",
+      "viewport": "desktop",
+      "focus": "homestead",
+      "weather": "rain",
+      "requestedZoom": 0.19,
+      "zoom": 0.19,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/desktop-1280x800-homestead-rain-z008.png",
+      "viewport": "desktop",
+      "focus": "homestead",
+      "weather": "rain",
+      "requestedZoom": 0.08,
+      "zoom": 0.08,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/desktop-1280x800-homestead-rain-zfurthest.png",
+      "viewport": "desktop",
+      "focus": "homestead",
+      "weather": "rain",
+      "requestedZoom": 0.011400286219378735,
+      "zoom": 0.011400286219378735,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/desktop-1280x800-herd-dry-zclosest.png",
+      "viewport": "desktop",
+      "focus": "herd",
+      "weather": "dry",
+      "requestedZoom": 1.5,
+      "zoom": 1.5,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/desktop-1280x800-herd-dry-z075.png",
+      "viewport": "desktop",
+      "focus": "herd",
+      "weather": "dry",
+      "requestedZoom": 0.75,
+      "zoom": 0.75,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/desktop-1280x800-herd-dry-z035.png",
+      "viewport": "desktop",
+      "focus": "herd",
+      "weather": "dry",
+      "requestedZoom": 0.35,
+      "zoom": 0.35,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/desktop-1280x800-herd-dry-z019.png",
+      "viewport": "desktop",
+      "focus": "herd",
+      "weather": "dry",
+      "requestedZoom": 0.19,
+      "zoom": 0.19,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/desktop-1280x800-herd-dry-z008.png",
+      "viewport": "desktop",
+      "focus": "herd",
+      "weather": "dry",
+      "requestedZoom": 0.08,
+      "zoom": 0.08,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/desktop-1280x800-herd-dry-zfurthest.png",
+      "viewport": "desktop",
+      "focus": "herd",
+      "weather": "dry",
+      "requestedZoom": 0.011400286219378735,
+      "zoom": 0.011400286219378735,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/desktop-1280x800-herd-rain-zclosest.png",
+      "viewport": "desktop",
+      "focus": "herd",
+      "weather": "rain",
+      "requestedZoom": 1.5,
+      "zoom": 1.5,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/desktop-1280x800-herd-rain-z075.png",
+      "viewport": "desktop",
+      "focus": "herd",
+      "weather": "rain",
+      "requestedZoom": 0.75,
+      "zoom": 0.75,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/desktop-1280x800-herd-rain-z035.png",
+      "viewport": "desktop",
+      "focus": "herd",
+      "weather": "rain",
+      "requestedZoom": 0.35,
+      "zoom": 0.35,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/desktop-1280x800-herd-rain-z019.png",
+      "viewport": "desktop",
+      "focus": "herd",
+      "weather": "rain",
+      "requestedZoom": 0.19,
+      "zoom": 0.19,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/desktop-1280x800-herd-rain-z008.png",
+      "viewport": "desktop",
+      "focus": "herd",
+      "weather": "rain",
+      "requestedZoom": 0.08,
+      "zoom": 0.08,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/desktop-1280x800-herd-rain-zfurthest.png",
+      "viewport": "desktop",
+      "focus": "herd",
+      "weather": "rain",
+      "requestedZoom": 0.011400286219378735,
+      "zoom": 0.011400286219378735,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/phone-390x844-homestead-dry-zclosest.png",
+      "viewport": "phone",
+      "focus": "homestead",
+      "weather": "dry",
+      "requestedZoom": 1.5,
+      "zoom": 1.5,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/phone-390x844-homestead-dry-z075.png",
+      "viewport": "phone",
+      "focus": "homestead",
+      "weather": "dry",
+      "requestedZoom": 0.75,
+      "zoom": 0.75,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/phone-390x844-homestead-dry-z035.png",
+      "viewport": "phone",
+      "focus": "homestead",
+      "weather": "dry",
+      "requestedZoom": 0.35,
+      "zoom": 0.35,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/phone-390x844-homestead-dry-z019.png",
+      "viewport": "phone",
+      "focus": "homestead",
+      "weather": "dry",
+      "requestedZoom": 0.19,
+      "zoom": 0.19,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/phone-390x844-homestead-dry-z008.png",
+      "viewport": "phone",
+      "focus": "homestead",
+      "weather": "dry",
+      "requestedZoom": 0.08,
+      "zoom": 0.08,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/phone-390x844-homestead-dry-zfurthest.png",
+      "viewport": "phone",
+      "focus": "homestead",
+      "weather": "dry",
+      "requestedZoom": 0.0034735247074669582,
+      "zoom": 0.0034735247074669582,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/phone-390x844-homestead-rain-zclosest.png",
+      "viewport": "phone",
+      "focus": "homestead",
+      "weather": "rain",
+      "requestedZoom": 1.5,
+      "zoom": 1.5,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/phone-390x844-homestead-rain-z075.png",
+      "viewport": "phone",
+      "focus": "homestead",
+      "weather": "rain",
+      "requestedZoom": 0.75,
+      "zoom": 0.75,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/phone-390x844-homestead-rain-z035.png",
+      "viewport": "phone",
+      "focus": "homestead",
+      "weather": "rain",
+      "requestedZoom": 0.35,
+      "zoom": 0.35,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/phone-390x844-homestead-rain-z019.png",
+      "viewport": "phone",
+      "focus": "homestead",
+      "weather": "rain",
+      "requestedZoom": 0.19,
+      "zoom": 0.19,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/phone-390x844-homestead-rain-z008.png",
+      "viewport": "phone",
+      "focus": "homestead",
+      "weather": "rain",
+      "requestedZoom": 0.08,
+      "zoom": 0.08,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/phone-390x844-homestead-rain-zfurthest.png",
+      "viewport": "phone",
+      "focus": "homestead",
+      "weather": "rain",
+      "requestedZoom": 0.0034735247074669582,
+      "zoom": 0.0034735247074669582,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/phone-390x844-herd-dry-zclosest.png",
+      "viewport": "phone",
+      "focus": "herd",
+      "weather": "dry",
+      "requestedZoom": 1.5,
+      "zoom": 1.5,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/phone-390x844-herd-dry-z075.png",
+      "viewport": "phone",
+      "focus": "herd",
+      "weather": "dry",
+      "requestedZoom": 0.75,
+      "zoom": 0.75,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/phone-390x844-herd-dry-z035.png",
+      "viewport": "phone",
+      "focus": "herd",
+      "weather": "dry",
+      "requestedZoom": 0.35,
+      "zoom": 0.35,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/phone-390x844-herd-dry-z019.png",
+      "viewport": "phone",
+      "focus": "herd",
+      "weather": "dry",
+      "requestedZoom": 0.19,
+      "zoom": 0.19,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/phone-390x844-herd-dry-z008.png",
+      "viewport": "phone",
+      "focus": "herd",
+      "weather": "dry",
+      "requestedZoom": 0.08,
+      "zoom": 0.08,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/phone-390x844-herd-dry-zfurthest.png",
+      "viewport": "phone",
+      "focus": "herd",
+      "weather": "dry",
+      "requestedZoom": 0.0034735247074669582,
+      "zoom": 0.0034735247074669582,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/phone-390x844-herd-rain-zclosest.png",
+      "viewport": "phone",
+      "focus": "herd",
+      "weather": "rain",
+      "requestedZoom": 1.5,
+      "zoom": 1.5,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/phone-390x844-herd-rain-z075.png",
+      "viewport": "phone",
+      "focus": "herd",
+      "weather": "rain",
+      "requestedZoom": 0.75,
+      "zoom": 0.75,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/phone-390x844-herd-rain-z035.png",
+      "viewport": "phone",
+      "focus": "herd",
+      "weather": "rain",
+      "requestedZoom": 0.35,
+      "zoom": 0.35,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/phone-390x844-herd-rain-z019.png",
+      "viewport": "phone",
+      "focus": "herd",
+      "weather": "rain",
+      "requestedZoom": 0.19,
+      "zoom": 0.19,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/phone-390x844-herd-rain-z008.png",
+      "viewport": "phone",
+      "focus": "herd",
+      "weather": "rain",
+      "requestedZoom": 0.08,
+      "zoom": 0.08,
+      "camp": "Camp 6"
+    },
+    {
+      "file": "screenshots/zoom-sweep/phone-390x844-herd-rain-zfurthest.png",
+      "viewport": "phone",
+      "focus": "herd",
+      "weather": "rain",
+      "requestedZoom": 0.0034735247074669582,
+      "zoom": 0.0034735247074669582,
+      "camp": "Camp 6"
+    }
+  ],
+  "perf": [
+    {
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 800,
+      "step": "closest",
+      "zoom": 1.5,
+      "fps": {
+        "samples": [
+          15.2,
+          15.2,
+          17.6,
+          17.6,
+          17.6,
+          19.7
+        ],
+        "average": 18.1
+      }
+    },
+    {
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 800,
+      "step": "mid",
+      "zoom": 0.35,
+      "fps": {
+        "samples": [
+          18.8,
+          18.8,
+          18.8,
+          18.8,
+          17.8,
+          17.8
+        ],
+        "average": 18.3
+      }
+    },
+    {
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 800,
+      "step": "furthest",
+      "zoom": 0.011400286219378735,
+      "fps": {
+        "samples": [
+          18,
+          18,
+          19.7,
+          19.7,
+          19.7,
+          21
+        ],
+        "average": 20
+      }
+    },
+    {
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "step": "closest",
+      "zoom": 1.5,
+      "fps": {
+        "samples": [
+          33.6,
+          33.6,
+          33.6,
+          38.2,
+          38.2,
+          38.2
+        ],
+        "average": 37.1
+      }
+    },
+    {
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "step": "mid",
+      "zoom": 0.35,
+      "fps": {
+        "samples": [
+          40.4,
+          40.4,
+          40.1,
+          40.1,
+          40.1,
+          40.1
+        ],
+        "average": 40.1
+      }
+    },
+    {
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "step": "furthest",
+      "zoom": 0.0034735247074669582,
+      "fps": {
+        "samples": [
+          41.1,
+          41.1,
+          43.1,
+          43.1,
+          43.1,
+          43.1
+        ],
+        "average": 43.1
+      }
+    }
+  ]
+}

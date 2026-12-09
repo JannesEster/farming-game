@@ -1,3 +1,4 @@
+import { CONFIG } from "../sim/config";
 import { clamp } from "../sim/math";
 
 /** World x of the left edge of the visible view (Phaser 4 scroll model). */
@@ -649,6 +650,7 @@ export function computeZoomLimits(input: ZoomLimitsInput): { minZoom: number; ma
     );
     minZoom = tileBudget >= mapTiles ? fullMin : Math.max(cullFloor, fullMin);
   }
+  minZoom = Math.max(minZoom, CONFIG.view.verifiedRenderMinZoom);
   const maxZoom = Math.max(minZoom, input.maxTilePx / input.tileWidth);
   return { minZoom, maxZoom };
 }

@@ -2,10 +2,12 @@ import { CONFIG } from "../sim/config";
 
 export type ScreenRect = { x: number; y: number; right: number; bottom: number };
 
-/** Camp names stay on until the herd is close enough to read the ground. */
+/**
+ * Camp names stay drawn at every zoom. Zoom used to hide them once the camera
+ * came in past campLabelMaxZoom. That cutoff is gone.
+ */
 export function campNamesShown(zoom: number): boolean {
-  const safe = Number.isFinite(zoom) ? zoom : 0;
-  return safe < CONFIG.view.campLabelMaxZoom;
+  return Number.isFinite(zoom);
 }
 
 /** World scale that keeps the "N head" line about one font-size tall on screen. */

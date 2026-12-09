@@ -675,6 +675,24 @@ export function drawFarFences(graphics: Phaser.GameObjects.Graphics, segments: F
     graphics.lineTo(stroke.x2, stroke.y2);
     graphics.strokePath();
   }
+  const spacing = FENCE_POST_SPACING_METRES * PIXELS_PER_METRE;
+  const postW = Math.max(2.2, CONFIG.view.minFenceScreenPx) / z;
+  const postH = postW * 2.4;
+  for (const stroke of farFenceStrokes(segments, zoom)) {
+    if (stroke.role !== "wire") continue;
+    const dx = stroke.x2 - stroke.x1;
+    const dy = stroke.y2 - stroke.y1;
+    const len = Math.hypot(dx, dy);
+    if (len < 1) continue;
+    const count = Math.max(1, Math.round(len / spacing));
+    for (let i = 0; i <= count; i += 1) {
+      const t = i / count;
+      const px = stroke.x1 + dx * t;
+      const py = stroke.y1 + dy * t;
+      graphics.fillStyle(palette.fencePost, 1);
+      graphics.fillRect(px - postW * 0.5, py - postH, postW, postH);
+    }
+  }
 }
 
 /** Gate bars only. Does not clear the graphics, so close-up wires can stay. */

@@ -11,12 +11,13 @@ import {
 describe("zoom readability", () => {
   const view = { x: 0, y: 0, right: 1000, bottom: 600 };
 
-  it("keeps a camp name on at the mid zoom where the fence is still outside the frame", () => {
+  it("keeps a camp name on from the closest zoom to the furthest", () => {
     expect(campNamesShown(0.22)).toBe(true);
     expect(campNamesShown(0.2)).toBe(true);
     expect(campNamesShown(CONFIG.view.campLabelMaxZoom - 0.01)).toBe(true);
-    expect(campNamesShown(CONFIG.view.campLabelMaxZoom)).toBe(false);
-    expect(campNamesShown(1.2)).toBe(false);
+    expect(campNamesShown(CONFIG.view.campLabelMaxZoom)).toBe(true);
+    expect(campNamesShown(1.2)).toBe(true);
+    expect(campNamesShown(CONFIG.view.verifiedRenderMinZoom)).toBe(true);
   });
 
   it("pins the camp under the camera when its home is off-screen, and leaves other camps off", () => {
