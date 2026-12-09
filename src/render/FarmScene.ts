@@ -141,6 +141,7 @@ import {
 import { paintVegBake, type BakePlant } from "./vegBake";
 import { plantDrawState, scaleForMinScreen } from "./zoomPresence";
 import { palette } from "./palette";
+import { revealWorkerHouses } from "../sim/housing";
 import { campLabelTile, campUnderHerdMarker, offsetsForHerd } from "./herdLayout";
 import { campLabelAnchor, campNamesShown, closeViewNeedsGateTicks, herdLabelWorldScale, roadStrokeMode } from "./zoomReadability";
 import { layoutAnimals } from "./animalLayout";
@@ -363,6 +364,7 @@ export class FarmScene extends Phaser.Scene {
   private captureFollow: { x: number; y: number; zoom: number } | null = null;
   private captureWhy = "";
   private captureHideStaff = false;
+  private captureHideCottages = false;
   private reviewDriveZoom: number | null = null;
   private captureScaleLineup = false;
   private scaleReferenceSprites: Phaser.GameObjects.Image[] = [];
@@ -466,6 +468,7 @@ export class FarmScene extends Phaser.Scene {
     } else {
       this.paintGroundProcedural();
     }
+    revealWorkerHouses(this.state);
     this.paintProps();
     this.paintLabels();
     this.wetShade = this.add.graphics().setDepth(0.16);
@@ -1930,6 +1933,7 @@ export class FarmScene extends Phaser.Scene {
       prepareYearFeelCapture: (mode: string) => this.prepareYearFeelCapture(mode),
       prepareZoomReadCapture: (level: string) => this.prepareZoomReadCapture(level),
       frameZoomSweep: (focus: "homestead" | "herd", zoom: number, rain: boolean) => this.frameZoomSweep(focus, zoom, rain),
+      frameWorkerHouses: (phase: "before" | "after", level: "close" | "far") => this.frameWorkerHouses(phase, level),
       prepareHomesteadAtDefaultZoom: () => this.prepareHomesteadAtDefaultZoom(),
       prepareRoadWideCapture: () => this.prepareRoadWideCapture(),
       prepareFenceLineCapture: () => this.prepareFenceLineCapture(),
@@ -3655,26 +3659,37 @@ export class FarmScene extends Phaser.Scene {
 
   private appendMissingWorkerCottages(): void {
     const placed = new Set(
-      this.workerCottageSprites.map((s) => `${Math.round(s.x)}_${Math.round(s.y)}`),
+      this.workerCottageSprites.map((sprite) => `${sprite.getData("tileX")},${sprite.getData("tileY")}`),
     );
-    for (const place of workerCottagePlacements(this.state.features)) {
-      const center = tileCenter(place.tileX, place.tileY, this.layout, this.groundTileW, this.groundTileH);
-      const footX = center.x + place.offsetX;
-      const footY = center.y + place.offsetY;
-      const key = `${Math.round(footX)}_${Math.round(footY)}`;
+    for (const feature of this.state.features) {
+      if (feature.kind !== "worker_house") continue;
+      const key = `${feature.x},${feature.y}`;
       if (placed.has(key)) continue;
-      if (!this.textures.exists(place.key)) continue;
-      const image = this.add
-        .image(footX, footY, place.key)
-        .setOrigin(place.originX, place.originY)
-        .setScale(place.scale)
-        .setDepth(8.5 + footY * 0.04);
-      this.propSprites.push(image);
-      this.workerCottageSprites.push(image);
-      const glow = this.add.graphics().setDepth(image.depth - 0.1);
-      this.workerCottageLights.push(glow);
+      const image = this.placeWorkerCottage(feature.x, feature.y);
+      if (!image) continue;
       placed.add(key);
     }
+  }
+
+  /** The cottage that was bought. v2 art when it is loaded, otherwise the painted sheet. */
+  private placeWorkerCottage(tileX: number, tileY: number): Phaser.GameObjects.Image | null {
+    const at = tileCenter(tileX, tileY, this.layout, this.groundTileW, this.groundTileH);
+    const v2 = v2Ready(this.textures) ? referencePose("bldg-worker-cottage.png") : null;
+    const key = v2?.key ?? SPRITE_KEYS.workerHouse;
+    if (!this.textures.exists(key)) return null;
+    const image = this.add
+      .image(at.x, at.y, key)
+      .setOrigin(v2?.originX ?? 0.5, v2?.originY ?? 0.92)
+      .setScale(v2?.scale ?? uniformScale(128, COTTAGE_WIDTH_METRES))
+      .setDepth(8.6 + at.y * 0.04);
+    image.setData("featureKind", "worker_house");
+    image.setData("tileX", tileX);
+    image.setData("tileY", tileY);
+    this.propSprites.push(image);
+    this.workerCottageSprites.push(image);
+    const glow = this.add.graphics().setDepth(image.depth - 0.1);
+    this.workerCottageLights.push(glow);
+    return image;
   }
 
   private workerCottageSpriteBoundsInView(): boolean {
@@ -5576,8 +5591,8 @@ export class FarmScene extends Phaser.Scene {
     }
   }
 
-  /** Keep a sprite at least a couple of pixels tall. `remember` stores the unboosted scale. */
-  private holdFrame(sprite: Phaser.GameObjects.Image, remember: boolean): void {
+  /** Keep a sprite at least `minScreenPx` tall. `remember` stores the unboosted scale. */
+  private holdFrame(sprite: Phaser.GameObjects.Image, remember: boolean, minScreenPx = CONFIG.view.minPropScreenPx): void {
     let baseX = sprite.scaleX;
     let baseY = sprite.scaleY;
     if (remember) {
@@ -5595,7 +5610,7 @@ export class FarmScene extends Phaser.Scene {
       baseY,
       Math.max(1, sprite.height),
       this.cameras.main.zoom,
-      CONFIG.view.minPropScreenPx,
+      minScreenPx,
     );
     const boost = baseY > 0 ? next / baseY : 1;
     sprite.setScale(baseX * boost, baseY * boost);
@@ -5609,13 +5624,23 @@ export class FarmScene extends Phaser.Scene {
         sprite.setVisible(false);
         continue;
       }
+      if (this.captureHideCottages && sprite.getData("featureKind") === "worker_house") {
+        sprite.setVisible(false);
+        continue;
+      }
       const seen =
         sprite.x >= view.x - pad &&
         sprite.x <= view.right + pad &&
         sprite.y >= view.y - pad &&
         sprite.y <= view.bottom + pad;
       sprite.setVisible(seen);
-      if (seen) this.holdFrame(sprite, true);
+      if (seen) {
+        const floor =
+          sprite.getData("featureKind") === "worker_house"
+            ? CONFIG.view.minWorkerHouseScreenPx
+            : CONFIG.view.minPropScreenPx;
+        this.holdFrame(sprite, true, floor);
+      }
     }
     if (this.captureScaleLineup) {
       this.cattleTruck?.setVisible(false);
@@ -5755,6 +5780,26 @@ export class FarmScene extends Phaser.Scene {
     this.syncMetreFrame();
     this.syncHud();
     return { ok: true, zoom: camera.zoom };
+  }
+
+  /** Yard without the cottages, then the same yard after the two houses are on the ground. */
+  private frameWorkerHouses(
+    phase: "before" | "after",
+    level: "close" | "far",
+  ): { zoom: number; visible: number; houses: number } {
+    revealWorkerHouses(this.state);
+    this.appendMissingWorkerCottages();
+    this.captureHideCottages = phase === "before";
+    const wanted = level === "far" ? 0.0001 : 0.55;
+    const framed = this.frameZoomSweep("homestead", wanted, false);
+    this.captureHideCottages = phase === "before";
+    for (const sprite of this.workerCottageSprites) sprite.setVisible(phase === "after");
+    this.cullProps();
+    return {
+      zoom: framed.zoom,
+      visible: this.workerCottageSprites.filter((sprite) => sprite.visible).length,
+      houses: this.state.features.filter((feature) => feature.kind === "worker_house").length,
+    };
   }
 
   /** Centre the homestead or the herd at a chosen zoom, dry or with rain falling. */

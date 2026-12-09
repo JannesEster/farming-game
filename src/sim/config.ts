@@ -441,6 +441,8 @@ export type GameConfig = {
     wetYardAlpha: number;
     /** assumption, tune by eye, not sourced. World sprites stay at least this many pixels tall. */
     minPropScreenPx: number;
+    /** assumption, tune by eye, not sourced. Worker cottages stay at least this tall on screen. */
+    minWorkerHouseScreenPx: number;
     /** assumption, tune by eye, not sourced. Longest edge of the baked veld texture. */
     vegBakeMaxPx: number;
   };
@@ -996,6 +998,8 @@ export const CONFIG: GameConfig = {
     wetYardAlpha: 0.2,
     // assumption, tune by eye, not sourced. See GameConfig.view.minPropScreenPx.
     minPropScreenPx: 2,
+    // assumption, tune by eye, not sourced. See GameConfig.view.minWorkerHouseScreenPx.
+    minWorkerHouseScreenPx: 6,
     // assumption, tune by eye, not sourced. See GameConfig.view.vegBakeMaxPx.
     vegBakeMaxPx: 2048,
   },

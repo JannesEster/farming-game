@@ -32,7 +32,7 @@ function assertGeneratedInfrastructure(state: GameState): void {
   expect(idAt(pens[0].x, pens[0].y)).toBe(idAt(ramp!.x, ramp!.y));
   if (usesMetreCoords(state)) {
     expect(idAt(cottage!.x, cottage!.y)).toBe(idAt(house!.x, house!.y));
-    expect(Math.hypot(cottage!.x - house!.x, cottage!.y - house!.y)).toBeLessThan(20);
+    expect(Math.hypot(cottage!.x - house!.x, cottage!.y - house!.y)).toBeLessThan(45);
     expect(Math.hypot(ramp!.x - house!.x, ramp!.y - house!.y)).toBeGreaterThan(200);
     expect(Math.hypot(ramp!.x - house!.x, ramp!.y - house!.y)).toBeLessThan(800);
     const herd = state.camps.find((camp) => camp.id === state.herd.campId);

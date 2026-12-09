@@ -251,8 +251,8 @@ export function buildMetreFarm(rng: Rng, config: GameConfig = CONFIG, seed = con
   const house = inside(rect, { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 }, 40);
   const features: Feature[] = [
     { kind: "house", x: house.x, y: house.y, scale: 1 },
-    { kind: "worker_house", x: house.x + 14, y: house.y - 6, scale: 1 },
-    { kind: "worker_house", x: house.x + 12, y: house.y + 10, scale: 1 },
+    { kind: "worker_house", x: house.x - 28, y: house.y + 18, scale: 1 },
+    { kind: "worker_house", x: house.x - 10, y: house.y + 28, scale: 1 },
     { kind: "shed", x: house.x - 12, y: house.y + 6, scale: 1 },
     { kind: "windmill", x: house.x + 10, y: house.y - 8, scale: 1 },
     { kind: "reservoir", x: house.x + 14, y: house.y + 2, scale: 1 },

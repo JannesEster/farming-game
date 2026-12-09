@@ -59,34 +59,101 @@ export function workerHouseDoorTile(state: GameState, house: Feature): TilePoint
   };
 }
 
-const EXTRA_COTTAGE_OFFSETS = [
-  { dx: 28, dy: -8 },
-  { dx: 30, dy: 14 },
-  { dx: 46, dy: -6 },
-  { dx: 44, dy: 16 },
-];
+/**
+ * Open plots beside the homestead, in metres from the farmhouse.
+ * The first two are the houses that come with the farm. They sit off the
+ * windmill and the tanks. The old spots (14 m east, and 12 m east) were
+ * under those sprites, so the buy card's two houses did not read on the map.
+ */
+export const WORKER_HOUSE_PLOTS = [
+  { dx: -28, dy: 18 },
+  { dx: -10, dy: 28 },
+  { dx: -36, dy: -6 },
+  { dx: 24, dy: 30 },
+  { dx: -22, dy: -20 },
+  { dx: 12, dy: 40 },
+] as const;
 
-export function nextWorkerHouseTile(state: GameState): TilePoint | null {
-  const legacy = STEP3A.workerHouseBuildTile;
-  const legacyFree = !state.features.some(
-    (feature) => feature.kind === "worker_house" && feature.x === legacy.x && feature.y === legacy.y,
-  );
-  if (legacyFree && !usesMetre(state)) return { ...legacy };
-  const main = state.features.find((feature) => feature.kind === "house");
-  const origin = main ?? { x: legacy.x, y: legacy.y };
-  for (const offset of EXTRA_COTTAGE_OFFSETS) {
-    const tile = { x: origin.x + offset.dx, y: origin.y + offset.dy };
-    const taken = state.features.some(
-      (feature) => feature.kind !== "track" && Math.hypot(feature.x - tile.x, feature.y - tile.y) < 4,
-    );
-    if (!taken) return tile;
-  }
-  if (legacyFree) return { ...legacy };
-  return null;
-}
+const YARD_BLOCK_KINDS = new Set([
+  "house",
+  "shed",
+  "windmill",
+  "reservoir",
+  "worker_house",
+  "kraal",
+  "solar_pump",
+  "trough",
+  "lick_feeder",
+  "loading_ramp",
+  "crush",
+  "race",
+  "handling_roof",
+  "holding_pen",
+]);
+
+/** A cottage this close to the farmhouse is inside the house sprite. */
+const FARMHOUSE_CLEAR_M = 16;
+/** A cottage this close to another yard building is hidden under it. */
+const YARD_CLEAR_M = 12;
 
 function usesMetre(state: GameState): boolean {
   return state.camps.some((camp) => camp.rect);
+}
+
+function cottageCrowded(state: GameState, x: number, y: number, self: Feature | null): boolean {
+  for (const feature of state.features) {
+    if (feature === self) continue;
+    if (!YARD_BLOCK_KINDS.has(feature.kind)) continue;
+    const limit = feature.kind === "house" ? FARMHOUSE_CLEAR_M : YARD_CLEAR_M;
+    if (Math.hypot(feature.x - x, feature.y - y) < limit) return true;
+  }
+  return false;
+}
+
+function plotTile(state: GameState, self: Feature | null): TilePoint | null {
+  const main = state.features.find((feature) => feature.kind === "house");
+  const legacy = STEP3A.workerHouseBuildTile;
+  const origin = main ?? legacy;
+  for (const plot of WORKER_HOUSE_PLOTS) {
+    const tile = { x: Math.round(origin.x + plot.dx), y: Math.round(origin.y + plot.dy) };
+    if (!cottageCrowded(state, tile.x, tile.y, self)) return tile;
+  }
+  return null;
+}
+
+export function nextWorkerHouseTile(state: GameState): TilePoint | null {
+  const legacy = STEP3A.workerHouseBuildTile;
+  if (!usesMetre(state)) {
+    const legacyFree = !state.features.some(
+      (feature) => feature.kind === "worker_house" && feature.x === legacy.x && feature.y === legacy.y,
+    );
+    if (legacyFree) return { ...legacy };
+  }
+  const tile = plotTile(state, null);
+  if (tile) return tile;
+  const legacyFree = !state.features.some(
+    (feature) => feature.kind === "worker_house" && feature.x === legacy.x && feature.y === legacy.y,
+  );
+  return legacyFree ? { ...legacy } : null;
+}
+
+/**
+ * Move cottages that sit under the windmill, the tanks, or the farmhouse
+ * onto an open plot. Old saves keep the same houses, just where you can see them.
+ * Returns how many moved.
+ */
+export function revealWorkerHouses(state: GameState): number {
+  if (!usesMetre(state)) return 0;
+  let moved = 0;
+  for (const house of workerHouseFeatures(state)) {
+    if (!cottageCrowded(state, house.x, house.y, house)) continue;
+    const tile = plotTile(state, house);
+    if (!tile) continue;
+    house.x = tile.x;
+    house.y = tile.y;
+    moved += 1;
+  }
+  return moved;
 }
 
 export function buildWorkerHouse(state: GameState, _config: GameConfig = CONFIG): { ok: boolean; message: string } {
