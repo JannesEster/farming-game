@@ -245,7 +245,34 @@ describe("zoom limits for map size", () => {
       terrainChunkTiles: 16,
     });
     expect(limits.minZoom).toBeGreaterThanOrEqual(full - 1e-9);
-    expect(limits.minZoom).toBeGreaterThanOrEqual(plantReadableMinZoom() - 1e-9);
+    expect(limits.minZoom).toBeCloseTo(full, 4);
+  });
+
+  it("fits the 3,300 ha ranch on a 390 by 844 phone", () => {
+    const layout = isoLayout(5745, 5745, 16.533333333333335, 16.533333333333335 / 2, 24);
+    const full = fullMapZoom(layout.width, layout.height, viewport.w, viewport.h, fitMargin);
+    const limits = computeZoomLimits({
+      layoutWidth: layout.width,
+      layoutHeight: layout.height,
+      mapWidth: 5745,
+      mapHeight: 5745,
+      viewportWidth: viewport.w,
+      viewportHeight: viewport.h,
+      tileWidth: 64,
+      tileHeight: 32,
+      fitMargin,
+      maxTilePx: 96,
+      maxOnScreenTiles: 720,
+      terrainChunkTiles: 16,
+      campCount: 9,
+    });
+    expect(full).toBeLessThan(plantReadableMinZoom());
+    expect(limits.minZoom).toBeCloseTo(full, 4);
+    const scroll = clampCameraScroll(0, 0, layout.width, layout.height, viewport.w, viewport.h, limits.minZoom);
+    const left = visibleWorldLeft(scroll.scrollX, viewport.w, limits.minZoom);
+    const viewW = viewport.w / limits.minZoom;
+    expect(left).toBeLessThanOrEqual(0);
+    expect(left + viewW).toBeGreaterThanOrEqual(layout.width);
   });
 });
 

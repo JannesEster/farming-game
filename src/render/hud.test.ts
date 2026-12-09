@@ -314,7 +314,7 @@ describe("compact phone HUD", () => {
     expect(document.querySelectorAll(".letter-card")).toHaveLength(0);
     const inbox = document.getElementById("letter-inbox")!;
     expect(inbox.hidden).toBe(false);
-    expect(inbox.textContent).toBe("Letters (3)");
+    expect(inbox.textContent).toBe("Read letters (3)");
     inbox.click();
     expect(document.getElementById("letter-inbox-panel")!.hidden).toBe(false);
     expect(document.querySelectorAll(".letter-title")).toHaveLength(3);
@@ -397,8 +397,8 @@ describe("compact phone HUD", () => {
     const ui = { selected: false, pendingCampId: null, pendingCampName: "" };
     hud.update(state, ui);
     const text = document.getElementById("daily-goal-text")!;
-    expect(text.textContent).toContain("water checks");
-    expect(text.textContent).toContain("trough");
+    expect(text.textContent).toContain("troughs");
+    expect(text.textContent).toContain("weaners and culls");
     expect(document.getElementById("daily-goal-strip")!.hidden).toBe(false);
     document.getElementById("daily-goal-close")!.click();
     expect(seen).toBe(1);
@@ -441,13 +441,13 @@ describe("compact phone HUD", () => {
     hud.update(state, ui);
     const inbox = document.getElementById("letter-inbox")!;
     expect(inbox.hidden).toBe(false);
-    expect(inbox.textContent).toBe("Letters (2)");
+    expect(inbox.textContent).toBe("Read letters (2)");
     expect(document.querySelectorAll(".letter-title")[0]?.textContent).toBe("Drought building");
     hud.update(state, ui);
     expect(document.querySelectorAll(".letter-title")).toHaveLength(2);
     document.querySelector<HTMLButtonElement>(".letter-dismiss")!.click();
     hud.update(state, ui);
-    expect(inbox.textContent).toBe("1 letter");
+    expect(inbox.textContent).toBe("Read 1 letter");
     expect(state.notifications!.letters.map((item) => item.id)).toEqual(["diary"]);
     hud.destroy();
   });

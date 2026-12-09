@@ -88,7 +88,7 @@ describe("nothing in the world changes visibility across a zoom sweep", () => {
       expect(fitted).toBeGreaterThanOrEqual(CONFIG.view.verifiedRenderMinZoom - 1e-9);
       expect(limits.minZoom).toBeGreaterThanOrEqual(CONFIG.view.verifiedRenderMinZoom);
       expect(limits.minZoom).toBeGreaterThanOrEqual(fitted - 1e-9);
-      expect(limits.minZoom).toBeCloseTo(Math.max(fitted, plantReadableMinZoom()), 4);
+      expect(limits.minZoom).toBeCloseTo(Math.max(fitted, CONFIG.view.verifiedRenderMinZoom), 4);
       expect(limits.maxZoom).toBeGreaterThan(limits.minZoom);
     }
   });

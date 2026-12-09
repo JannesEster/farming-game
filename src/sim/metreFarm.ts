@@ -1,5 +1,6 @@
 import { CONFIG, type GameConfig } from "./config";
 import { ecologyScalePerGameDay } from "./clock";
+import { WORKER_HOUSE_PLOTS } from "./housing";
 import { clamp, lerp } from "./math";
 import { dailyDemandKg, effectiveGrazingHectares, residualDmKgPerHa } from "./pasture";
 import { ensureAnimals } from "./animals";
@@ -251,12 +252,13 @@ export function buildMetreFarm(rng: Rng, config: GameConfig = CONFIG, seed = con
   const house = inside(rect, { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 }, 40);
   const features: Feature[] = [
     { kind: "house", x: house.x, y: house.y, scale: 1 },
-    { kind: "worker_house", x: house.x - 28, y: house.y + 18, scale: 1 },
-    { kind: "worker_house", x: house.x - 10, y: house.y + 28, scale: 1 },
+    { kind: "worker_house", x: house.x + WORKER_HOUSE_PLOTS[0].dx, y: house.y + WORKER_HOUSE_PLOTS[0].dy, scale: 1 },
+    { kind: "worker_house", x: house.x + WORKER_HOUSE_PLOTS[1].dx, y: house.y + WORKER_HOUSE_PLOTS[1].dy, scale: 1 },
     { kind: "shed", x: house.x - 12, y: house.y + 6, scale: 1 },
     { kind: "windmill", x: house.x + 10, y: house.y - 8, scale: 1 },
     { kind: "reservoir", x: house.x + 14, y: house.y + 2, scale: 1 },
     { kind: "lick_feeder", x: house.x + 4, y: house.y + 12, scale: 0.85 },
+    { kind: "kraal", x: house.x + 40, y: house.y - 30, scale: 1 },
   ];
 
   // Handling yard sits out in the camp, a few hundred metres from the house,

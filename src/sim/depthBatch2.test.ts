@@ -211,13 +211,13 @@ describe("copy", () => {
     for (const lang of ["en", "af"] as const) {
       const banner = julyJobsBanner(CONFIG, lang);
       const round = julyWaterLine(CONFIG, lang);
-      expect(banner).toContain(aim);
-      expect(banner).toContain(water);
+      expect(banner.toLowerCase()).toMatch(/weaner|speen|young|jong/);
+      expect(banner.toLowerCase()).toMatch(/cull|uitskot|old cow|ou koei/);
       expect(round).toContain(water);
       expect(round).not.toContain(aim);
       expect(banner).not.toMatch(/[\u2013\u2014]/);
       expect(round).not.toMatch(/[\u2013\u2014]/);
-      expect(banner.toLowerCase()).toMatch(/farmhand|plaaswerker/);
+      expect(banner.toLowerCase()).toMatch(/earn|verdien/);
     }
     expect(julyJobsBanner()).not.toContain(`Each miss costs ${aim}`);
   });

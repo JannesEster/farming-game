@@ -58,14 +58,12 @@ export const WATER_CHECK_GLOSS =
 
 export type ScoreLang = "en" | "af";
 
-/** Shown from the first morning until the player closes it. Point costs live in config.score. */
-export function julyJobsBanner(config: GameConfig = CONFIG, lang: ScoreLang = "en"): string {
-  const aim = config.score.missedGoalPenalty;
-  const water = config.score.unpaidMilestonePenalty;
+/** Two plain sentences for the first morning. Weaners and culls are named in ordinary words. */
+export function julyJobsBanner(_config: GameConfig = CONFIG, lang: ScoreLang = "en"): string {
   if (lang === "af") {
-    return `Juliekaart: verkoop vanjaar se speenkalwers en uitskot. So verdien die plaas. 'n Plaaswerker vat take uit jou hande. 'n Gemiste seisoendoelwit kos ${aim} punte. Kontroleer water wanneer die ronde moet. 'n Waterronde wat jy los kos ${water} punte.`;
+    return "Kyk die krippe sodat die beeste kan drink. Verkoop die speenkalwers en uitskot, die jong beeste wat jy nie hou nie en die ou koeie. So verdien die plaas.";
   }
-  return `July card: sell this year's weaners and culls, the young cattle you will not keep and the old cows. That is how the farm earns. A farmhand is a hired worker and takes jobs off your hands. A missed season aim costs ${aim} points. Check water when the round is due, which means someone looks at the water. Leaving a water round undone costs ${water} points.`;
+  return "Check the troughs so the cattle can drink. Sell the weaners and culls, the young cattle you will not keep and the old cows. That is how the farm earns.";
 }
 
 export function julyWaterLine(config: GameConfig = CONFIG, lang: ScoreLang = "en"): string {
@@ -89,12 +87,12 @@ export function julySaleLine(config: GameConfig = CONFIG, lang: ScoreLang = "en"
 export function dailyGoalLine(state: GameState): string | null {
   const play = state.story?.dailyPlay;
   if (!play || play.goalTarget === "season_aim") return null;
+  const lang = state.story?.uiLang === "af" ? "af" : "en";
+  if (!state.story?.julyJobsSeen) return julyJobsBanner(CONFIG, lang);
   const base = play.goalMet ? `Goal done: ${play.goalText}` : play.goalText;
   const gloss =
     play.goalTarget === "water_check" && !state.story?.waterCheckExplained ? ` ${WATER_CHECK_GLOSS}` : "";
-  const lang = state.story?.uiLang === "af" ? "af" : "en";
-  const jobs = state.story?.julyJobsSeen ? "" : ` ${julyJobsBanner(CONFIG, lang)}`;
-  return `${base}${gloss}${jobs}`;
+  return `${base}${gloss}`;
 }
 
 export function dailyGoalKey(state: GameState): string {

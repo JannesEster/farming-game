@@ -29,10 +29,10 @@ describe("worker houses from the buy card", () => {
     expect(windmill).toBeTruthy();
     expect(cottages).toHaveLength(2);
     for (const cottage of cottages) {
-      expect(Math.hypot(cottage.x - main!.x, cottage.y - main!.y)).toBeGreaterThan(16);
-      expect(Math.hypot(cottage.x - windmill!.x, cottage.y - windmill!.y)).toBeGreaterThan(12);
+      expect(Math.hypot(cottage.x - main!.x, cottage.y - main!.y)).toBeGreaterThan(48);
+      expect(Math.hypot(cottage.x - windmill!.x, cottage.y - windmill!.y)).toBeGreaterThan(16);
     }
-    expect(Math.hypot(cottages[0].x - cottages[1].x, cottages[0].y - cottages[1].y)).toBeGreaterThan(18);
+    expect(Math.hypot(cottages[0].x - cottages[1].x, cottages[0].y - cottages[1].y)).toBeGreaterThan(22);
   });
 
   it("moves houses that an old save left under the windmill, and keeps them after reload", () => {

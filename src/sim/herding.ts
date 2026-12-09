@@ -374,7 +374,7 @@ export function syncHerderToApproach(state: GameState): void {
   const path = transit.approachPath ?? [];
   const t = transit.approachProgress ?? 0;
   const tile = path.length > 0 ? pointOnPath(path, t) : { x: presence.tileX, y: presence.tileY };
-  const moved = stepPerson(presence, tile);
+  const moved = followRoutePoint(presence, tile, usesMetreCoords(state));
   const end = path[path.length - 1] ?? tile;
   presence.targetTileX = end.x;
   presence.targetTileY = end.y;
@@ -441,7 +441,7 @@ export function syncHerderOnDrive(state: GameState, _config: GameConfig = CONFIG
   if (!standOnRoute(state, transit, tile) || !standClearsWater(state, tile)) {
     tile = pointOnPath(transit.path, behindCows ? Math.min(transit.progress, metrics.herderProgress) : metrics.herderProgress);
   }
-  const moved = stepPerson(presence, tile);
+  const moved = followRoutePoint(presence, tile, usesMetreCoords(state));
   presence.targetTileX = tile.x;
   presence.targetTileY = tile.y;
   presence.walkProgress = moved ? 0.4 : 1;
@@ -450,7 +450,21 @@ export function syncHerderOnDrive(state: GameState, _config: GameConfig = CONFIG
   presence.atHome = false;
 }
 
-/** One frame of walking. Never leaps across a tile. */
+/**
+ * On the metre ranch the route sample already moves a little each frame, so the
+ * herder stands on that sample. A 0.45 m step cap left them at the house while
+ * the drive clock ran ahead, then the sprite jumped to the herd.
+ * The old grid still steps at most one tile, so a far target cannot skip a cell.
+ */
+function followRoutePoint(presence: PersonPresence, tile: TilePoint, metre: boolean): boolean {
+  if (!metre) return stepPerson(presence, tile);
+  const dist = Math.hypot(tile.x - presence.tileX, tile.y - presence.tileY);
+  presence.tileX = tile.x;
+  presence.tileY = tile.y;
+  return dist > 0.04;
+}
+
+/** One frame of walking on the old grid. Never leaps across a tile. */
 function stepPerson(presence: PersonPresence, tile: TilePoint): boolean {
   const dx = tile.x - presence.tileX;
   const dy = tile.y - presence.tileY;

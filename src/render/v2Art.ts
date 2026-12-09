@@ -486,7 +486,24 @@ export function placeV2Props(scene: Phaser.Scene, state: GameState, layout: IsoL
       near(state.features, "solar_pump", feature.x, feature.y, 18));
 
   for (const feature of state.features) {
-    if (feature.kind === "track" || feature.kind === "holding_pen" || feature.kind === "race" || feature.kind === "crush" || feature.kind === "handling_roof" || feature.kind === "loading_ramp" || feature.kind === "kraal") {
+    if (feature.kind === "track" || feature.kind === "holding_pen" || feature.kind === "race" || feature.kind === "crush" || feature.kind === "handling_roof" || feature.kind === "loading_ramp") {
+      continue;
+    }
+    if (feature.kind === "kraal") {
+      const center = tileCenter(feature.x, feature.y, layout, tileW, tileH);
+      if (scene.textures.exists("painted-kraal")) {
+        const image = scene.add
+          .image(center.x, center.y, "painted-kraal")
+          .setOrigin(0.5, 0.82)
+          .setScale(displayScaleForFile("bldg-shed.png") ?? 0.2)
+          .setDepth(8 + center.y * 0.04);
+        image.setData("featureKind", "kraal");
+        image.setData("tileX", feature.x);
+        image.setData("tileY", feature.y);
+        image.setData("homeX", image.x);
+        image.setData("homeY", image.y);
+        images.push(image);
+      }
       continue;
     }
     if (skipReservoir(feature)) continue;

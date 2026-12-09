@@ -1,4 +1,5 @@
 import type { GameState } from "../sim/types";
+import type { FarmWaterPoint } from "../sim/storyTypes";
 import { createGame } from "../sim/simulation";
 import { PURCHASE_BUDGET_NAD } from "./budget";
 import { buildGameConfig, type OfferGenParams } from "./buildGameConfig";
@@ -31,6 +32,30 @@ function infraForRegion(
 
 function campCountFor(mapSeed: number): number {
   return campCountForSeed(mapSeed);
+}
+
+/** Pumps a player can see: each water point, plus the homestead mill when it stands apart. */
+export function pumpsOnTheGround(state: GameState): WaterInventory {
+  const points = state.farmWaterPoints ?? [];
+  let windmills = 0;
+  let solar = 0;
+  const counted = (point: FarmWaterPoint): void => {
+    if (point.pump === "solar") solar += 1;
+    else windmills += 1;
+  };
+  for (const point of points) counted(point);
+  for (const feature of state.features) {
+    if (feature.kind !== "windmill" && feature.kind !== "solar_pump") continue;
+    const covered = points.some((point) => Math.hypot(point.tile.x - feature.x, point.tile.y - feature.y) < 40);
+    if (covered) continue;
+    if (feature.kind === "solar_pump") solar += 1;
+    else windmills += 1;
+  }
+  return {
+    boreholes: Math.max(points.length, 1),
+    windmills,
+    solar,
+  };
 }
 
 export function attachFarmMeta(state: ReturnType<typeof createGame>, meta: FarmMeta): void {
@@ -109,6 +134,7 @@ function buildOffer(
   };
   const config = buildGameConfig(params);
   const previewState = cachedPreviewState(params, mapSeed, config);
+  const shownWater = pumpsOnTheGround(previewState);
   attachFarmMeta(previewState, {
     offerId: id,
     regionKey,
@@ -117,7 +143,7 @@ function buildOffer(
     rainfallMm: region.rainThreeSeasonMm,
     campCount,
     fenceCondition: fence,
-    water,
+    water: shownWater,
   });
 
   return {
@@ -130,7 +156,7 @@ function buildOffer(
     rainfallMm: region.rainThreeSeasonMm,
     rainfallSource: "NSA commercial census 2011 to 2014 three season mean",
     campCount,
-    water,
+    water: shownWater,
     buildings: {
       farmhouse: 1,
       workerHouses,

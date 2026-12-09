@@ -663,7 +663,9 @@ export function computeZoomLimits(input: ZoomLimitsInput): { minZoom: number; ma
     );
     minZoom = tileBudget >= mapTiles ? fullMin : Math.max(cullFloor, fullMin);
   }
-  minZoom = Math.max(minZoom, CONFIG.view.verifiedRenderMinZoom, plantReadableMinZoom());
+  // The furthest pinch is the whole ranch. Plant dots keep their own screen
+  // floor in the vegetation bake, so a phone can fit the diamond.
+  minZoom = Math.max(minZoom, CONFIG.view.verifiedRenderMinZoom);
   const maxZoom = Math.max(minZoom, input.maxTilePx / input.tileWidth);
   return { minZoom, maxZoom };
 }

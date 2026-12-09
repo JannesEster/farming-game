@@ -65,18 +65,17 @@ export function workerHouseDoorTile(state: GameState, house: Feature): TilePoint
 }
 
 /**
- * Open plots beside the homestead, in metres from the farmhouse.
- * The first two are the houses that come with the farm. They sit off the
- * windmill and the tanks. The old spots (14 m east, and 12 m east) were
- * under those sprites, so the buy card's two houses did not read on the map.
+ * Two rows west of the farmhouse, clear of the pump, the tanks and the track
+ * (the track runs east of the house). 26 m between doors, so 3 to 6 cottages
+ * read as separate buildings at close and mid zoom.
  */
 export const WORKER_HOUSE_PLOTS = [
-  { dx: -28, dy: 18 },
-  { dx: -10, dy: 28 },
-  { dx: -36, dy: -6 },
-  { dx: 24, dy: 30 },
-  { dx: -22, dy: -20 },
-  { dx: 12, dy: 40 },
+  { dx: -58, dy: -24 },
+  { dx: -84, dy: -24 },
+  { dx: -110, dy: -24 },
+  { dx: -58, dy: 10 },
+  { dx: -84, dy: 10 },
+  { dx: -110, dy: 10 },
 ] as const;
 
 const YARD_BLOCK_KINDS = new Set([
@@ -94,12 +93,17 @@ const YARD_BLOCK_KINDS = new Set([
   "race",
   "handling_roof",
   "holding_pen",
+  "track",
 ]);
 
-/** A cottage this close to the farmhouse is inside the house sprite. */
-const FARMHOUSE_CLEAR_M = 16;
-/** A cottage this close to another yard building is hidden under it. */
-const YARD_CLEAR_M = 12;
+/** Closer than this, a cottage sits inside the farmhouse picture. */
+const FARMHOUSE_CLEAR_M = 48;
+/** Closer than this, two cottages read as one building. */
+const COTTAGE_GAP_M = 22;
+/** Closer than this, a cottage is hidden under a pump, tank or shed. */
+const YARD_CLEAR_M = 16;
+/** Closer than this, a cottage sits on the two-track. */
+const TRACK_CLEAR_M = 12;
 
 function usesMetre(state: GameState): boolean {
   return state.camps.some((camp) => camp.rect);
@@ -109,7 +113,10 @@ function cottageCrowded(state: GameState, x: number, y: number, self: Feature | 
   for (const feature of state.features) {
     if (feature === self) continue;
     if (!YARD_BLOCK_KINDS.has(feature.kind)) continue;
-    const limit = feature.kind === "house" ? FARMHOUSE_CLEAR_M : YARD_CLEAR_M;
+    let limit = YARD_CLEAR_M;
+    if (feature.kind === "house") limit = FARMHOUSE_CLEAR_M;
+    else if (feature.kind === "worker_house") limit = COTTAGE_GAP_M;
+    else if (feature.kind === "track") limit = TRACK_CLEAR_M;
     if (Math.hypot(feature.x - x, feature.y - y) < limit) return true;
   }
   return false;

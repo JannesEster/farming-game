@@ -126,7 +126,7 @@ export function aimForMonth(month: number): SeasonAimId {
 
 export function aimTitle(id: SeasonAimId, config: GameConfig = CONFIG): string {
   const line = conditionLine(config);
-  if (id === "rains") return "Sell this year's weaners and culls to cover the year.";
+  if (id === "rains") return "Sell this year's weaners and culls, the young cattle you will not keep and the old cows, to cover the year.";
   if (id === "early_dry") return `Keep condition at ${line} or better through the early dry.`;
   return `Keep condition at ${line} or better through the dry.`;
 }
