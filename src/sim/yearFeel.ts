@@ -139,7 +139,7 @@ export function greenerCampLines(state: GameState, config: GameConfig = CONFIG, 
     .slice(0, limit)
     .map(({ camp, days }) => {
       const rounded = Number.isFinite(days) ? Math.max(0, Math.round(days)) : 0;
-      return `${camp.name} about ${rounded} days of grass`;
+      return `${camp.name} about ${rounded} ${rounded === 1 ? "day" : "days"} of grass`;
     });
 }
 
@@ -187,8 +187,9 @@ export function formatCampDuty(state: GameState, config: GameConfig = CONFIG): s
   if (state.herd.headCount <= 0) return `${restLabel}, no herd.`;
   const shown = Math.max(0, Math.round(herdGrassDays(state, config)));
   const dayWord = shown === 1 ? "day" : "days";
-  const dueLabel = due === 0 ? "none due to move" : due === 1 ? "1 due to move" : `${due} due to move`;
-  return `${restLabel}, ${shown} ${dayWord} of grass, ${dueLabel}.`;
+  const dueLabel = due === 0 ? "No move needed" : due === 1 ? "A move is due" : `${due} moves are due`;
+  const restWord = resting === 0 ? "No camps resting" : restLabel;
+  return `${shown} ${dayWord} of grass left in this camp. ${dueLabel}. ${restWord}.`;
 }
 
 function uiLangCode(state: GameState): "en" | "af" {
@@ -204,8 +205,7 @@ export function formatRainStatus(state: GameState, config: GameConfig = CONFIG):
   const season = Math.round(state.seasonRainMm);
   if (state.todayRainMm > 0) {
     const word = crewText(uiLangCode(state), isStormFall(state.todayRainMm, config) ? "stormToday" : "rainToday");
-    const mm = Number.isFinite(state.todayRainMm) ? Math.round(state.todayRainMm) : 0;
-    return `${word}, ${mm} mm. Season ${season} mm.`;
+    return `${word}, ${rainAmountLabel(state.todayRainMm)}. Season ${season} mm.`;
   }
   const log = state.rainLog ?? [];
   const last = log[log.length - 1];
@@ -216,9 +216,17 @@ export function formatRainStatus(state: GameState, config: GameConfig = CONFIG):
   return `Last rain ${Math.round(last.mm)} mm on ${shortDate(last)}. Season ${season} mm.`;
 }
 
+/** A trace of rain is still rain. Rounding it to 0 mm reads as a broken gauge. */
+function rainAmountLabel(mm: number): string {
+  if (!Number.isFinite(mm) || mm <= 0) return "0 mm";
+  const rounded = Math.round(mm);
+  if (rounded <= 0) return "under 1 mm";
+  return `${rounded} mm`;
+}
+
 export function formatRainChip(state: GameState): string {
   if ((state.seasonRainMm ?? 0) <= 0 && (state.todayRainMm ?? 0) <= 0) return "No rain";
-  if (state.todayRainMm > 0) return `${Math.round(state.todayRainMm)} mm`;
+  if (state.todayRainMm > 0) return rainAmountLabel(state.todayRainMm);
   return `${Math.round(state.seasonRainMm)} mm`;
 }
 

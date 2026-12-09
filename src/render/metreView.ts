@@ -64,7 +64,7 @@ export function paintCampShapes(
   far = zoom < 0.05,
 ): void {
   graphics.clear();
-  const alpha = far ? CONFIG.view.campWashAlphaFar : CONFIG.view.campWashAlphaNear;
+  const alpha = far ? 0.96 : CONFIG.view.campWashAlphaNear;
   const line = Math.max(1.2, Math.min(48, 1.6 / Math.max(zoom, 0.002)));
   for (const camp of state.camps) {
     if (!camp.rect) continue;
@@ -215,7 +215,7 @@ export function syncMetreChunks(
   chunks.clear();
   const existing = scene.children.getByName(SAND_NAME);
   const sand = existing instanceof Phaser.GameObjects.TileSprite ? existing : null;
-  if (farmMapView(scene) || zoom < 0.02) {
+  if (!Number.isFinite(zoom)) {
     sand?.setVisible(false);
     return;
   }

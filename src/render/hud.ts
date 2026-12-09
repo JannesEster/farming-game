@@ -358,7 +358,8 @@ export function mountHud(options: {
     letterStack.hidden = true;
     const count = inbox.length;
     letterInbox.hidden = count === 0;
-    letterInbox.textContent = count === 1 ? "1 letter" : `Letters (${count})`;
+    letterInbox.textContent = count === 1 ? "Read 1 letter" : `Read letters (${count})`;
+    letterInbox.title = count === 1 ? "Open the letter waiting for you." : "Open the letters waiting for you.";
     letterInbox.setAttribute("aria-expanded", letterPanel.hidden ? "false" : "true");
     if (count === 0) letterPanel.hidden = true;
     letterList.replaceChildren();
@@ -370,13 +371,13 @@ export function mountHud(options: {
       title.textContent = item.title;
       const body = document.createElement("p");
       body.className = "letter-body";
-      body.hidden = true;
+      body.hidden = inbox.length !== 1;
       body.textContent = item.body;
       const dismiss = document.createElement("button");
       dismiss.type = "button";
       dismiss.className = "letter-dismiss";
       dismiss.textContent = "Dismiss";
-      title.setAttribute("aria-expanded", "false");
+      title.setAttribute("aria-expanded", inbox.length === 1 ? "true" : "false");
       title.addEventListener("click", () => {
         body.hidden = !body.hidden;
         title.setAttribute("aria-expanded", body.hidden ? "false" : "true");
@@ -622,6 +623,7 @@ export function mountHud(options: {
     }
     dismissedGoalKey = dailyGoalKey(lastState);
     dailyGoalStrip.hidden = true;
+    if (!lastState.story.julyJobsSeen) lastState.story.julyJobsSeen = true;
     if (
       lastState.story.dailyPlay.goalTarget === "water_check" &&
       !lastState.story.waterCheckExplained

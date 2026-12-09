@@ -1,0 +1,77 @@
+{
+  "capturedAt": "2026-12-09T03:32:10.355Z",
+  "shots": [
+    {
+      "file": "screenshots/worker-houses/desktop-before-buy-close.png",
+      "zoom": 0.55,
+      "visible": 0,
+      "houses": 2,
+      "phase": "before",
+      "level": "close",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/worker-houses/desktop-before-buy-far.png",
+      "zoom": 0.011400286219378735,
+      "visible": 0,
+      "houses": 2,
+      "phase": "before",
+      "level": "far",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/worker-houses/desktop-after-buy-close.png",
+      "zoom": 0.55,
+      "visible": 2,
+      "houses": 2,
+      "phase": "after",
+      "level": "close",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/worker-houses/desktop-after-buy-far.png",
+      "zoom": 0.011400286219378735,
+      "visible": 2,
+      "houses": 2,
+      "phase": "after",
+      "level": "far",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/worker-houses/phone-before-buy-close.png",
+      "zoom": 0.55,
+      "visible": 0,
+      "houses": 2,
+      "phase": "before",
+      "level": "close",
+      "viewport": "phone"
+    },
+    {
+      "file": "screenshots/worker-houses/phone-before-buy-far.png",
+      "zoom": 0.0034735247074669582,
+      "visible": 0,
+      "houses": 2,
+      "phase": "before",
+      "level": "far",
+      "viewport": "phone"
+    },
+    {
+      "file": "screenshots/worker-houses/phone-after-buy-close.png",
+      "zoom": 0.55,
+      "visible": 2,
+      "houses": 2,
+      "phase": "after",
+      "level": "close",
+      "viewport": "phone"
+    },
+    {
+      "file": "screenshots/worker-houses/phone-after-buy-far.png",
+      "zoom": 0.0034735247074669582,
+      "visible": 2,
+      "houses": 2,
+      "phase": "after",
+      "level": "far",
+      "viewport": "phone"
+    }
+  ]
+}

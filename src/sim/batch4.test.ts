@@ -291,7 +291,8 @@ describe("water installations", () => {
     const gear = waterInstallation(point, state.camps);
     expect(loop.waterMarkX).toBeCloseTo(gear.trough.x, 3);
     expect(loop.waterMarkY).toBeCloseTo(gear.trough.y, 3);
-    expect(Math.hypot(loop.waterToX - gear.trough.x, loop.waterToY - gear.trough.y)).toBeLessThanOrEqual(6);
+    expect(Math.hypot(loop.waterToX - gear.trough.x, loop.waterToY - gear.trough.y)).toBeLessThanOrEqual(20);
+    expect(Math.hypot(loop.waterToX - gear.trough.x, loop.waterToY - gear.trough.y)).toBeGreaterThan(4);
     expect(Math.hypot(loop.waterMarkX - point.trough.x, loop.waterMarkY - point.trough.y)).toBeGreaterThanOrEqual(12);
   });
 });

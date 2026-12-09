@@ -1,6 +1,7 @@
 import { CONFIG, type GameConfig } from "./config";
 import { isRainyMonth } from "./calendar";
 import { STEP2, isSummerLickMonth } from "./step2Config";
+import { workerStandTile } from "./housing";
 import { defaultWorkGrid, freshDailyPlay } from "./workGrid";
 import type { CostLevers, InfrastructureWear } from "./storyTypes";
 import type { GameState } from "./types";
@@ -29,13 +30,14 @@ export function ensureStep2State(state: GameState): void {
   if (!state.story.infrastructure) state.story.infrastructure = defaultInfrastructureWear();
   if (!state.story.workGrid) state.story.workGrid = defaultWorkGrid();
   if (!state.story.farmhandPresence) {
+    const stand = workerStandTile(state);
     state.story.farmhandPresence = {
-      tileX: state.width / 2,
-      tileY: state.height / 2,
-      targetTileX: state.width / 2,
-      targetTileY: state.height / 2,
+      tileX: stand.x,
+      tileY: stand.y,
+      targetTileX: stand.x,
+      targetTileY: stand.y,
       activeJob: null,
-      activityLabel: "At the yard",
+      activityLabel: "At the worker house",
       walkProgress: 1,
     };
   }
@@ -157,7 +159,32 @@ export function payForSolarUpgrade(state: GameState): { ok: boolean; message: st
   levers.solarPaid = true;
   levers.pump = "solar";
   story.ledger.expenseNad += STEP2.solarPumpUpfrontNad;
+  markMainBoreholeSolar(state);
   return { ok: true, message: "Solar pump installed on the main borehole." };
+}
+
+/** The paid solar pump replaces the windmill nearest the farmhouse, on the map and in the water point. */
+export function markMainBoreholeSolar(state: GameState): void {
+  const house = state.features.find((feature) => feature.kind === "house");
+  const mills = state.features.filter((feature) => feature.kind === "windmill");
+  if (mills.length === 0) return;
+  const origin = house ?? mills[0];
+  mills.sort(
+    (a, b) =>
+      Math.hypot(a.x - origin.x, a.y - origin.y) - Math.hypot(b.x - origin.x, b.y - origin.y),
+  );
+  const mill = mills[0];
+  mill.kind = "solar_pump";
+  let nearest = state.farmWaterPoints?.[0];
+  let best = Number.POSITIVE_INFINITY;
+  for (const point of state.farmWaterPoints ?? []) {
+    const dist = Math.hypot(point.tile.x - mill.x, point.tile.y - mill.y);
+    if (dist < best) {
+      best = dist;
+      nearest = point;
+    }
+  }
+  if (nearest && best < 80) nearest.pump = "solar";
 }
 
 export function seasonAppropriateLick(month: number): CostLevers["lick"] {

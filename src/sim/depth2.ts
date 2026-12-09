@@ -2,7 +2,9 @@ import { unitFromHash } from "./animals";
 import { CONFIG, type GameConfig } from "./config";
 import { crewText, type UiLang } from "./crewCopy";
 import { formatNad } from "./format";
+import { workerStandTile } from "./housing";
 import { ensureStep2State } from "./levers";
+import { buildRepairTrip, finishRepairNow, simSkipsTravel } from "./jobTravel";
 import type { HerderId, GameState } from "./types";
 import type { BreakKind, CrewWorker, GearBreak, HorseRecord, WorkJobId } from "./storyTypes";
 
@@ -149,6 +151,18 @@ export function hireWorker(state: GameState, config: GameConfig = CONFIG): { ok:
   };
   story.crew = [...crew, worker];
   syncHiredFlag(state);
+  const stand = workerStandTile(state);
+  story.farmhandPresence = {
+    tileX: stand.x,
+    tileY: stand.y,
+    targetTileX: stand.x,
+    targetTileY: stand.y,
+    activeJob: null,
+    activityLabel: "At the worker house",
+    walkProgress: 1,
+    atHome: true,
+    onHerdingDuty: false,
+  };
   story.workGrid = story.workGrid ?? {
     check_water: 2,
     fix_fences: 1,
@@ -349,16 +363,12 @@ export function repairBreak(state: GameState, id: string, config: GameConfig = C
     return { ok: false, message: uiLang(state) === "af" ? "Nie genoeg geld vir die herstel nie." : "Not enough cash for the repair." };
   }
   if (!spendJob(state, "fix_fences", config)) return { ok: false, message: text(state, "noRepairCrew") };
-  state.cashNad -= item.repairNad;
-  story.ledger.expenseNad += item.repairNad;
-  story.repairsPaidThisMonth = (story.repairsPaidThisMonth ?? 0) + item.repairNad;
-  story.breaks!.splice(index, 1);
-  const price = formatNad(item.repairNad);
-  const line =
-    uiLang(state) === "af"
-      ? `Reggemaak vir ${price}. Dit het 'n werksdag gevat.`
-      : `Repaired for ${price}. It took a day's work.`;
-  return { ok: true, message: line };
+  if (simSkipsTravel()) return finishRepairNow(state, id);
+  story.jobTravel = buildRepairTrip(state, item);
+  return {
+    ok: true,
+    message: uiLang(state) === "af" ? "Op pad om dit reg te maak." : "On the way to the repair.",
+  };
 }
 
 /** Workers with a free job finish a due water round. The farmer does it from the button. */

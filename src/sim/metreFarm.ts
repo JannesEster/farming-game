@@ -1,5 +1,6 @@
 import { CONFIG, type GameConfig } from "./config";
 import { ecologyScalePerGameDay } from "./clock";
+import { WORKER_HOUSE_PLOTS } from "./housing";
 import { clamp, lerp } from "./math";
 import { dailyDemandKg, effectiveGrazingHectares, residualDmKgPerHa } from "./pasture";
 import { ensureAnimals } from "./animals";
@@ -170,7 +171,7 @@ function polyline(from: TilePoint, to: TilePoint, step: number): TilePoint[] {
 }
 
 /** One trough on a shared fence for every camp. A trough can water the camp on each side. */
-function placeSharedWater(camps: CampState[]): FarmWaterPoint[] {
+function placeSharedWater(camps: CampState[], config: GameConfig): FarmWaterPoint[] {
   const edges: { a: number; b: number; x: number; y: number }[] = [];
   for (let i = 0; i < camps.length; i += 1) {
     for (let j = i + 1; j < camps.length; j += 1) {
@@ -202,7 +203,7 @@ function placeSharedWater(camps: CampState[]): FarmWaterPoint[] {
       id: `water-${points.length + 1}`,
       tile: { x: edge.x, y: edge.y },
       trough: { x: edge.x, y: edge.y },
-      pump: points.length % 2 === 0 ? "windmill" : "solar",
+      pump: points.length < Math.max(0, config.farm.extraWater?.solar ?? 0) ? "solar" : "windmill",
       reservoir: points.length % 3 === 0,
       servedCampIds: [edge.a, edge.b],
       lick: false,
@@ -251,12 +252,13 @@ export function buildMetreFarm(rng: Rng, config: GameConfig = CONFIG, seed = con
   const house = inside(rect, { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 }, 40);
   const features: Feature[] = [
     { kind: "house", x: house.x, y: house.y, scale: 1 },
-    { kind: "worker_house", x: house.x + 14, y: house.y - 6, scale: 1 },
-    { kind: "worker_house", x: house.x + 12, y: house.y + 10, scale: 1 },
+    { kind: "worker_house", x: house.x + WORKER_HOUSE_PLOTS[0].dx, y: house.y + WORKER_HOUSE_PLOTS[0].dy, scale: 1 },
+    { kind: "worker_house", x: house.x + WORKER_HOUSE_PLOTS[1].dx, y: house.y + WORKER_HOUSE_PLOTS[1].dy, scale: 1 },
     { kind: "shed", x: house.x - 12, y: house.y + 6, scale: 1 },
     { kind: "windmill", x: house.x + 10, y: house.y - 8, scale: 1 },
     { kind: "reservoir", x: house.x + 14, y: house.y + 2, scale: 1 },
     { kind: "lick_feeder", x: house.x + 4, y: house.y + 12, scale: 0.85 },
+    { kind: "kraal", x: house.x + 40, y: house.y - 30, scale: 1 },
   ];
 
   // Handling yard sits out in the camp, a few hundred metres from the house,
@@ -291,7 +293,7 @@ export function buildMetreFarm(rng: Rng, config: GameConfig = CONFIG, seed = con
   road.push({ x: ramp.x + 1, y: ramp.y });
   for (const point of road) features.push({ kind: "track", x: point.x, y: point.y, scale: 1 });
 
-  const waterPoints = placeSharedWater(camps);
+  const waterPoints = placeSharedWater(camps, config);
   for (const point of waterPoints) {
     features.push({ kind: "trough", x: point.trough.x, y: point.trough.y, scale: 1 });
   }

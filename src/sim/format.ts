@@ -6,10 +6,10 @@ import type { CalendarDate, CampState, HerdState } from "./types";
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 export const COPY = {
-  hintStart: "Tap the herd, then tap a camp to move it.",
+  hintStart: "Tap the herd, then tap a camp on the map to walk them there.",
   hintOldFarm:
     "This save used the old map scale, so a new farm was started. Distances now match the ground. Tap the herd, then tap a camp to move it.",
-  hintSelected: "Tap a camp to move the herd.",
+  hintSelected: "Tap a camp on the map. The herd walks there.",
   hintMoved: (name: string) => `Moved to ${name}. Tap another camp to move again.`,
   hintSame: "The herd is already in this camp.",
   hintMoving: "The herd is on the road. Wait until they reach the camp.",
@@ -97,7 +97,7 @@ export function formatCampLine(name: string, hectares: number): string {
 
 export function formatDaysInCamp(days: number): string {
   const unit = days === 1 ? "day" : "days";
-  return `${days} ${unit} in this camp`;
+  return `In this camp for ${days} ${unit}`;
 }
 
 export function formatGrassLeft(daysLeft: number): string {

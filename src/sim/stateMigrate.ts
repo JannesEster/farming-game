@@ -19,6 +19,7 @@ import { defaultDrinkingTrip } from "./water";
 import { defaultBakkieRun } from "./bakkie";
 import { generateFarm } from "./generate";
 import { usesMetreCoords } from "./metreFarm";
+import { revealWorkerHouses } from "./housing";
 
 export const GAME_STATE_VERSION = 12;
 
@@ -206,6 +207,7 @@ export function migrateState(state: GameState): GameState {
     if (!state.story.playerDisplayName?.trim()) state.story.playerDisplayName = DEFAULT_PLAYER_DISPLAY_NAME;
     if (state.story.herdMoveQueue === undefined) state.story.herdMoveQueue = null;
     snapWorkerCottagesOntoYard(state);
+    revealWorkerHouses(state);
     if (!state.story.drinkingTrip) state.story.drinkingTrip = defaultDrinkingTrip();
     if (state.story.saleConvoy === undefined) state.story.saleConvoy = null;
     if (!state.story.bakkieRun) state.story.bakkieRun = defaultBakkieRun();

@@ -13,8 +13,8 @@
       "years": [
         {
           "year": 1,
-          "cash": 653156,
-          "income": 551102,
+          "cash": 653162,
+          "income": 551108,
           "expense": 323116,
           "costs": {
             "wages": 60060,
@@ -29,12 +29,12 @@
           },
           "head": 117,
           "cows": 78,
-          "condition": 95.3,
+          "condition": 96.4,
           "score": 100
         },
         {
           "year": 2,
-          "cash": 805674,
+          "cash": 805680,
           "income": 481985,
           "expense": 329468,
           "costs": {
@@ -55,7 +55,7 @@
         },
         {
           "year": 3,
-          "cash": 994798,
+          "cash": 994804,
           "income": 525488,
           "expense": 336363,
           "costs": {
@@ -76,7 +76,7 @@
         },
         {
           "year": 4,
-          "cash": 1220249,
+          "cash": 1220255,
           "income": 569845,
           "expense": 344395,
           "costs": {
@@ -97,7 +97,7 @@
         },
         {
           "year": 5,
-          "cash": 1468835,
+          "cash": 1468841,
           "income": 620169,
           "expense": 371582,
           "costs": {
@@ -125,8 +125,8 @@
       "years": [
         {
           "year": 1,
-          "cash": 665889,
-          "income": 499163,
+          "cash": 665952,
+          "income": 499226,
           "expense": 258444,
           "costs": {
             "wages": 0,
@@ -141,12 +141,12 @@
           },
           "head": 117,
           "cows": 78,
-          "condition": 63.3,
+          "condition": 63.5,
           "score": 79
         },
         {
           "year": 2,
-          "cash": 768164,
+          "cash": 768227,
           "income": 395031,
           "expense": 292756,
           "costs": {
@@ -162,13 +162,13 @@
           },
           "head": 127,
           "cows": 85,
-          "condition": 40.4,
-          "score": 56
+          "condition": 40.7,
+          "score": 57
         },
         {
           "year": 3,
-          "cash": 622975,
-          "income": 107235,
+          "cash": 623066,
+          "income": 107262,
           "expense": 252423,
           "costs": {
             "wages": 0,
@@ -183,12 +183,12 @@
           },
           "head": 112,
           "cows": 75,
-          "condition": 21.5,
+          "condition": 21.9,
           "score": 31
         },
         {
           "year": 4,
-          "cash": 459745,
+          "cash": 459836,
           "income": 72081,
           "expense": 235311,
           "costs": {
@@ -204,12 +204,12 @@
           },
           "head": 100,
           "cows": 66,
-          "condition": 6.6,
+          "condition": 7.2,
           "score": 14
         },
         {
           "year": 5,
-          "cash": 287116,
+          "cash": 287206,
           "income": 71693,
           "expense": 244323,
           "costs": {
@@ -225,7 +225,7 @@
           },
           "head": 88,
           "cows": 58,
-          "condition": 1.5,
+          "condition": 1.6,
           "score": 6
         }
       ]
@@ -237,19 +237,19 @@
       "years": [
         {
           "year": 1,
-          "cash": 418648,
-          "income": 275198,
-          "expense": 281720,
+          "cash": 417232,
+          "income": 275233,
+          "expense": 283171,
           "costs": {
             "wages": 0,
             "rations": 0,
             "labour": 38895,
-            "lick": 52507,
+            "lick": 53958,
             "diesel": 50259,
             "repairs": 52095,
             "horses": 0,
             "other": 87514,
-            "total": 281270
+            "total": 282721
           },
           "head": 117,
           "cows": 78,
@@ -258,19 +258,19 @@
         },
         {
           "year": 2,
-          "cash": 191434,
+          "cash": 188530,
           "income": 71804,
-          "expense": 299019,
+          "expense": 300507,
           "costs": {
             "wages": 0,
             "rations": 0,
             "labour": 34220,
-            "lick": 46192,
+            "lick": 47680,
             "diesel": 54828,
             "repairs": 86334,
             "horses": 0,
             "other": 76995,
-            "total": 298569
+            "total": 300057
           },
           "head": 104,
           "cows": 69,
@@ -279,19 +279,19 @@
         },
         {
           "year": 3,
-          "cash": -66254,
+          "cash": -70540,
           "income": 63829,
-          "expense": 321516,
+          "expense": 322898,
           "costs": {
             "wages": 0,
             "rations": 0,
             "labour": 31819,
-            "lick": 42959,
+            "lick": 44341,
             "diesel": 54828,
             "repairs": 119417,
             "horses": 0,
             "other": 71593,
-            "total": 320616
+            "total": 321998
           },
           "head": 93,
           "cows": 61,
@@ -300,19 +300,19 @@
         },
         {
           "year": 4,
-          "cash": -343882,
+          "cash": -349456,
           "income": 59874,
-          "expense": 337501,
+          "expense": 338789,
           "costs": {
             "wages": 0,
             "rations": 0,
             "labour": 29686,
-            "lick": 40079,
+            "lick": 41367,
             "diesel": 54828,
             "repairs": 146116,
             "horses": 0,
             "other": 66793,
-            "total": 337501
+            "total": 338789
           },
           "head": 83,
           "cows": 54,
@@ -321,19 +321,19 @@
         },
         {
           "year": 5,
-          "cash": -640462,
+          "cash": -647239,
           "income": 53770,
-          "expense": 350350,
+          "expense": 351554,
           "costs": {
             "wages": 0,
             "rations": 0,
             "labour": 27663,
-            "lick": 37345,
+            "lick": 38549,
             "diesel": 54828,
             "repairs": 168273,
             "horses": 0,
             "other": 62241,
-            "total": 350350
+            "total": 351554
           },
           "head": 74,
           "cows": 48,
@@ -349,8 +349,8 @@
       "years": [
         {
           "year": 1,
-          "cash": 280436,
-          "income": 551102,
+          "cash": 280442,
+          "income": 551108,
           "expense": 695836,
           "costs": {
             "wages": 180180,
@@ -365,12 +365,12 @@
           },
           "head": 117,
           "cows": 78,
-          "condition": 95.3,
+          "condition": 96.4,
           "score": 100
         },
         {
           "year": 2,
-          "cash": 267726,
+          "cash": 267732,
           "income": 481985,
           "expense": 494696,
           "costs": {
@@ -391,7 +391,7 @@
         },
         {
           "year": 3,
-          "cash": 294610,
+          "cash": 294616,
           "income": 525488,
           "expense": 498603,
           "costs": {
@@ -412,7 +412,7 @@
         },
         {
           "year": 4,
-          "cash": 357221,
+          "cash": 357227,
           "income": 569845,
           "expense": 507235,
           "costs": {
@@ -433,7 +433,7 @@
         },
         {
           "year": 5,
-          "cash": 440703,
+          "cash": 440709,
           "income": 620169,
           "expense": 536686,
           "costs": {

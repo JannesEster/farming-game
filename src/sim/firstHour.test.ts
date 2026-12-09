@@ -67,7 +67,7 @@ describe("grass bar and the year line", () => {
     const days = campDaysRemaining(state.herd, camp, state.date, CONFIG, dayScaleFor(state));
     const line = formatCampDuty(state);
     expect(line).toContain(`${Math.round(days)} days of grass`);
-    expect(line).toContain(days < 2 ? "due to move" : "none due to move");
+    expect(line).toContain(days < 2 ? "A move is due" : "No move needed");
     expect(herdGrassDays(state)).toBeCloseTo(days, 5);
     noBadNumber(line);
   });
@@ -251,6 +251,8 @@ describe("storm wording", () => {
     expect(isStormFall(1)).toBe(false);
     const light = formatRainStatus(state);
     expect(light.startsWith("Rain today, 1 mm")).toBe(true);
+    state.todayRainMm = 0.2;
+    expect(formatRainStatus(state).startsWith("Rain today, under 1 mm")).toBe(true);
     expect(light).not.toContain("Storm");
     state.todayRainMm = CONFIG.rain.usefulRainMm;
     const storm = formatRainStatus(state);

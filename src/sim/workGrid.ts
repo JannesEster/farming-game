@@ -3,7 +3,19 @@ import { CONFIG, type GameConfig } from "./config";
 import { STEP2 } from "./step2Config";
 import { tickPeopleSchedule } from "./people";
 import { farmhandWaterBonus } from "./workers";
-import { maybeStartBakkieRun } from "./bakkie";
+import {
+  noteBakkieTrip,
+  pathLengthMetres,
+  placeTraveller,
+  pointAtMetres,
+  routeBetween,
+  routeThrough,
+  simSkipsTravel,
+  travelModeFor,
+  travelVerb,
+  waterCheckStops,
+} from "./jobTravel";
+import { workerStandTile } from "./housing";
 import { findCamp } from "./simulation";
 import type {
   DailyPlayState,
@@ -46,14 +58,12 @@ export const WATER_CHECK_GLOSS =
 
 export type ScoreLang = "en" | "af";
 
-/** Shown from the first morning until the player closes it. Point costs live in config.score. */
-export function julyJobsBanner(config: GameConfig = CONFIG, lang: ScoreLang = "en"): string {
-  const aim = config.score.missedGoalPenalty;
-  const water = config.score.unpaidMilestonePenalty;
+/** Two plain sentences for the first morning. Weaners and culls are named in ordinary words. */
+export function julyJobsBanner(_config: GameConfig = CONFIG, lang: ScoreLang = "en"): string {
   if (lang === "af") {
-    return `Juliekaart: verkoop vanjaar se speenkalwers en uitskot. So verdien die plaas. 'n Plaaswerker vat take uit jou hande. 'n Gemiste seisoendoelwit kos ${aim} punte. Kontroleer water wanneer die ronde moet. 'n Waterronde wat jy los kos ${water} punte.`;
+    return "Kyk die krippe sodat die beeste kan drink. Verkoop die speenkalwers en uitskot, die jong beeste wat jy nie hou nie en die ou koeie. So verdien die plaas.";
   }
-  return `July card: sell this year's weaners and culls. That is how the farm earns. A farmhand takes jobs off your hands. A missed season aim costs ${aim} points. Check water when the round is due. Leaving a water round undone costs ${water} points.`;
+  return "Check the troughs so the cattle can drink. Sell the weaners and culls, the young cattle you will not keep and the old cows. That is how the farm earns.";
 }
 
 export function julyWaterLine(config: GameConfig = CONFIG, lang: ScoreLang = "en"): string {
@@ -61,7 +71,7 @@ export function julyWaterLine(config: GameConfig = CONFIG, lang: ScoreLang = "en
   if (lang === "af") {
     return `Water tel wanneer jy 'n ronde in die droë tyd klaarmaak. Een wat jy los kos ${points} punte.`;
   }
-  return `Check water counts when you finish a round in the dry. Leaving one undone costs ${points} points.`;
+  return `In the dry, finish a round by checking the troughs. Leaving one undone costs ${points} points.`;
 }
 
 export function julySaleLine(config: GameConfig = CONFIG, lang: ScoreLang = "en"): string {
@@ -77,12 +87,12 @@ export function julySaleLine(config: GameConfig = CONFIG, lang: ScoreLang = "en"
 export function dailyGoalLine(state: GameState): string | null {
   const play = state.story?.dailyPlay;
   if (!play || play.goalTarget === "season_aim") return null;
+  const lang = state.story?.uiLang === "af" ? "af" : "en";
+  if (!state.story?.julyJobsSeen) return julyJobsBanner(CONFIG, lang);
   const base = play.goalMet ? `Goal done: ${play.goalText}` : play.goalText;
   const gloss =
     play.goalTarget === "water_check" && !state.story?.waterCheckExplained ? ` ${WATER_CHECK_GLOSS}` : "";
-  const lang = state.story?.uiLang === "af" ? "af" : "en";
-  const jobs = state.story?.julyJobsSeen ? "" : ` ${julyJobsBanner(CONFIG, lang)}`;
-  return `${base}${gloss}${jobs}`;
+  return `${base}${gloss}`;
 }
 
 export function dailyGoalKey(state: GameState): string {
@@ -144,53 +154,72 @@ export function tickFarmhandWorld(state: GameState, config: GameConfig = CONFIG)
     return;
   }
   if (story.farmhandPresence?.onHerdingDuty) return;
+  const water = story.playerLoop;
+  if (water?.waterStatus === "walking" && water.waterActor === "farmhand") return;
   if (!story.farmhandPresence) {
+    const stand = workerStandTile(state);
     story.farmhandPresence = {
-      tileX: state.width / 2,
-      tileY: state.height / 2,
-      targetTileX: state.width / 2,
-      targetTileY: state.height / 2,
+      tileX: stand.x,
+      tileY: stand.y,
+      targetTileX: stand.x,
+      targetTileY: stand.y,
       activeJob: null,
-      activityLabel: "At the yard",
+      activityLabel: "At the worker house",
       walkProgress: 1,
     };
   }
   const presence = story.farmhandPresence;
   const job = pickActiveJob(state);
-  if (job && job !== presence.activeJob) {
-    maybeStartBakkieRun(state, job);
-  }
-  presence.activeJob = job;
   if (!job) {
+    presence.activeJob = null;
     presence.activityLabel = "Idle at the yard";
     return;
   }
   const target = jobTargetTile(state, job);
-  const sameTarget =
-    presence.targetTileX === target.x && presence.targetTileY === target.y && presence.walkProgress >= 1;
-  if (!sameTarget || presence.targetTileX !== target.x || presence.targetTileY !== target.y) {
-    presence.targetTileX = target.x;
-    presence.targetTileY = target.y;
-    if (presence.tileX !== target.x || presence.tileY !== target.y) {
-      presence.walkProgress = Math.max(0, presence.walkProgress - 0.35);
+  const mode = travelModeFor(state);
+  let trip = story.jobTravel;
+  const end = trip?.path[trip.path.length - 1];
+  const away = !end || Math.hypot(presence.tileX - end.x, presence.tileY - end.y) > 3;
+  const reusable =
+    trip &&
+    trip.who === "farmhand" &&
+    trip.job === job &&
+    !trip.repairId &&
+    !(away && trip.travelledM >= trip.lengthM - 1);
+  if (!reusable) {
+    if (
+      mode === "bakkie" &&
+      presence.activeJob !== job &&
+      !simSkipsTravel() &&
+      (job === "check_water" || job === "fill_lick" || job === "fix_fences")
+    ) {
+      noteBakkieTrip(state, job);
     }
+    const from = { x: presence.tileX, y: presence.tileY };
+    const path = job === "check_water" ? routeThrough(state, from, waterCheckStops(state, from)) : routeBetween(state, from, target);
+    trip = {
+      who: "farmhand",
+      mode,
+      job,
+      path,
+      travelledM: 0,
+      lengthM: Math.max(1, pathLengthMetres(path)),
+    };
+    story.jobTravel = trip;
   }
-  const dx = target.x - presence.tileX;
-  const dy = target.y - presence.tileY;
-  const dist = Math.hypot(dx, dy);
-  if (dist < 0.08) {
-    presence.tileX = target.x;
-    presence.tileY = target.y;
-    presence.walkProgress = 1;
-    presence.activityLabel = `${WORK_JOB_LABELS[job]} at camp`;
+  presence.activeJob = job;
+  presence.targetTileX = target.x;
+  presence.targetTileY = target.y;
+  if (!trip) return;
+  if (simSkipsTravel() || trip.travelledM >= trip.lengthM - 0.2) {
+    const at = pointAtMetres(trip.path, trip.lengthM);
+    placeTraveller(state, "farmhand", at, `${WORK_JOB_LABELS[job]} at camp`, false, job);
+    trip.travelledM = trip.lengthM;
     applyJobSiteEffect(state, job, config);
     return;
   }
-  const step = Math.min(0.22, dist);
-  presence.tileX += (dx / dist) * step;
-  presence.tileY += (dy / dist) * step;
   presence.walkProgress = 0.45;
-  presence.activityLabel = `Walking to ${WORK_JOB_LABELS[job].toLowerCase()}`;
+  presence.activityLabel = `${travelVerb(trip.mode)} to ${WORK_JOB_LABELS[job].toLowerCase()}`;
 }
 
 function applyJobSiteEffect(state: GameState, job: WorkJobId, config: GameConfig): void {

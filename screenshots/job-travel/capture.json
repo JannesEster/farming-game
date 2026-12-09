@@ -1,0 +1,95 @@
+{
+  "capturedAt": "2026-12-09T03:57:12.490Z",
+  "shots": [
+    {
+      "file": "screenshots/job-travel/desktop-water-00.png",
+      "mark": 0,
+      "progress": 0,
+      "x": 517,
+      "y": 4962,
+      "mode": "bakkie",
+      "lengthM": 18759.06680297829,
+      "zoom": 0.6912442396313363
+    },
+    {
+      "file": "screenshots/job-travel/desktop-water-01.png",
+      "mark": 1,
+      "progress": 0.134335040568218,
+      "x": 2251.4252263545136,
+      "y": 4707.9451351506505,
+      "mode": "bakkie",
+      "lengthM": 18759.06680297829,
+      "zoom": 0.6912442396313363
+    },
+    {
+      "file": "screenshots/job-travel/desktop-water-02.png",
+      "mark": 2,
+      "progress": 0.249479361055262,
+      "x": 2109.8764764188318,
+      "y": 2943.315595147161,
+      "mode": "bakkie",
+      "lengthM": 18759.06680297829,
+      "zoom": 0.6912442396313363
+    },
+    {
+      "file": "screenshots/job-travel/desktop-water-03.png",
+      "mark": 3,
+      "progress": 0.38381440162347996,
+      "x": 716.0567786077316,
+      "y": 2547.3727096820803,
+      "mode": "bakkie",
+      "lengthM": 18759.06680297829,
+      "zoom": 0.6912442396313363
+    },
+    {
+      "file": "screenshots/job-travel/desktop-water-04.png",
+      "mark": 4,
+      "progress": 0.518149442191698,
+      "x": 2523.2927396905025,
+      "y": 1286.8699563116427,
+      "mode": "bakkie",
+      "lengthM": 18759.06680297829,
+      "zoom": 0.6912442396313363
+    },
+    {
+      "file": "screenshots/job-travel/desktop-water-05.png",
+      "mark": 5,
+      "progress": 0.6332937626787419,
+      "x": 4380.493361538803,
+      "y": 2389.7778628053284,
+      "mode": "bakkie",
+      "lengthM": 18759.06680297829,
+      "zoom": 0.6912442396313363
+    },
+    {
+      "file": "screenshots/job-travel/desktop-water-06.png",
+      "mark": 6,
+      "progress": 0.7676288032469599,
+      "x": 4348.1137457079,
+      "y": 4463.4420635189545,
+      "mode": "bakkie",
+      "lengthM": 18759.06680297829,
+      "zoom": 0.6912442396313363
+    },
+    {
+      "file": "screenshots/job-travel/desktop-water-07.png",
+      "mark": 7,
+      "progress": 0.882773123734004,
+      "x": 2337.521505518809,
+      "y": 4962,
+      "mode": "bakkie",
+      "lengthM": 18759.06680297829,
+      "zoom": 0.6912442396313363
+    },
+    {
+      "file": "screenshots/job-travel/desktop-water-08.png",
+      "mark": 8,
+      "progress": 1,
+      "x": 604.2743500004791,
+      "y": 4194.7924374968725,
+      "mode": "bakkie",
+      "lengthM": 18759.06680297829,
+      "zoom": 1.4181016220254838
+    }
+  ]
+}

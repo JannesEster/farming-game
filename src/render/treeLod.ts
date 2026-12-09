@@ -1,4 +1,3 @@
-import { CONFIG } from "../sim/config";
 import { TREE_SPACING_M } from "../sim/vegetation";
 import {
   BUSH_DENSE_METRES,
@@ -10,19 +9,16 @@ import {
 } from "./worldScale";
 
 /**
- * Close zoom keeps the painted sprites. Further out, each trunk is still
- * there, but the mark follows that sprite: a 12 m camelthorn gets a crown,
- * a 6 m tree or a bush gets a smaller, fainter one. The first LOD used one
- * saturated disk the size of the big tree for every trunk, so the open sand
- * read as forest and the homestead disappeared into the crowns.
+ * Close views draw each tree and bush as its painted sprite. Wider views bake
+ * those same sprites into one texture (same places, same files, full alpha).
+ * Zoom never drops a plant, fades it, or swaps it for a flat disc.
  *
- * The file lists and the hash match `vegetationPose`, so a mark is the same
+ * The file lists and the hash match `vegetationPose`, so a record is the same
  * species as the sprite at that metre.
  */
-export const TREE_SPRITE_ZOOM = 0.22;
-/** Past this many trees and bushes in view, sprites give way to canopy marks. */
+/** Past this many trees and bushes in view, live sprites give way to one bake of those sprites. */
 export const TREE_SPRITE_BUDGET = 700;
-/** Vector marks stay crisp. Above this count one baked texture is the cheap path. */
+/** Kept so older calls still compile. The bake is the only wide-view path. */
 export const TREE_DOT_GRAPHICS_MAX = 1800;
 
 /** On the sand, under the road, fences, water, buildings and the herd. */
@@ -64,23 +60,8 @@ const CROWN_WIDTH_M = {
 const CROWN_HEIGHT_OF_WIDTH = 0.58;
 
 const MIN_ZOOM = 0.0002;
-/**
- * Whole-farm specks. Big trees stay in the 1.5–2 px range on a desktop map.
- * The cap is a fraction of the on-screen gap, so a phone's smaller map does
- * not turn the same dots into a solid green sheet. Nothing drops below the
- * screen floors in config, including bushes.
- */
-const LARGE_SPECK_PX = 1.85;
-const SMALL_SPECK_PX = 1.05;
-const SPECK_STYLE: Record<VegSpecies, { fill: number; alpha: number }> = {
-  large: { fill: 0x31401f, alpha: 0.94 },
-  small: { fill: 0x5a6048, alpha: 0.52 },
-  shepherd: { fill: 0x5c5e50, alpha: 0.48 },
-  bushDense: { fill: 0x6a5a3e, alpha: 0.72 },
-  bushSparse: { fill: 0x7a6848, alpha: 0.62 },
-};
 
-export type TreeLodMode = "sprites" | "dots";
+export type TreeLodMode = "sprites" | "baked";
 export type TreeLodRect = { minX: number; minY: number; maxX: number; maxY: number };
 export type VegSpecies = "large" | "small" | "shepherd" | "bushDense" | "bushSparse";
 
@@ -109,10 +90,11 @@ const STYLE: Record<VegSpecies, { shade: number; fill: number; alpha: number }> 
 
 export const CANOPY_SHADOW = 0x2a1c10;
 
-export function treeLodMode(zoom: number, spriteCount: number): TreeLodMode {
-  const safe = Number.isFinite(zoom) && zoom > 0 ? zoom : 0;
-  if (safe >= TREE_SPRITE_ZOOM && spriteCount <= TREE_SPRITE_BUDGET) return "sprites";
-  return "dots";
+/** Same mode at every zoom for a given count. Zoom is not a visibility switch. */
+export function treeLodMode(_zoom: number, spriteCount: number): TreeLodMode {
+  const count = Number.isFinite(spriteCount) && spriteCount > 0 ? spriteCount : 0;
+  if (count <= TREE_SPRITE_BUDGET) return "sprites";
+  return "baked";
 }
 
 function hashIndex(count: number, x: number, y: number): number {
@@ -148,34 +130,18 @@ export function canopyScreenGap(zoom: number): number {
   return TREE_SPACING_M * (PIXELS_PER_METRE / 2) * safeZoom(zoom);
 }
 
-/** Minimum on-screen width. Bushes and trees both hold a speck; neither is dropped. */
-export function speckFloorPx(species: VegSpecies, zoom: number): number {
-  const gap = canopyScreenGap(zoom);
-  const bush = species === "bushDense" || species === "bushSparse";
-  const cap = species === "large" ? LARGE_SPECK_PX : bush ? CONFIG.view.minBushScreenPx : SMALL_SPECK_PX;
-  const fraction = species === "large" ? 0.58 : species === "bushDense" ? 0.28 : species === "bushSparse" ? 0.2 : 0.34;
-  const fitted = Math.min(cap, gap * fraction);
-  const keep = bush ? CONFIG.view.minBushScreenPx : CONFIG.view.minTreeScreenPx;
-  return Math.max(keep, fitted);
-}
-
 /**
- * World-pixel width of one crown. Above a couple of pixels this is the
- * painted crown. Below that, big trees hold at about 2 px and smaller trees
- * at about 1 px, so the whole-farm map keeps a scatter instead of going bare.
+ * World-pixel width of the painted crown. It does not grow or shrink with zoom.
+ * On screen it simply gets smaller as the camera pulls back.
  */
-export function canopyWidthPx(species: VegSpecies, scale: number, zoom: number): number {
+export function canopyWidthPx(species: VegSpecies, scale: number, _zoom: number): number {
   const jitter = Number.isFinite(scale) && scale > 0 ? scale : 1;
-  const natural = CROWN_WIDTH_M[species] * jitter * PIXELS_PER_METRE;
-  const floor = speckFloorPx(species, zoom) * jitter;
-  const z = safeZoom(zoom);
-  if (floor <= 0 || natural * z >= floor) return natural;
-  return floor / z;
+  return CROWN_WIDTH_M[species] * jitter * PIXELS_PER_METRE;
 }
 
-export function canopyDrawn(species: VegSpecies, scale: number, zoom: number): boolean {
-  const screen = canopyWidthPx(species, scale, zoom) * safeZoom(zoom);
-  return screen >= 0.5;
+/** Every crown is drawn. Zoom used to return false once the mark was under half a pixel. */
+export function canopyDrawn(_species: VegSpecies, _scale: number, _zoom: number): boolean {
+  return true;
 }
 
 function markFor(
@@ -186,26 +152,21 @@ function markFor(
   zoom: number,
 ): CanopyMark {
   const style = STYLE[species];
-  const drawn = canopyDrawn(species, scale, zoom);
-  const width = drawn ? canopyWidthPx(species, scale, zoom) : 0;
-  const screen = width * safeZoom(zoom);
-  const dot = SPECK_STYLE[species];
-  const speck = screen < 2.55;
-  const ink = speck && dot ? dot : null;
+  const width = canopyWidthPx(species, scale, zoom);
   return {
     x,
     y,
     species,
     width,
-    height: speck ? width : width * CROWN_HEIGHT_OF_WIDTH,
-    alpha: ink ? ink.alpha : style.alpha,
-    shade: ink ? ink.fill : style.shade,
-    fill: ink ? ink.fill : style.fill,
-    speck,
+    height: width * CROWN_HEIGHT_OF_WIDTH,
+    alpha: 1,
+    shade: style.shade,
+    fill: style.fill,
+    speck: false,
   };
 }
 
-/** One record per tree, at that tree's position. Undrawn marks have width 0. */
+/** One record per tree, at that tree's position, full alpha, natural crown. */
 export function treeCanopyMarks(
   trees: readonly { x: number; y: number; scale: number }[],
   zoom: number,

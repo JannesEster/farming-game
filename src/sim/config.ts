@@ -29,9 +29,9 @@ function tilesFromPrevious(previous: number): number {
 
 /**
  * Kilometres per hour for each way of getting around.
- * This build only walks. Cattle are 3.5. The farmer and a hired worker are 5.
- * Horse and bakkie figures are reserved for later upgrades. Nothing reads them yet.
- * Assumption: a stock horse at 12 km/h, a farm bakkie on a two-track at 40 km/h.
+ * Cattle are 3.5. The farmer and a hired worker are 5 on foot.
+ * A sound horse is 12. The farm bakkie on a track is 40.
+ * assumption, tune by eye, not sourced.
  */
 export const MOVEMENT_KMH = {
   footCattle: 3.5,
@@ -395,7 +395,10 @@ export type GameConfig = {
     stormStreakCap: number;
     /** assumption, tune by eye, not sourced. Camp colour wash at close zoom, 0 to 1. */
     campWashAlphaNear: number;
-    /** assumption, tune by eye, not sourced. Camp colour wash on the whole farm map, 0 to 1. */
+    /**
+     * assumption, tune by eye, not sourced. Camp colour wash on the whole farm map, 0 to 1.
+     * A tint over the sand. It must not paint the ground out.
+     */
     campWashAlphaFar: number;
     /** assumption, tune by eye, not sourced. How far high cover moves from gold toward the flush green. */
     flushCoverMix: number;
@@ -421,12 +424,36 @@ export type GameConfig = {
     minTreeScreenPx: number;
     /** assumption, tune by eye, not sourced. A bush speck never shrinks below this. */
     minBushScreenPx: number;
+    /** assumption, tune by eye, not sourced. House, sheds, and worker houses stay this tall as one cluster. */
+    minHomesteadClusterScreenPx: number;
+    /** assumption, tune by eye, not sourced. The cattle stay a visible cluster at least this wide. */
+    minHerdClusterScreenPx: number;
+    /** assumption, tune by eye, not sourced. Each windmill, solar pump, and trough stays at least this tall. */
+    minWaterKitScreenPx: number;
+    /** assumption, tune by eye, not sourced. A person or vehicle out on a job stays at least this tall. */
+    minActorScreenPx: number;
     /** assumption, tune by eye, not sourced. Below this zoom the two sandy ruts are thinner than a pixel, so the road is one thickened line. */
     twoTrackMinZoom: number;
     /** assumption, tune by eye, not sourced. That thickened road stays at least this many pixels on screen. */
     minRoadScreenPx: number;
     /** assumption, tune by eye, not sourced. A painted gate sprite is used once the opening is at least this many pixels wide. */
     gateSpriteMinScreenPx: number;
+    /**
+     * assumption, tune by eye, not sourced. Furthest camera zoom the render sweep has checked.
+     * Pinch-out never goes further than this, and never further than the whole farm with a small margin.
+     * A smaller number would be further out than that check.
+     */
+    verifiedRenderMinZoom: number;
+    /** assumption, tune by eye, not sourced. One wet-sand disc around the house, in metres. */
+    wetYardRadiusM: number;
+    /** assumption, tune by eye, not sourced. Strength of that disc. Low enough that the yard stays readable. */
+    wetYardAlpha: number;
+    /** assumption, tune by eye, not sourced. World sprites stay at least this many pixels tall. */
+    minPropScreenPx: number;
+    /** assumption, tune by eye, not sourced. Worker cottages stay at least this tall on screen. */
+    minWorkerHouseScreenPx: number;
+    /** assumption, tune by eye, not sourced. Longest edge of the baked veld texture. */
+    vegBakeMaxPx: number;
   };
   /**
    * Season aims, warnings, and the jobs that wait for the player.
@@ -941,7 +968,7 @@ export const CONFIG: GameConfig = {
     stormStreakCap: 150,
     // assumption, tune by eye, not sourced. Strong enough to read green or brown over the sand texture.
     campWashAlphaNear: 0.62,
-    campWashAlphaFar: 0.96,
+    campWashAlphaFar: 0.5,
     // assumption, tune by eye, not sourced. See GameConfig.view.flushCoverMix.
     flushCoverMix: 0.9,
     // assumption, tune by eye, not sourced. See GameConfig.view.flushMoistureMix.
@@ -963,15 +990,35 @@ export const CONFIG: GameConfig = {
     // assumption, tune by eye, not sourced. See GameConfig.view.campLabelPinScreenPx.
     campLabelPinScreenPx: 36,
     // assumption, tune by eye, not sourced. See GameConfig.view.minTreeScreenPx.
-    minTreeScreenPx: 0.95,
+    minTreeScreenPx: 2.8,
     // assumption, tune by eye, not sourced. See GameConfig.view.minBushScreenPx.
-    minBushScreenPx: 0.85,
+    minBushScreenPx: 2,
+    // assumption, tune by eye, not sourced. See GameConfig.view.minHomesteadClusterScreenPx.
+    minHomesteadClusterScreenPx: 52,
+    // assumption, tune by eye, not sourced. See GameConfig.view.minHerdClusterScreenPx.
+    minHerdClusterScreenPx: 44,
+    // assumption, tune by eye, not sourced. See GameConfig.view.minWaterKitScreenPx.
+    minWaterKitScreenPx: 18,
+    // assumption, tune by eye, not sourced. See GameConfig.view.minActorScreenPx.
+    minActorScreenPx: 20,
     // assumption, tune by eye, not sourced. See GameConfig.view.twoTrackMinZoom.
     twoTrackMinZoom: 0.18,
     // assumption, tune by eye, not sourced. See GameConfig.view.minRoadScreenPx.
     minRoadScreenPx: 2.2,
     // assumption, tune by eye, not sourced. See GameConfig.view.gateSpriteMinScreenPx.
     gateSpriteMinScreenPx: 16,
+    // assumption, tune by eye, not sourced. See GameConfig.view.verifiedRenderMinZoom.
+    verifiedRenderMinZoom: 0.003,
+    // assumption, tune by eye, not sourced. See GameConfig.view.wetYardRadiusM.
+    wetYardRadiusM: 46,
+    // assumption, tune by eye, not sourced. See GameConfig.view.wetYardAlpha.
+    wetYardAlpha: 0.2,
+    // assumption, tune by eye, not sourced. See GameConfig.view.minPropScreenPx.
+    minPropScreenPx: 2,
+    // assumption, tune by eye, not sourced. See GameConfig.view.minWorkerHouseScreenPx.
+    minWorkerHouseScreenPx: 6,
+    // assumption, tune by eye, not sourced. See GameConfig.view.vegBakeMaxPx.
+    vegBakeMaxPx: 2048,
   },
 
   play: {

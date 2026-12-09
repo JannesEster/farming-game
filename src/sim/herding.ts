@@ -223,10 +223,11 @@ export function tickReturnWalk(state: GameState, deltaMs: number, mode: TransitS
   const presence = presenceForHerder(state, walk.who);
   const tile = pointOnPath(walk.path, walk.progress);
   if (presence) {
-    const moved = stepPerson(presence, tile);
+    presence.tileX = tile.x;
+    presence.tileY = tile.y;
     presence.targetTileX = tile.x;
     presence.targetTileY = tile.y;
-    presence.walkProgress = walk.progress < 1 && moved ? 0.4 : 1;
+    presence.walkProgress = walk.progress < 1 ? 0.4 : 1;
     presence.activityLabel = walk.progress < 1 ? "Walking home" : "At the main house";
     presence.onHerdingDuty = walk.progress < 1;
     presence.atHome = walk.progress >= 1;
@@ -237,7 +238,12 @@ export function tickReturnWalk(state: GameState, deltaMs: number, mode: TransitS
 function sendHerderHome(state: GameState, who: HerderId | undefined): void {
   const presence = presenceForHerder(state, who);
   const home = who === "piet" ? workerHouseForFarmhand(state) ?? mainHouseTile(state) : mainHouseTile(state);
-  if (presence) {
+  if (!presence || !state.story || !who) {
+    if (state.story) state.story.returnWalk = null;
+    return;
+  }
+  const from = { x: presence.tileX, y: presence.tileY };
+  if (Math.hypot(home.x - from.x, home.y - from.y) < 2) {
     presence.tileX = home.x;
     presence.tileY = home.y;
     presence.targetTileX = home.x;
@@ -246,8 +252,22 @@ function sendHerderHome(state: GameState, who: HerderId | undefined): void {
     presence.onHerdingDuty = false;
     presence.atHome = true;
     presence.activityLabel = "At the main house";
+    state.story.returnWalk = null;
+    return;
   }
-  if (state.story) state.story.returnWalk = null;
+  const path = planPersonPath(state, from, home);
+  state.story.returnWalk = {
+    path,
+    progress: 0,
+    distanceKm: Math.max(pathLengthKm(path), 0.01),
+    who,
+  };
+  presence.targetTileX = home.x;
+  presence.targetTileY = home.y;
+  presence.walkProgress = 0.4;
+  presence.onHerdingDuty = true;
+  presence.atHome = false;
+  presence.activityLabel = "Walking home";
 }
 
 function holdHerdForNight(state: GameState): void {
@@ -354,7 +374,7 @@ export function syncHerderToApproach(state: GameState): void {
   const path = transit.approachPath ?? [];
   const t = transit.approachProgress ?? 0;
   const tile = path.length > 0 ? pointOnPath(path, t) : { x: presence.tileX, y: presence.tileY };
-  const moved = stepPerson(presence, tile);
+  const moved = followRoutePoint(presence, tile, usesMetreCoords(state));
   const end = path[path.length - 1] ?? tile;
   presence.targetTileX = end.x;
   presence.targetTileY = end.y;
@@ -421,7 +441,7 @@ export function syncHerderOnDrive(state: GameState, _config: GameConfig = CONFIG
   if (!standOnRoute(state, transit, tile) || !standClearsWater(state, tile)) {
     tile = pointOnPath(transit.path, behindCows ? Math.min(transit.progress, metrics.herderProgress) : metrics.herderProgress);
   }
-  const moved = stepPerson(presence, tile);
+  const moved = followRoutePoint(presence, tile, usesMetreCoords(state));
   presence.targetTileX = tile.x;
   presence.targetTileY = tile.y;
   presence.walkProgress = moved ? 0.4 : 1;
@@ -430,7 +450,21 @@ export function syncHerderOnDrive(state: GameState, _config: GameConfig = CONFIG
   presence.atHome = false;
 }
 
-/** One frame of walking. Never leaps across a tile. */
+/**
+ * On the metre ranch the route sample already moves a little each frame, so the
+ * herder stands on that sample. A 0.45 m step cap left them at the house while
+ * the drive clock ran ahead, then the sprite jumped to the herd.
+ * The old grid still steps at most one tile, so a far target cannot skip a cell.
+ */
+function followRoutePoint(presence: PersonPresence, tile: TilePoint, metre: boolean): boolean {
+  if (!metre) return stepPerson(presence, tile);
+  const dist = Math.hypot(tile.x - presence.tileX, tile.y - presence.tileY);
+  presence.tileX = tile.x;
+  presence.tileY = tile.y;
+  return dist > 0.04;
+}
+
+/** One frame of walking on the old grid. Never leaps across a tile. */
 function stepPerson(presence: PersonPresence, tile: TilePoint): boolean {
   const dx = tile.x - presence.tileX;
   const dy = tile.y - presence.tileY;

@@ -23,7 +23,8 @@ function assertGeneratedInfrastructure(state: GameState): void {
   expect(crush).toBeTruthy();
   expect(state.features.some((feature) => feature.kind === "race")).toBe(true);
   expect(state.features.some((feature) => feature.kind === "handling_roof")).toBe(true);
-  expect(state.features.some((feature) => feature.kind === "kraal")).toBe(false);
+  const kraal = state.features.find((feature) => feature.kind === "kraal");
+  expect(kraal).toBeTruthy();
   expect(cottage).toBeTruthy();
   expect(rampTouchesTrack(state)).toBe(true);
   const idAt = (x: number, y: number) =>
@@ -32,7 +33,10 @@ function assertGeneratedInfrastructure(state: GameState): void {
   expect(idAt(pens[0].x, pens[0].y)).toBe(idAt(ramp!.x, ramp!.y));
   if (usesMetreCoords(state)) {
     expect(idAt(cottage!.x, cottage!.y)).toBe(idAt(house!.x, house!.y));
-    expect(Math.hypot(cottage!.x - house!.x, cottage!.y - house!.y)).toBeLessThan(20);
+    expect(Math.hypot(cottage!.x - house!.x, cottage!.y - house!.y)).toBeGreaterThan(48);
+    expect(Math.hypot(cottage!.x - house!.x, cottage!.y - house!.y)).toBeLessThan(140);
+    expect(Math.hypot(kraal!.x - house!.x, kraal!.y - house!.y)).toBeGreaterThan(30);
+    expect(Math.hypot(kraal!.x - house!.x, kraal!.y - house!.y)).toBeLessThan(90);
     expect(Math.hypot(ramp!.x - house!.x, ramp!.y - house!.y)).toBeGreaterThan(200);
     expect(Math.hypot(ramp!.x - house!.x, ramp!.y - house!.y)).toBeLessThan(800);
     const herd = state.camps.find((camp) => camp.id === state.herd.campId);

@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { CONFIG, PREVIOUS_MAP_TILES } from "../sim/config";
 import { usesMetreCoords } from "../sim/metreFarm";
-import { bushesInRect, treesInRect, type VegPoint } from "../sim/vegetation";
+import { BUSHES_PER_M2, TREES_PER_M2, bushesInRect, treesInRect } from "../sim/vegetation";
 import { COPY, formatNad } from "../sim/format";
 import { clamp } from "../sim/math";
 import { getGameFlow } from "../integration/GameFlowService";
@@ -25,8 +25,8 @@ import {
   cutMonthlyBill,
   declineWaterRound,
   dismissWarning,
+  ensureHiredWaterWalk,
   pumpWaterRound,
-  settleHiredWaterRound,
   startWaterRound,
   suggestSale,
   type PlayerPrompt,
@@ -54,6 +54,7 @@ import {
 } from "../sim/sales";
 import { quoteSale } from "../sim/economy";
 import { maybeStartBakkieRun, tickBakkieRealtime, bakkieOnRoad } from "../sim/bakkie";
+import { activeRide, advanceJobTravel, setTravelLive } from "../sim/jobTravel";
 import { STEP3B } from "../sim/step3bConfig";
 import { planHerdPath, pointOnPath } from "../sim/path";
 import { initStoryPeople } from "../sim/story";
@@ -106,9 +107,7 @@ import {
   drawFenceGateTicks,
   drawFences,
   FENCE_CLOSE_VIEW_PX,
-  FENCE_FAR_MAX_ZOOM,
   FENCE_VIEW_BUCKET_PX,
-  FENCE_WIDE_VIEW_PX,
 } from "./fences";
 import {
   measureChipWidths,
@@ -128,27 +127,22 @@ import { resolveGroundTap, resolveHerdTap } from "./selection";
 import { isoLayout, tileCenter, tileTop, worldToTile, type IsoLayout } from "./iso";
 import { frameWaterCheck } from "./waterFrame";
 import { V2_SPRITES } from "./v2Manifest";
-import { farmMapView, liveCameraView, paintCampShapes, paintMidWater, paintSimpleRoad, paintTwoTrack, syncMetreChunks } from "./metreView";
+import { farmMapView, liveCameraView, paintCampShapes, paintSimpleRoad, paintTwoTrack, syncMetreChunks } from "./metreView";
 import {
-  CANOPY_SHADOW,
   CANOPY_TEXTURE_KEY,
   TREE_CANOPY_DEPTH,
-  TREE_DOT_GRAPHICS_MAX,
-  TREE_SPRITE_ZOOM,
-  bushCanopyMarks,
-  canopyCss,
-  canopySizeBucket,
   canopyTextureSize,
   canopyZoomBand,
   clampTreeLodRect,
   padTreeLodRect,
-  treeCanopyMarks,
   treeLodMode,
   treeLodRectCovers,
-  type CanopyMark,
   type TreeLodRect,
 } from "./treeLod";
+import { paintVegBake, plantSpeckScreenPx, type BakePlant } from "./vegBake";
+import { plantDrawState, scaleForMinScreen } from "./zoomPresence";
 import { palette } from "./palette";
+import { revealWorkerHouses } from "../sim/housing";
 import { campLabelTile, campUnderHerdMarker, offsetsForHerd } from "./herdLayout";
 import { campLabelAnchor, campNamesShown, closeViewNeedsGateTicks, herdLabelWorldScale, roadStrokeMode } from "./zoomReadability";
 import { layoutAnimals } from "./animalLayout";
@@ -159,7 +153,6 @@ import { boundsVisible, chunkCoordsForTile } from "./terrain";
 import { bakeTerrainChunk } from "./groundLayer";
 import { placeGateSprites } from "./fenceDecor";
 import {
-  COW_LOD_ZOOM,
   cattleDisplayScale,
   scaleToSpanMetres,
   cattleSpriteForCoat,
@@ -191,7 +184,6 @@ import {
   CAMELTHORN_LARGE_METRES,
   CAMP_GATE_METRES,
   COW_LENGTH_METRES,
-  COW_SHOULDER_METRES,
   cowDisplayPx,
   COTTAGE_WIDTH_METRES,
   FARMHOUSE_WIDTH_METRES,
@@ -302,6 +294,7 @@ export class FarmScene extends Phaser.Scene {
   private vegDots: Phaser.GameObjects.Graphics | null = null;
   private vegLodImage: Phaser.GameObjects.Image | null = null;
   private vegLodSerial = 0;
+  private vegInk = new Map<string, string>();
   private vegCover: (TreeLodRect & { band: string; bucket: number }) | null = null;
   private vegKey = "";
   private hud!: Hud;
@@ -323,6 +316,10 @@ export class FarmScene extends Phaser.Scene {
   private mode: SpeedMode = "x1";
   private openingRefits = 10;
   private playerNudgedCamera = false;
+  private travelCameraLatched = false;
+  private followRepairId = "";
+  private captureHoldTravel = false;
+  private captureStickFarmhand = false;
   private openingFencePoint: { x: number; y: number } | null = null;
   private promptPaused = false;
   private heldSpeed: SpeedMode | null = null;
@@ -336,6 +333,7 @@ export class FarmScene extends Phaser.Scene {
   private captureHideCattle = false;
   private captureLightingHour: number | null = null;
   private captureFreezeClock = false;
+  private captureLockZoom = false;
   private captureSkipCowCull = false;
   private captureHoldTransit = false;
   private selected = false;
@@ -372,6 +370,7 @@ export class FarmScene extends Phaser.Scene {
   private captureFollow: { x: number; y: number; zoom: number } | null = null;
   private captureWhy = "";
   private captureHideStaff = false;
+  private captureHideCottages = false;
   private reviewDriveZoom: number | null = null;
   private captureScaleLineup = false;
   private scaleReferenceSprites: Phaser.GameObjects.Image[] = [];
@@ -416,6 +415,7 @@ export class FarmScene extends Phaser.Scene {
 
   preload(): void {
     preloadV2(this.load);
+    this.load.image("painted-kraal", `${import.meta.env.BASE_URL}sprites/kraal.png`);
   }
 
   create(): void {
@@ -475,9 +475,10 @@ export class FarmScene extends Phaser.Scene {
     } else {
       this.paintGroundProcedural();
     }
+    revealWorkerHouses(this.state);
     this.paintProps();
     this.paintLabels();
-    this.wetShade = this.add.graphics().setScrollFactor(0).setDepth(3.5);
+    this.wetShade = this.add.graphics().setDepth(0.16);
     this.fences = this.add.graphics().setDepth(4);
     this.redrawFences();
     this.ring = this.add.graphics().setDepth(9);
@@ -1287,6 +1288,75 @@ export class FarmScene extends Phaser.Scene {
         return { scrollX: camera.scrollX, scrollY: camera.scrollY, zoom: camera.zoom };
       },
       centerOnHerd: () => this.focusOnHerd(),
+      people: () => ({
+        farmer: this.state.story?.farmerPresence ?? null,
+        farmhand: this.state.story?.farmhandPresence ?? null,
+        transitPhase: this.state.herd.transit?.phase ?? null,
+        transitProgress: this.state.herd.transit?.progress ?? null,
+        approachProgress: this.state.herd.transit?.approachProgress ?? null,
+        herder: this.state.herd.transit?.herder ?? null,
+      }),
+      focusTile: (x: number, y: number, zoom: number) => {
+        const at = tileCenter(x, y, this.layout, this.groundTileW, this.groundTileH);
+        this.capturePin = null;
+        this.captureFollow = null;
+        this.captureLockZoom = false;
+        this.playerNudgedCamera = true;
+        this.openingRefits = 0;
+        this.cameras.main.setZoom(clampZoom(zoom, this.minZoom, this.maxZoom));
+        this.cameras.main.centerOn(at.x, at.y);
+        this.clampScroll();
+        return { x: at.x, y: at.y, zoom: this.cameras.main.zoom };
+      },
+      actorDebug: () => {
+        const camera = this.cameras.main;
+        const view = camera.worldView;
+        const hand = this.farmhandSprite;
+        const bakkie = this.yardBakkie;
+        const presence = this.state.story?.farmhandPresence;
+        const foot = presence
+          ? tileCenter(presence.tileX, presence.tileY, this.layout, this.groundTileW, this.groundTileH)
+          : null;
+        return {
+          zoom: Math.round(camera.zoom * 1000) / 1000,
+          layout: { w: Math.round(this.layout.width), h: Math.round(this.layout.height) },
+          scroll: { x: Math.round(camera.scrollX), y: Math.round(camera.scrollY) },
+          follow: this.captureFollow
+            ? { x: Math.round(this.captureFollow.x), y: Math.round(this.captureFollow.y), z: this.captureFollow.zoom }
+            : null,
+          view: { x: Math.round(view.x), y: Math.round(view.y), r: Math.round(view.right), b: Math.round(view.bottom) },
+          foot: foot ? { x: Math.round(foot.x), y: Math.round(foot.y) } : null,
+          hand: hand
+            ? { vis: hand.visible, x: Math.round(hand.x), y: Math.round(hand.y), h: Math.round(hand.displayHeight * camera.zoom) }
+            : null,
+          bakkie: bakkie
+            ? { vis: bakkie.visible, x: Math.round(bakkie.x), y: Math.round(bakkie.y), h: Math.round(bakkie.displayHeight * camera.zoom) }
+            : null,
+        };
+      },
+      holdTravel: (on: boolean) => {
+        this.captureHoldTravel = on;
+        this.captureFreezeClock = on;
+        this.captureStickFarmhand = on;
+      },
+      beginTrackedJob: (job: "fix_fences" | "fill_lick" | "check_water") => {
+        hireFarmhand(this.state);
+        for (const id of ["check_water", "move_herd_help", "fill_lick", "fix_fences"] as const) {
+          setWorkPriority(this.state, id, id === job ? 3 : 0);
+        }
+        if (this.state.story) this.state.story.jobTravel = null;
+        tickFarmhandWorld(this.state);
+        this.placeFarmhand();
+        const hand = this.state.story?.farmhandPresence;
+        const trip = this.state.story?.jobTravel;
+        return {
+          label: hand?.activityLabel ?? "",
+          x: hand ? Math.round(hand.tileX) : null,
+          y: hand ? Math.round(hand.tileY) : null,
+          lengthM: Math.round(trip?.lengthM ?? 0),
+          who: trip?.who ?? null,
+        };
+      },
       setZoom: (zoom: number) => {
         this.cameras.main.setZoom(clampZoom(zoom, this.minZoom, this.maxZoom));
         this.clampScroll();
@@ -1938,6 +2008,10 @@ export class FarmScene extends Phaser.Scene {
       prepareHomesteadCapture: () => this.prepareHomesteadCapture(),
       prepareYearFeelCapture: (mode: string) => this.prepareYearFeelCapture(mode),
       prepareZoomReadCapture: (level: string) => this.prepareZoomReadCapture(level),
+      frameZoomSweep: (focus: "homestead" | "herd", zoom: number, rain: boolean) => this.frameZoomSweep(focus, zoom, rain),
+      frameFarWorker: () => this.frameFarWorker(),
+      frameWorkerHouses: (phase: "before" | "after", level: "close" | "far") => this.frameWorkerHouses(phase, level),
+      sampleJobTravel: (mark: number) => this.sampleJobTravel(mark),
       prepareHomesteadAtDefaultZoom: () => this.prepareHomesteadAtDefaultZoom(),
       prepareRoadWideCapture: () => this.prepareRoadWideCapture(),
       prepareFenceLineCapture: () => this.prepareFenceLineCapture(),
@@ -2224,6 +2298,7 @@ export class FarmScene extends Phaser.Scene {
       this.syncHerdLocator();
       return;
     }
+    setTravelLive(this.visibilityCatchMs <= 0);
     this.pumpWaterRound(delta);
     this.syncPlayerPrompt();
     this.presentQueuedCard();
@@ -2332,6 +2407,7 @@ export class FarmScene extends Phaser.Scene {
         this.persist();
       }
       tickBakkieRealtime(this.state, delta, spd);
+      if (!this.captureHoldTravel) advanceJobTravel(this.state, delta);
       tickCutOutRealtime(this.state, delta, this.mode);
       tickEscapeWanderRealtime(this.state, delta, spd);
     }
@@ -2343,6 +2419,7 @@ export class FarmScene extends Phaser.Scene {
     this.placeFarmer();
     this.syncDepth2Art();
     this.frameWaterRound();
+    this.followRepairCamera();
     this.refreshCampLabelScale();
     this.cullProps();
     this.syncGroundFill();
@@ -2354,6 +2431,7 @@ export class FarmScene extends Phaser.Scene {
     }
     this.syncHerdLocator();
     if (this.captureFollow) {
+      this.panVel = null;
       const camera = this.cameras.main;
       camera.setZoom(this.captureFollow.zoom);
       camera.centerOn(this.captureFollow.x, this.captureFollow.y);
@@ -2364,7 +2442,20 @@ export class FarmScene extends Phaser.Scene {
       this.capturePin.y = this.horseSprite.y - 24;
     }
     if (this.capturePin) this.applyCapturePin();
-    else this.applyPanInertia(delta);
+    else if (!this.captureFollow) this.applyPanInertia(delta);
+    if (this.captureStickFarmhand && this.farmhandSprite) {
+      this.panVel = null;
+      const camera = this.cameras.main;
+      const zoom = clampZoom(1.15, this.minZoom, this.maxZoom);
+      camera.setZoom(zoom);
+      camera.centerOn(this.farmhandSprite.x, this.farmhandSprite.y - 10);
+      this.farmhandSprite.setVisible(true);
+      if (this.yardBakkie) {
+        this.yardBakkie.setVisible(true);
+        this.yardBakkie.setPosition(this.farmhandSprite.x, this.farmhandSprite.y);
+      }
+    }
+    this.quietCaptureChrome();
     this.drawWetShade();
     this.drawRain(time);
     this.drawRing();
@@ -2469,6 +2560,11 @@ export class FarmScene extends Phaser.Scene {
       dismissLabel: text(this.state, "later"),
       onRepair: () => {
         const res = repairBreak(this.state, breakId);
+        this.playerNudgedCamera = false;
+        this.followRepairId = "";
+        this.placeFarmer();
+        this.placeFarmhand();
+        this.followRepairCamera();
         this.syncDepth2Art();
         this.hud.setHint(res.message);
         this.syncHud();
@@ -2530,7 +2626,6 @@ export class FarmScene extends Phaser.Scene {
 
   private setSpeed(mode: SpeedMode): void {
     this.mode = mode;
-    if (mode === "pause") this.bank = 0;
     this.hud.setSpeed(mode);
     if (mode === "x3") getGameFlow().notifySim("speedFast");
     if (this.state.clock) this.state.clock.speed = speedMultiplier(mode);
@@ -2622,60 +2717,45 @@ export class FarmScene extends Phaser.Scene {
   }
 
   /**
-   * Painted trees up close. Further out, the same trunks are canopy marks:
-   * vector circles while the view is small, one baked texture when it is not.
-   * Nothing is dropped as the camera pulls back, including the whole-farm map.
+   * Painted sprites while the view is modest. Wider views bake those same
+   * sprites into one texture. Zoom does not drop or recolour a plant.
    */
   private syncVegetation(zoom: number): void {
     if (!this.metre) return;
-    // Screen corners past the property would otherwise miss the cached rect and rebake every frame.
     const bounds = clampTreeLodRect(this.viewMetres(), this.state.width, this.state.height, 8);
-    if (zoom >= TREE_SPRITE_ZOOM) {
-      const key = `s:${Math.round(bounds.minX / 8)}:${Math.round(bounds.minY / 8)}:${Math.round(bounds.maxX / 8)}:${Math.round(bounds.maxY / 8)}:${Math.round(zoom * 40)}`;
+    const area = Math.max(0, bounds.maxX - bounds.minX) * Math.max(0, bounds.maxY - bounds.minY);
+    const estimate = area * (TREES_PER_M2 + BUSHES_PER_M2);
+    if (treeLodMode(zoom, estimate) === "sprites") {
+      const key = `s:${Math.round(bounds.minX / 8)}:${Math.round(bounds.minY / 8)}:${Math.round(bounds.maxX / 8)}:${Math.round(bounds.maxY / 8)}`;
       if (key === this.vegKey && this.vegCover === null) return;
-      if (key !== this.vegKey) {
-        const trees: Array<VegPoint & { kind: "tree" | "bush" }> = treesInRect(
-          this.state,
-          bounds.minX,
-          bounds.minY,
-          bounds.maxX,
-          bounds.maxY,
-        ).map((point) => ({ ...point, kind: "tree" as const }));
-        const bushes: Array<VegPoint & { kind: "tree" | "bush" }> = bushesInRect(
-          this.state,
-          bounds.minX,
-          bounds.minY,
-          bounds.maxX,
-          bounds.maxY,
-        ).map((point) => ({ ...point, kind: "bush" as const }));
-        const all = trees.concat(bushes);
+      const plants = this.plantsInRect(bounds);
+      if (treeLodMode(zoom, plants.length) === "sprites") {
         this.vegKey = key;
-        if (treeLodMode(zoom, all.length) === "sprites") {
-          this.hideCanopyLod();
-          this.syncVegSprites(all);
-          return;
-        }
+        this.hideCanopyLod();
+        this.syncVegSprites(plants);
+        return;
       }
-    } else {
-      this.vegKey = "";
     }
+    this.vegKey = "";
     const band = canopyZoomBand(zoom);
-    const bucket = canopySizeBucket(zoom);
-    if (this.vegCover && this.vegCover.band === band && this.vegCover.bucket === bucket && treeLodRectCovers(this.vegCover, bounds)) {
-      return;
-    }
+    const speck = Math.round(plantSpeckScreenPx("tree", zoom) * 10);
+    if (this.vegCover && this.vegCover.band === band && this.vegCover.bucket === speck && treeLodRectCovers(this.vegCover, bounds)) return;
     const padded = clampTreeLodRect(padTreeLodRect(bounds), this.state.width, this.state.height);
-    const marks = treeCanopyMarks(
-      treesInRect(this.state, padded.minX, padded.minY, padded.maxX, padded.maxY),
-      zoom,
-    );
-    marks.push(
-      ...bushCanopyMarks(bushesInRect(this.state, padded.minX, padded.minY, padded.maxX, padded.maxY), zoom),
-    );
+    const plants = this.plantsInRect(padded);
     this.releaseVegSprites();
-    const drawn = marks.reduce((count, mark) => count + (mark.width > 0 ? 1 : 0), 0);
-    const baked = drawn > TREE_DOT_GRAPHICS_MAX ? this.bakeCanopyTexture(padded, marks) : this.bakeCanopyGraphics(marks);
-    if (baked) this.vegCover = { ...padded, band, bucket };
+    if (this.bakeSpriteCanopy(padded, plants)) this.vegCover = { ...padded, band, bucket: speck };
+  }
+
+  private plantsInRect(bounds: TreeLodRect): BakePlant[] {
+    const trees: BakePlant[] = treesInRect(this.state, bounds.minX, bounds.minY, bounds.maxX, bounds.maxY).map((point) => ({
+      ...point,
+      kind: "tree" as const,
+    }));
+    const bushes: BakePlant[] = bushesInRect(this.state, bounds.minX, bounds.minY, bounds.maxX, bounds.maxY).map((point) => ({
+      ...point,
+      kind: "bush" as const,
+    }));
+    return trees.concat(bushes);
   }
 
   private hideCanopyLod(): void {
@@ -2715,13 +2795,14 @@ export class FarmScene extends Phaser.Scene {
     return { minX, minY, maxX, maxY };
   }
 
-  private syncVegSprites(all: Array<VegPoint & { kind: "tree" | "bush" }>): void {
+  private syncVegSprites(all: BakePlant[]): void {
     const starter = this.textures.exists(v2Key("tree-camelthorn-large.png"))
       ? v2Key("tree-camelthorn-large.png")
       : SPRITE_KEYS.camelthorn1;
     while (this.vegSprites.length < all.length) {
       this.vegSprites.push(this.add.image(0, 0, starter).setVisible(false));
     }
+    const zoom = this.cameras.main.zoom;
     for (let i = 0; i < this.vegSprites.length; i += 1) {
       const sprite = this.vegSprites[i];
       const item = all[i];
@@ -2729,68 +2810,28 @@ export class FarmScene extends Phaser.Scene {
         sprite.setVisible(false);
         continue;
       }
-      const posed =
-        item.kind === "tree" || item.kind === "bush"
-          ? vegetationPose(item.kind, item.x, item.y, item.scale)
-          : null;
-      const def = posed ?? propSpriteForKind(item.kind, item.x, item.y, item.scale);
-      if (!this.textures.exists(def.key)) {
+      const drawn = plantDrawState(item.kind, item.x, item.y, item.scale, zoom);
+      const posed = vegetationPose(item.kind, item.x, item.y, drawn.scale);
+      const def = posed ?? propSpriteForKind(item.kind, item.x, item.y, drawn.scale);
+      if (!drawn.visible || !this.textures.exists(def.key)) {
         sprite.setVisible(false);
         continue;
       }
       const at = tileCenter(item.x, item.y, this.layout, this.groundTileW, this.groundTileH);
+      sprite.setTexture(def.key).setOrigin(def.originX, def.originY).setPosition(at.x, at.y);
+      const frame = Math.max(1, sprite.height);
       sprite
-        .setTexture(def.key)
-        .setOrigin(def.originX, def.originY)
-        .setScale(def.scale)
-        .setPosition(at.x, at.y)
+        .setScale(scaleForMinScreen(def.scale, frame, zoom, CONFIG.view.minPropScreenPx))
         .setDepth(8 + at.y * 0.04)
         .setData("featureKind", item.kind)
-        .setAlpha(1)
+        .setAlpha(drawn.alpha)
         .setVisible(true);
     }
   }
 
-  private placeCanopyMarks(marks: readonly CanopyMark[]): Array<{ mark: CanopyMark; x: number; y: number }> {
-    const placed = [];
-    for (const mark of marks) {
-      if (mark.width <= 0) continue;
-      const at = tileCenter(mark.x, mark.y, this.layout, this.groundTileW, this.groundTileH);
-      placed.push({ mark, x: at.x, y: at.y });
-    }
-    placed.sort((a, b) => a.y - b.y);
-    return placed;
-  }
-
-  private bakeCanopyGraphics(marks: readonly CanopyMark[]): boolean {
-    this.vegLodImage?.setVisible(false);
-    if (!this.vegDots) this.vegDots = this.add.graphics().setDepth(TREE_CANOPY_DEPTH);
-    const graphics = this.vegDots;
-    graphics.clear();
-    for (const { mark, x, y } of this.placeCanopyMarks(marks)) {
-      if (mark.speck) {
-        graphics.fillStyle(mark.fill, mark.alpha);
-        graphics.fillCircle(x, y, mark.width / 2);
-        continue;
-      }
-      const shadowW = mark.width * 1.05;
-      const shadowH = Math.max(1.5, mark.height * 0.42);
-      graphics.fillStyle(CANOPY_SHADOW, mark.alpha * 0.34);
-      graphics.fillEllipse(x + mark.width * 0.08, y + shadowH * 0.2, shadowW, shadowH, 16);
-      const cy = y - mark.height * 0.72;
-      graphics.fillStyle(mark.shade, mark.alpha);
-      graphics.fillEllipse(x, cy, mark.width, mark.height, 24);
-      graphics.fillStyle(mark.fill, Math.min(0.92, mark.alpha + 0.06));
-      graphics.fillEllipse(x - mark.width * 0.08, cy - mark.height * 0.14, mark.width * 0.58, mark.height * 0.5, 16);
-    }
-    graphics.setVisible(true);
-    return true;
-  }
-
-  /** One image for a wide view, so the phone is not filling thousands of crowns every frame. */
-  private bakeCanopyTexture(bounds: TreeLodRect, marks: readonly CanopyMark[]): boolean {
-    const placed = this.placeCanopyMarks(marks);
-    const reach = placed.reduce((max, item) => Math.max(max, item.mark.width), 8);
+  /** One image of the real sprites in view, so a wide zoom is not thousands of objects. */
+  private bakeSpriteCanopy(bounds: TreeLodRect, plants: readonly BakePlant[]): boolean {
+    const reach = 96;
     const corners = [
       tileCenter(bounds.minX, bounds.minY, this.layout, this.groundTileW, this.groundTileH),
       tileCenter(bounds.maxX, bounds.minY, this.layout, this.groundTileW, this.groundTileH),
@@ -2811,47 +2852,32 @@ export class FarmScene extends Phaser.Scene {
     minWY -= reach;
     maxWX += reach;
     maxWY += reach;
-    const size = canopyTextureSize(maxWX - minWX, maxWY - minWY);
+    const size = canopyTextureSize(maxWX - minWX, maxWY - minWY, CONFIG.view.vegBakeMaxPx);
     const canvas = document.createElement("canvas");
     canvas.width = size.width;
     canvas.height = size.height;
     const ctx = canvas.getContext("2d");
     if (!ctx) return false;
-    const ellipse = (x: number, y: number, w: number, h: number, colour: number, alpha: number) => {
-      const rx = (w * size.scale) / 2;
-      const ry = (h * size.scale) / 2;
-      if (alpha <= 0 || rx <= 0 || ry <= 0) return;
-      ctx.fillStyle = canopyCss(colour);
-      if (rx < 0.5 || ry < 0.5) {
-        ctx.globalAlpha = alpha;
-        ctx.fillRect((x - minWX) * size.scale, (y - minWY) * size.scale, 1, 1);
-        return;
-      }
-      ctx.globalAlpha = alpha;
-      ctx.beginPath();
-      ctx.ellipse((x - minWX) * size.scale, (y - minWY) * size.scale, rx, ry, 0, 0, Math.PI * 2);
-      ctx.fill();
-    };
-    let speckCount = 0;
-    for (const { mark, x, y } of placed) {
-      if (mark.speck) {
-        speckCount += 1;
-        ellipse(x, y, mark.width, mark.height, mark.fill, mark.alpha);
-        continue;
-      }
-      const shadowW = mark.width * 1.05;
-      const shadowH = Math.max(1.5, mark.height * 0.42);
-      ellipse(x + mark.width * 0.08, y + shadowH * 0.2, shadowW, shadowH, CANOPY_SHADOW, mark.alpha * 0.34);
-      const cy = y - mark.height * 0.72;
-      ellipse(x, cy, mark.width, mark.height, mark.shade, mark.alpha);
-      ellipse(x - mark.width * 0.08, cy - mark.height * 0.14, mark.width * 0.58, mark.height * 0.5, mark.fill, Math.min(0.92, mark.alpha + 0.06));
-    }
-    ctx.globalAlpha = 1;
+    const stats = paintVegBake(
+      ctx,
+      this.textures,
+      plants,
+      this.layout,
+      this.groundTileW,
+      this.groundTileH,
+      minWX,
+      minWY,
+      size.scale,
+      this.vegInk,
+      this.cameras.main.zoom,
+    );
+    if (stats.drew === 0 && plants.length > 0) return false;
     const key = `${CANOPY_TEXTURE_KEY}-${this.vegLodSerial}`;
     this.vegLodSerial += 1;
     this.textures.addCanvas(key, canvas);
-    const speckTexture = placed.length > 0 && speckCount > placed.length * 0.6;
-    this.textures.get(key).setFilter(speckTexture ? Phaser.Textures.FilterMode.NEAREST : Phaser.Textures.FilterMode.LINEAR);
+    this.textures.get(key).setFilter(
+      stats.inkStamps > stats.imageStamps ? Phaser.Textures.FilterMode.NEAREST : Phaser.Textures.FilterMode.LINEAR,
+    );
     const previous = this.vegLodImage?.texture.key;
     const worldW = Math.max(1, maxWX - minWX);
     const worldH = Math.max(1, maxWY - minWY);
@@ -2861,13 +2887,14 @@ export class FarmScene extends Phaser.Scene {
       this.vegLodImage.setTexture(key).setPosition(minWX, minWY);
     }
     if (previous && previous !== key && this.textures.exists(previous)) this.textures.remove(previous);
-    this.vegLodImage.setDisplaySize(worldW, worldH).setVisible(true);
-    // camera.cull reads width and height, not the scaled frame. Match that box to the quad.
+    this.vegLodImage.setDisplaySize(worldW, worldH).setVisible(true).setAlpha(1);
     this.vegLodImage.setSize(worldW, worldH);
     this.vegDots?.clear();
     this.vegDots?.setVisible(false);
     return true;
   }
+
+
 
   private syncMetreFrame(): void {
     const camera = this.cameras.main;
@@ -2891,11 +2918,7 @@ export class FarmScene extends Phaser.Scene {
         );
       } else this.roadGraphics.clear();
     }
-    if (this.midMarks) {
-      const mid = this.metre && zoom >= 0.02 && zoom < CONFIG.view.twoTrackMinZoom && !farmMapView(this);
-      if (mid) paintMidWater(this.midMarks, this.state, this.layout, this.groundTileW, this.groundTileH, zoom);
-      else this.midMarks.clear();
-    }
+    if (this.midMarks) this.midMarks.clear();
     syncMetreChunks(this, this.layout, this.groundTileW, this.groundTileH, this.metreChunks, zoom);
     this.drawWetShade();
     this.syncVegetation(zoom);
@@ -2944,10 +2967,7 @@ export class FarmScene extends Phaser.Scene {
       label.setPosition(place.x, place.y);
     }
     this.syncHerdMarker();
-    if (zoom < 0.12) {
-      for (const cow of this.cows) cow.setVisible(false);
-      for (const shadow of this.cowShadows) shadow?.setVisible(false);
-    }
+    this.markHerdCluster(this.herdClusterBoost(this.herdOffsets));
     this.redrawFences();
   }
 
@@ -3368,11 +3388,10 @@ export class FarmScene extends Phaser.Scene {
     const paintedFence = v2Ready(this.textures);
     const live = this.metre ? liveCameraView(this) : null;
     const viewW = live?.width ?? 0;
-    const closeEnough = !live || viewW < FENCE_CLOSE_VIEW_PX;
-    const viewWide = Boolean(live && viewW > FENCE_WIDE_VIEW_PX);
-    const farFence = Boolean(this.metre && zoom < FENCE_FAR_MAX_ZOOM);
+    const closeFence = Boolean(live && viewW < FENCE_CLOSE_VIEW_PX);
+    const vectorFence = Boolean(this.metre && !closeFence);
     const viewKey = live ? `${Math.round(live.x / FENCE_VIEW_BUCKET_PX)}:${Math.round(live.y / FENCE_VIEW_BUCKET_PX)}` : "0";
-    const sig = `${herdCamp}:${this.selected ? 1 : 0}:${paintedFence ? 1 : 0}:${Math.round(zoom * 50)}:${viewKey}:${closeEnough ? 1 : 0}:${viewWide ? 1 : 0}:${farFence ? 1 : 0}`;
+    const sig = `${herdCamp}:${this.selected ? 1 : 0}:${paintedFence ? 1 : 0}:${Math.round(zoom * 50)}:${viewKey}:${closeFence ? 1 : 0}:${vectorFence ? 1 : 0}`;
     if (sig === this.fenceSig) return;
     this.fenceSig = sig;
     this.fenceGates.forEach((gate) => gate.destroy());
@@ -3380,26 +3399,24 @@ export class FarmScene extends Phaser.Scene {
     this.fenceArt.forEach((sprite) => sprite.destroy());
     this.fenceArt = [];
     const segments = collectFenceSegments(this.state, this.layout, herdCamp, this.selected);
-    const closeFence = Boolean(live && viewW < FENCE_CLOSE_VIEW_PX);
-    const midFence = Boolean(this.metre && live && !closeFence && zoom >= FENCE_FAR_MAX_ZOOM && zoom < 0.2);
     const gateScreen = CAMP_GATE_METRES * PIXELS_PER_METRE * Math.max(zoom, 0.0004);
-    const gateSprites = paintedFence && !farFence && gateScreen >= CONFIG.view.gateSpriteMinScreenPx;
+    const gateSprites = paintedFence && gateScreen >= CONFIG.view.gateSpriteMinScreenPx;
     if (closeFence && paintedFence) {
       this.fences.clear();
       if (closeViewNeedsGateTicks(closeFence, paintedFence, gateSprites)) {
         drawFenceGateTicks(this.fences, segments, zoom);
       }
-    } else if (farFence) drawFarFences(this.fences, segments, zoom);
-    else drawFences(this.fences, segments, zoom, { posts: !paintedFence && !this.metre, single: midFence, gates: !gateSprites });
+    } else if (vectorFence) drawFarFences(this.fences, segments, zoom);
+    else drawFences(this.fences, segments, zoom, { posts: true, single: false, gates: !gateSprites });
     if (paintedFence) {
       this.fenceArt = placeV2Fences(this, segments, {
-        maxPosts: this.metre && zoom < 0.08 ? 0 : 240,
+        maxPosts: vectorFence ? 0 : 8000,
         view: live ? { x: live.x, y: live.y, right: live.right, bottom: live.bottom } : undefined,
-        gatesOnly: midFence || farFence,
+        gatesOnly: vectorFence,
         drawGates: gateSprites,
         zoom,
       });
-    } else if (!midFence && !farFence) this.fenceGates = placeGateSprites(this, segments, this.paintedSprites);
+    } else this.fenceGates = placeGateSprites(this, segments, this.paintedSprites);
   }
 
   private syncHerdFromSim(): void {
@@ -3477,10 +3494,29 @@ export class FarmScene extends Phaser.Scene {
     return false;
   }
 
-  /** Cows smaller than this on screen become a blob and a head count. */
+  /** The herd stays the cattle sprites at every zoom. A blob used to replace them. */
   private herdIsAMarker(): boolean {
-    if (this.captureHideCattle || this.captureHideHerdLabel) return false;
-    return cowDisplayPx() * this.cameras.main.zoom < CONFIG.view.herdMarkerBelowCowPx;
+    return false;
+  }
+
+  /** When the cattle would shrink away, keep a brown cluster under the label. */
+  private markHerdCluster(_boost: number): void {
+    const blob = this.herdBlob;
+    if (!blob) return;
+    const cowScreen = 48 * Math.max(this.cameras.main.zoom, 0.0004);
+    const show = cowScreen < 3 && !this.captureHideCattle && this.herdOffsets.length > 0;
+    blob.clear();
+    blob.setVisible(show);
+    if (!show) return;
+    const centre = this.mobCenter();
+    const zoom = Math.max(this.cameras.main.zoom, 0.0004);
+    const rx = (CONFIG.view.minHerdClusterScreenPx * 0.5) / zoom;
+    const ry = rx * 0.66;
+    blob.fillStyle(0x6a3a22, 0.96);
+    blob.fillEllipse(centre.x, centre.y + ry * 0.15, rx * 2, ry * 2);
+    blob.lineStyle(2.4 / zoom, 0xf6e7c1, 1);
+    blob.strokeEllipse(centre.x, centre.y + ry * 0.15, rx * 2, ry * 2);
+    blob.setDepth(8900);
   }
 
   private syncHerdMarker(): void {
@@ -3488,10 +3524,7 @@ export class FarmScene extends Phaser.Scene {
     const show = this.herdIsAMarker();
     this.herdMarker.setVisible(show);
     if (this.herdMarker.input) this.herdMarker.input.enabled = show;
-    if (!this.herdBlob) return;
-    this.herdBlob.clear();
-    this.herdBlob.setVisible(show);
-    if (!show) return;
+    if (!this.herdBlob || !show) return;
     const centre = this.cowCentreWorld();
     const zoom = Math.max(this.cameras.main.zoom, 0.0004);
     const rx = 20 / zoom;
@@ -3510,10 +3543,12 @@ export class FarmScene extends Phaser.Scene {
     this.herdLabel.setText(`${this.state.herd.headCount} head`);
     this.herdLabel.setScale(herdLabelWorldScale(this.cameras.main.zoom));
     this.herdLabel.setVisible(!this.selected && !this.captureHideHerdLabel && !this.herdIsAMarker());
+    const boost = this.herdClusterBoost(this.herdOffsets);
     let top = this.herdVisual.y;
-    for (const offset of this.herdOffsets) top = Math.min(top, this.herdVisual.y + offset.y);
+    for (const offset of this.herdOffsets) top = Math.min(top, this.herdVisual.y + offset.y * boost);
     const center = this.mobCenter();
-    this.herdLabel.setPosition(center.x, top - 16);
+    this.herdLabel.setPosition(center.x, top - 10 / Math.max(this.cameras.main.zoom, 0.0004));
+    this.markHerdCluster(boost);
     const tile = worldToTile(
       this.herdVisual.x,
       this.herdVisual.y,
@@ -3534,6 +3569,9 @@ export class FarmScene extends Phaser.Scene {
       this.groundTileW,
       this.groundTileH,
     );
+    this.playerNudgedCamera = true;
+    this.openingRefits = 0;
+    this.capturePin = null;
     this.jumpCameraTo(foot.x, foot.y, true);
     const camera = this.cameras.main;
     const targetScreenPx = 46;
@@ -3542,7 +3580,9 @@ export class FarmScene extends Phaser.Scene {
     camera.setZoom(zoom);
     camera.centerOn(foot.x, foot.y - 8);
     this.clampScroll();
+    this.captureFollow = { x: foot.x, y: foot.y - 8, zoom: camera.zoom };
     this.placeFarmhand();
+    this.syncBakkieVisual();
     return this.countFarmhandInView() >= 1 && this.farmhandScreenHeightPx() >= 30;
   }
 
@@ -3587,6 +3627,7 @@ export class FarmScene extends Phaser.Scene {
       sprite.setScale(scale);
     }
     sprite.setPosition(foot.x, foot.y + bob);
+    this.holdActor(sprite);
     sprite.setDepth(8 + foot.y * 0.04 + 0.45);
     lastPos.x = foot.x;
     lastPos.y = foot.y;
@@ -3743,26 +3784,37 @@ export class FarmScene extends Phaser.Scene {
 
   private appendMissingWorkerCottages(): void {
     const placed = new Set(
-      this.workerCottageSprites.map((s) => `${Math.round(s.x)}_${Math.round(s.y)}`),
+      this.workerCottageSprites.map((sprite) => `${sprite.getData("tileX")},${sprite.getData("tileY")}`),
     );
-    for (const place of workerCottagePlacements(this.state.features)) {
-      const center = tileCenter(place.tileX, place.tileY, this.layout, this.groundTileW, this.groundTileH);
-      const footX = center.x + place.offsetX;
-      const footY = center.y + place.offsetY;
-      const key = `${Math.round(footX)}_${Math.round(footY)}`;
+    for (const feature of this.state.features) {
+      if (feature.kind !== "worker_house") continue;
+      const key = `${feature.x},${feature.y}`;
       if (placed.has(key)) continue;
-      if (!this.textures.exists(place.key)) continue;
-      const image = this.add
-        .image(footX, footY, place.key)
-        .setOrigin(place.originX, place.originY)
-        .setScale(place.scale)
-        .setDepth(8.5 + footY * 0.04);
-      this.propSprites.push(image);
-      this.workerCottageSprites.push(image);
-      const glow = this.add.graphics().setDepth(image.depth - 0.1);
-      this.workerCottageLights.push(glow);
+      const image = this.placeWorkerCottage(feature.x, feature.y);
+      if (!image) continue;
       placed.add(key);
     }
+  }
+
+  /** The cottage that was bought. v2 art when it is loaded, otherwise the painted sheet. */
+  private placeWorkerCottage(tileX: number, tileY: number): Phaser.GameObjects.Image | null {
+    const at = tileCenter(tileX, tileY, this.layout, this.groundTileW, this.groundTileH);
+    const v2 = v2Ready(this.textures) ? referencePose("bldg-worker-cottage.png") : null;
+    const key = v2?.key ?? SPRITE_KEYS.workerHouse;
+    if (!this.textures.exists(key)) return null;
+    const image = this.add
+      .image(at.x, at.y, key)
+      .setOrigin(v2?.originX ?? 0.5, v2?.originY ?? 0.92)
+      .setScale(v2?.scale ?? uniformScale(128, COTTAGE_WIDTH_METRES))
+      .setDepth(8.6 + at.y * 0.04);
+    image.setData("featureKind", "worker_house");
+    image.setData("tileX", tileX);
+    image.setData("tileY", tileY);
+    this.propSprites.push(image);
+    this.workerCottageSprites.push(image);
+    const glow = this.add.graphics().setDepth(image.depth - 0.1);
+    this.workerCottageLights.push(glow);
+    return image;
   }
 
   private workerCottageSpriteBoundsInView(): boolean {
@@ -4974,6 +5026,15 @@ export class FarmScene extends Phaser.Scene {
     return false;
   }
 
+  private applySolarLook(sprite: Phaser.GameObjects.Image): void {
+    const pose = referencePose("prop-solar-pump.png");
+    if (!pose || !this.textures.exists(pose.key)) return;
+    sprite.setTexture(pose.key).setOrigin(pose.originX, pose.originY).setScale(pose.scale);
+    sprite.setData("baseScale", pose.scale);
+    sprite.setData("featureKind", "solar_pump");
+    sprite.setData("waterRole", "solar");
+  }
+
   private applyWindmillLook(sprite: Phaser.GameObjects.Image, broken: boolean): void {
     const file = broken ? "prop-windmill-broken.png" : "prop-windmill-reservoir.png";
     const key = v2Key(file);
@@ -5030,6 +5091,16 @@ export class FarmScene extends Phaser.Scene {
       const tileX = sprite.getData("tileX");
       const tileY = sprite.getData("tileY");
       const pointId = sprite.getData("waterPointId") as string | undefined;
+      const solarHere =
+        typeof tileX === "number" &&
+        typeof tileY === "number" &&
+        this.state.features.some(
+          (feature) => feature.kind === "solar_pump" && Math.hypot(feature.x - tileX, feature.y - tileY) < 3,
+        );
+      if (solarHere) {
+        this.applySolarLook(sprite);
+        continue;
+      }
       const broken =
         typeof tileX === "number" && typeof tileY === "number"
           ? this.windmillBrokenNear(tileX, tileY, pointId)
@@ -5062,9 +5133,16 @@ export class FarmScene extends Phaser.Scene {
       }
     }
     const transit = this.state.herd.transit;
+    const ride = activeRide(this.state);
     const mounted = Boolean(transit?.mounted) || (transit?.herder ? herderHasSoundHorse(this.state, transit.herder) : false);
-    const rider = transit?.herder === "piet" ? this.farmhandSprite : this.farmerSprite;
-    const showHorse = Boolean(this.horseSprite && mounted && rider?.visible && transit);
+    const rider = ride
+      ? ride.who === "farmhand"
+        ? this.farmhandSprite
+        : this.farmerSprite
+      : transit?.herder === "piet"
+        ? this.farmhandSprite
+        : this.farmerSprite;
+    const showHorse = Boolean(this.horseSprite && rider?.visible && ((transit && mounted) || ride?.mode === "horse"));
     if (this.horseSprite && showHorse && rider) {
       this.horseSprite.setPosition(rider.x, rider.y);
       const base = displayScaleForFile("prop-horse-rider-se.png") ?? rider.scaleX * 2;
@@ -5072,6 +5150,7 @@ export class FarmScene extends Phaser.Scene {
       const screen = 420 * base * zoom;
       const scale = screen < 56 ? base * (56 / Math.max(1, screen)) : base;
       this.horseSprite.setScale(scale);
+      this.holdActor(this.horseSprite);
       this.horseSprite.setDepth(rider.depth + 1);
       this.horseSprite.setVisible(true);
       rider.setVisible(false);
@@ -5093,11 +5172,42 @@ export class FarmScene extends Phaser.Scene {
         this.horseRing.setVisible(true);
       }
     } else {
+      this.placeParkedHorse();
+    }
+  }
+
+  /** A bought horse stands in the yard until someone rides it out. */
+  private placeParkedHorse(): void {
+    const horses = (this.state.story?.horses ?? []).filter((horse) => !horse.lame);
+    const sprite = this.horseSprite;
+    if (!sprite || horses.length === 0 || this.captureHideStaff) {
       this.horseSprite?.setVisible(false);
       this.horseTag?.setVisible(false);
       this.horseRing?.clear();
       this.horseRing?.setVisible(false);
+      return;
     }
+    const house = this.state.features.find((feature) => feature.kind === "house");
+    const at = house
+      ? tileCenter(house.x - 36, house.y + 52, this.layout, this.groundTileW, this.groundTileH)
+      : { x: sprite.x, y: sprite.y };
+    const base = displayScaleForFile("prop-horse-rider-se.png") ?? 0.2;
+    sprite.setPosition(at.x, at.y);
+    sprite.setScale(base);
+    sprite.setDepth(12 + at.y * 0.04);
+    sprite.setVisible(true);
+    this.holdActor(sprite);
+    const zoom = Math.max(0.05, this.cameras.main.zoom);
+    if (this.horseTag) {
+      const name = horses.map((horse) => horse.name).join(", ");
+      this.horseTag.setText(name);
+      this.horseTag.setPosition(at.x, at.y - sprite.displayHeight - 8);
+      this.horseTag.setScale(1 / zoom);
+      this.horseTag.setDepth(sprite.depth + 2);
+      this.horseTag.setVisible(true);
+    }
+    this.horseRing?.clear();
+    this.horseRing?.setVisible(false);
   }
 
   private placeFarmhand(): void {
@@ -5169,6 +5279,34 @@ export class FarmScene extends Phaser.Scene {
 
   private syncBakkieVisual(): void {
     if (!this.yardBakkie) return;
+    const ride = activeRide(this.state);
+    if (ride?.mode === "bakkie") {
+      const pos = tileCenter(ride.tile.x, ride.tile.y, this.layout, this.groundTileW, this.groundTileH);
+      const ahead = tileCenter(ride.heading.x, ride.heading.y, this.layout, this.groundTileW, this.groundTileH);
+      const facing = v2Ready(this.textures) ? vehiclePose("bakkie", ahead.x - pos.x, ahead.y - pos.y) : null;
+      if (facing && this.textures.exists(facing.key)) {
+        this.yardBakkie.setTexture(facing.key).setOrigin(facing.originX, facing.originY).setScale(facing.scale).setAngle(0);
+      }
+      this.yardBakkie.setPosition(pos.x, pos.y).setVisible(true).setDepth(9.1 + pos.y * 0.04);
+      this.yardBakkie.setData("featureKind", "bakkie");
+      this.yardBakkie.setData("homeX", pos.x);
+      this.yardBakkie.setData("homeY", pos.y);
+      this.yardBakkie.setData("tileX", ride.tile.x);
+      this.yardBakkie.setData("tileY", ride.tile.y);
+      const dust = this.bakkieDust ?? this.add.graphics();
+      this.bakkieDust = dust;
+      dust.clear();
+      const dx = pos.x - ahead.x;
+      const dy = pos.y - ahead.y;
+      const len = Math.hypot(dx, dy) || 1;
+      for (let i = 1; i <= 6; i += 1) {
+        dust.fillStyle(i % 2 === 0 ? 0xf4efe4 : 0xe4d2b4, 0.7 - i * 0.08);
+        dust.fillEllipse(pos.x + (dx / len) * i * 18, pos.y + (dy / len) * i * 12, 16 + i * 6, 10 + i * 2);
+      }
+      dust.setDepth(this.yardBakkie.depth - 0.2);
+      dust.setData("active", true);
+      return;
+    }
     if (!bakkieOnRoad(this.state)) {
       this.bakkieDust?.clear();
       this.bakkieDust?.setData("active", false);
@@ -5177,6 +5315,8 @@ export class FarmScene extends Phaser.Scene {
         this.yardBakkie.setTexture(parked.key).setOrigin(parked.originX, parked.originY).setScale(parked.scale).setAngle(0);
       }
       this.yardBakkie.setPosition(this.parkedBakkie.x, this.parkedBakkie.y).setVisible(true);
+      this.yardBakkie.setData("homeX", this.parkedBakkie.x);
+      this.yardBakkie.setData("homeY", this.parkedBakkie.y);
       this.yardBakkie.setData("tileX", null);
       return;
     }
@@ -5191,6 +5331,8 @@ export class FarmScene extends Phaser.Scene {
     }
     this.yardBakkie.setPosition(pos.x, pos.y).setVisible(true).setDepth(9.1 + pos.y * 0.04);
     this.yardBakkie.setData("featureKind", "bakkie");
+    this.yardBakkie.setData("homeX", pos.x);
+    this.yardBakkie.setData("homeY", pos.y);
     this.yardBakkie.setData("tileX", tile.x);
     this.yardBakkie.setData("tileY", tile.y);
     const dust = this.bakkieDust ?? this.add.graphics();
@@ -5369,8 +5511,7 @@ export class FarmScene extends Phaser.Scene {
         octant: spot.octant,
         moving: spot.moving,
       }));
-    const zoom = this.cameras.main.zoom;
-    const cowLod = this.paintedSprites && zoom <= COW_LOD_ZOOM && !this.captureHideHerdLabel;
+    const herdBoost = this.herdClusterBoost(this.herdOffsets);
     placed.forEach((spot, index) => {
       const cow = this.cows[index];
       if (!cow) return;
@@ -5384,32 +5525,32 @@ export class FarmScene extends Phaser.Scene {
       const graze = spot.animal.activity !== "walk";
       const coat = cattleCoatIndex(spot.animal.tag);
       const v2Cow = v2Ready(this.textures) ? cattlePose(spot.octant, spot.calf, coat, graze) : null;
-      if (cowLod) {
-        cow.setTexture(SPRITE_KEYS.cowDot);
-        cow.setScale(uniformScale(8, COW_SHOULDER_METRES));
-        shadow?.setVisible(false);
-      } else if (v2Cow && this.textures.exists(v2Cow.key)) {
+      if (v2Cow && this.textures.exists(v2Cow.key)) {
         cow.setTexture(v2Cow.key);
         cow.setOrigin(v2Cow.originX, v2Cow.originY);
         const grown = spot.animal.stockClass === "calf" ? 1 : spot.animal.weightKg > 420 ? 1.06 : 0.96;
-        cow.setScale(v2Cow.scale * grown);
+        const spread = spot.role === "herd-animal" ? herdBoost : 1;
+        cow.setScale(v2Cow.scale * grown * spread);
         shadow?.setVisible(true).setPosition(spot.x + 6, spot.y + 3).setDepth(7 + spot.y * 0.04);
         shadow?.setScale((cow.displayWidth * 0.42) / 58, (cow.displayWidth * 0.16) / 16);
         shadow?.setAlpha(0.14);
       } else if (this.textures.exists(cattleOctantKey(spot.octant, spot.calf, coat))) {
         cow.setTexture(cattleOctantKey(spot.octant, spot.calf, coat));
         const grown = spot.animal.stockClass === "calf" ? 1 : spot.animal.weightKg > 420 ? 1.06 : 0.96;
-        cow.setScale(cattleOctantScale(spot.calf) * grown);
+        const spread = spot.role === "herd-animal" ? herdBoost : 1;
+        cow.setScale(cattleOctantScale(spot.calf) * grown * spread);
         shadow?.setVisible(false);
       }
       cow.clearTint();
       cow.setFlipX(false);
       cow.setRotation(0);
-      cow.setPosition(spot.x, spot.y + bob);
+      const spread = spot.role === "herd-animal" ? herdBoost : 1;
+      cow.setPosition(anchor.x + (spot.x - anchor.x) * spread, anchor.y + (spot.y - anchor.y) * spread + bob);
       // Sale animals stand on the yard sprites. Those use the prop depth scale, which
       // sits above the usual cattle depth once the yard is far down the map.
       const onYard = spot.role === "cut-out-animal";
       let depth = onYard ? 8 + spot.y * 0.04 + 1.1 : 8 + spot.y * 0.04 + 0.25;
+      if (!onYard && herdBoost > 1.02) depth = 9100 + index * 0.01;
       if (!onYard) depth = this.depthUnderWindmill(spot.x, spot.y, depth);
       cow.setDepth(depth);
       cow.setVisible(true);
@@ -5542,8 +5683,7 @@ export class FarmScene extends Phaser.Scene {
     const depth = 20 + tile.x + tile.y;
     const bobAmp = this.reduceMotion ? 0 : CONFIG.view.cowBobPx;
     const walking = herdInTransit(this.state.herd);
-    const zoom = this.cameras.main.zoom;
-    const cowLod = this.paintedSprites && zoom <= COW_LOD_ZOOM && !this.captureHideHerdLabel;
+    const herdBoost = this.herdClusterBoost(this.herdOffsets);
     this.cows.forEach((cow, index) => {
       const offset = this.herdOffsets[index] ?? {
         x: 0,
@@ -5557,19 +5697,14 @@ export class FarmScene extends Phaser.Scene {
         walking && !this.reduceMotion
           ? Math.sin(time / 220 + index * 0.7) * 1.6
           : Math.sin(time / 280 + index) * bobAmp;
-      if (cowLod) {
-        cow.setTexture(SPRITE_KEYS.cowDot);
-        cow.setScale(uniformScale(8, COW_SHOULDER_METRES));
-        cow.setRotation(0);
-        cow.setFlipX(false);
-      } else if (this.paintedSprites) {
+      if (this.paintedSprites) {
         const baseKey = cattleTextureForView(offset.coat, offset.view);
         cow.setTexture(baseKey);
         cow.setData("pose", "");
         const base = cattleDisplayScale(offset.scale / 0.82);
         const squash = walking && !this.reduceMotion ? 1 + Math.sin(time / 170 + index * 0.9) * 0.03 : 1;
         const face = cowPresentationScale(offset.view, base);
-        cow.setScale(face.x, face.y * squash);
+        cow.setScale(face.x * herdBoost, face.y * squash * herdBoost);
         cow.setFlipX(false);
         cow.setRotation(0);
       } else {
@@ -5577,7 +5712,7 @@ export class FarmScene extends Phaser.Scene {
           ? Math.floor(time / 160 + index * 0.15) % 3
           : Math.floor(time / 420 + index * 0.2) % 2;
         cow.setTexture(cowTextureKey(offset.coat, walking, animFrame));
-        cow.setScale(uniformScale(52, COW_LENGTH_METRES));
+        cow.setScale(uniformScale(52, COW_LENGTH_METRES) * herdBoost);
         cow.setFlipX(offset.flip);
         cow.setRotation(0);
       }
@@ -5631,7 +5766,10 @@ export class FarmScene extends Phaser.Scene {
         return;
       }
       cow.setData("suppress", false);
-      cow.setPosition(this.herdVisual.x + offset.x, this.herdVisual.y + offset.y + walk);
+      cow.setPosition(
+        this.herdVisual.x + offset.x * herdBoost,
+        this.herdVisual.y + offset.y * herdBoost + walk,
+      );
       cow.setDepth(depth + offset.y * 0.01);
       cow.setVisible(true);
     });
@@ -5676,21 +5814,175 @@ export class FarmScene extends Phaser.Scene {
     }
   }
 
+  /** A person, horse, or vehicle stays large enough to see at the furthest zoom. */
+  private holdActor(sprite: Phaser.GameObjects.Image | undefined): void {
+    if (!sprite?.visible) return;
+    this.holdFrame(sprite, false, CONFIG.view.minActorScreenPx);
+  }
+
+  /**
+   * House, sheds, and the nearby worker houses grow together, so the yard
+   * stays one cluster instead of four specks or four giant sprites.
+   */
+  private holdHomesteadCluster(sprites: Phaser.GameObjects.Image[]): void {
+    const members = sprites.filter((sprite) => {
+      const kind = sprite.getData("featureKind");
+      return kind === "house" || kind === "shed" || kind === "worker_house";
+    });
+    if (members.length === 0) return;
+    for (const sprite of members) {
+      if (sprite.getData("featureKind") !== "worker_house") continue;
+      if (typeof sprite.getData("homeX") !== "number") {
+        sprite.setData("homeX", sprite.x);
+        sprite.setData("homeY", sprite.y);
+        sprite.setData("homeScaleX", sprite.scaleX);
+        sprite.setData("homeScaleY", sprite.scaleY);
+      }
+      sprite.setPosition(sprite.getData("homeX") as number, sprite.getData("homeY") as number);
+      sprite.setScale(sprite.getData("homeScaleX") as number, sprite.getData("homeScaleY") as number);
+      this.holdFrame(sprite, true, CONFIG.view.minWorkerHouseScreenPx);
+    }
+    for (const sprite of members) {
+      if (typeof sprite.getData("homeX") === "number") continue;
+      sprite.setData("homeX", sprite.x);
+      sprite.setData("homeY", sprite.y);
+      sprite.setData("homeScaleX", sprite.scaleX);
+      sprite.setData("homeScaleY", sprite.scaleY);
+    }
+    const house = members.find((sprite) => sprite.getData("featureKind") === "house") ?? members[0];
+    const hx = house.getData("homeX") as number;
+    const hy = house.getData("homeY") as number;
+    const near = PIXELS_PER_METRE * 80;
+    const group = members.filter((sprite) => {
+      if (sprite.getData("featureKind") === "worker_house") return false;
+      const x = sprite.getData("homeX") as number;
+      const y = sprite.getData("homeY") as number;
+      return Math.hypot(x - hx, y - hy) <= near;
+    });
+    const grouped = new Set(group);
+    let minX = Number.POSITIVE_INFINITY;
+    let minY = Number.POSITIVE_INFINITY;
+    let maxX = Number.NEGATIVE_INFINITY;
+    let maxY = Number.NEGATIVE_INFINITY;
+    for (const sprite of group) {
+      const x = sprite.getData("homeX") as number;
+      const y = sprite.getData("homeY") as number;
+      const sx = sprite.getData("homeScaleX") as number;
+      const sy = sprite.getData("homeScaleY") as number;
+      const w = Math.max(8, sprite.width * sx);
+      const h = Math.max(8, sprite.height * sy);
+      minX = Math.min(minX, x - w * sprite.originX);
+      maxX = Math.max(maxX, x + w * (1 - sprite.originX));
+      minY = Math.min(minY, y - h * sprite.originY);
+      maxY = Math.max(maxY, y + h * (1 - sprite.originY));
+    }
+    let tallest = 8;
+    for (const sprite of group) {
+      const sy = sprite.getData("homeScaleY") as number;
+      tallest = Math.max(tallest, Math.max(8, sprite.height * sy));
+    }
+    const zoom = Math.max(this.cameras.main.zoom, 0.0004);
+    const minPx = CONFIG.view.minHomesteadClusterScreenPx;
+    const spriteFloor = minPx * 0.72;
+    const tallScreen = tallest * zoom;
+    const boost = tallScreen >= spriteFloor ? 1 : spriteFloor / Math.max(tallScreen, 0.5);
+    const span = Math.max(maxX - minX, maxY - minY, 8);
+    const spanScreen = span * boost * zoom;
+    const squeeze = spanScreen > minPx * 1.35 ? (minPx * 1.15) / spanScreen : 1;
+    const cx = (minX + maxX) / 2;
+    const cy = (minY + maxY) / 2;
+    for (const sprite of group) {
+      const x = sprite.getData("homeX") as number;
+      const y = sprite.getData("homeY") as number;
+      const sx = sprite.getData("homeScaleX") as number;
+      const sy = sprite.getData("homeScaleY") as number;
+      sprite.setPosition(cx + (x - cx) * boost * squeeze, cy + (y - cy) * boost * squeeze);
+      sprite.setScale(sx * boost, sy * boost);
+    }
+    for (const sprite of members) {
+      if (grouped.has(sprite)) continue;
+      this.holdFrame(sprite, true, CONFIG.view.minWorkerHouseScreenPx);
+    }
+  }
+
+  /** Spread the cattle just enough that the mob stays a visible cluster. */
+  private herdClusterBoost(offsets: { x: number; y: number }[]): number {
+    let reach = 36;
+    for (const offset of offsets) reach = Math.max(reach, Math.hypot(offset.x, offset.y) * 2);
+    const zoom = Math.max(this.cameras.main.zoom, 0.0004);
+    const screen = reach * zoom;
+    const minPx = CONFIG.view.minHerdClusterScreenPx;
+    if (!(minPx > 0) || screen >= minPx) return 1;
+    return minPx / screen;
+  }
+
+  /** Keep a sprite at least `minScreenPx` tall. `remember` stores the unboosted scale. */
+  private holdFrame(sprite: Phaser.GameObjects.Image, remember: boolean, minScreenPx = CONFIG.view.minPropScreenPx): void {
+    let baseX = sprite.scaleX;
+    let baseY = sprite.scaleY;
+    if (remember) {
+      const storedX = sprite.getData("naturalScaleX");
+      const storedY = sprite.getData("naturalScaleY");
+      if (typeof storedX !== "number" || typeof storedY !== "number") {
+        sprite.setData("naturalScaleX", baseX);
+        sprite.setData("naturalScaleY", baseY);
+      } else {
+        baseX = storedX;
+        baseY = storedY;
+      }
+    }
+    const next = scaleForMinScreen(
+      baseY,
+      Math.max(1, sprite.height),
+      this.cameras.main.zoom,
+      minScreenPx,
+    );
+    const boost = baseY > 0 ? next / baseY : 1;
+    sprite.setScale(baseX * boost, baseY * boost);
+  }
+
   private cullProps(): void {
     const pad = CONFIG.view.propCullPadPx;
     const view = this.cameras.main.worldView;
+    const homestead: Phaser.GameObjects.Image[] = [];
     for (const sprite of this.propSprites) {
       if (this.captureScaleLineup) {
         sprite.setVisible(false);
         continue;
       }
-      sprite.setVisible(
-        sprite.x >= view.x - pad &&
-          sprite.x <= view.right + pad &&
-          sprite.y >= view.y - pad &&
-          sprite.y <= view.bottom + pad,
-      );
+      if (this.captureHideCottages && sprite.getData("featureKind") === "worker_house") {
+        sprite.setVisible(false);
+        continue;
+      }
+      const homeX = sprite.getData("homeX");
+      const homeY = sprite.getData("homeY");
+      const x = typeof homeX === "number" ? homeX : sprite.x;
+      const y = typeof homeY === "number" ? homeY : sprite.y;
+      const seen =
+        x >= view.x - pad &&
+        x <= view.right + pad &&
+        y >= view.y - pad &&
+        y <= view.bottom + pad;
+      sprite.setVisible(seen);
+      if (!seen) continue;
+      const kind = sprite.getData("featureKind");
+      if (kind === "house" || kind === "shed" || kind === "worker_house") {
+        homestead.push(sprite);
+        continue;
+      }
+      if (kind === "windmill" || kind === "solar_pump" || kind === "trough") {
+        this.holdFrame(sprite, true, CONFIG.view.minWaterKitScreenPx);
+        continue;
+      }
+      if (kind === "bakkie") continue;
+      this.holdFrame(sprite, true, CONFIG.view.minPropScreenPx);
     }
+    this.holdHomesteadCluster(homestead);
+    this.holdActor(this.yardBakkie);
+    this.holdActor(this.cattleTruck);
+    this.holdActor(this.farmerSprite);
+    this.holdActor(this.farmhandSprite);
+    this.holdActor(this.horseSprite);
     if (this.captureScaleLineup) {
       this.cattleTruck?.setVisible(false);
       this.yardBakkie?.setVisible(false);
@@ -5713,6 +6005,7 @@ export class FarmScene extends Phaser.Scene {
         const seen =
           px >= view.x - pad - 24 && px <= view.right + pad + 24 && py >= view.y - pad - 24 && py <= view.bottom + pad + 24;
         cow.setVisible(seen);
+        if (seen) this.holdFrame(cow, false);
         this.cowShadows[i]?.setVisible(seen && cow.texture.key.startsWith("v2-"));
       }
     }
@@ -5726,6 +6019,7 @@ export class FarmScene extends Phaser.Scene {
     const pad = 48;
     const x = view.x - pad;
     const y = view.y - pad;
+    fill.setAlpha(farmMapView(this) ? 0 : 1);
     fill.setPosition(x, y);
     fill.setSize(Math.max(8, view.width + pad * 2), Math.max(8, view.height + pad * 2));
     fill.tilePositionX = x;
@@ -5736,8 +6030,10 @@ export class FarmScene extends Phaser.Scene {
     const camera = this.cameras.main;
     const pad = Math.max(CONFIG.view.propCullPadPx, 96);
     const source = this.paintedSprites ? this.chunkRenderTextures : this.chunkRoots;
+    const flatGround = farmMapView(this);
     for (const root of source.values()) {
       root.setVisible(boundsVisible(camera, root.getBounds(), pad));
+      root.setAlpha(flatGround ? 0 : 1);
     }
   }
 
@@ -5828,6 +6124,117 @@ export class FarmScene extends Phaser.Scene {
     this.syncMetreFrame();
     this.syncHud();
     return { ok: true, zoom: camera.zoom };
+  }
+
+  /** Yard without the cottages, then the same yard after the two houses are on the ground. */
+  private frameWorkerHouses(
+    phase: "before" | "after",
+    level: "close" | "far",
+  ): { zoom: number; visible: number; houses: number } {
+    revealWorkerHouses(this.state);
+    this.appendMissingWorkerCottages();
+    this.captureHideCottages = phase === "before";
+    const wanted = level === "far" ? 0.0001 : 0.55;
+    const framed = this.frameZoomSweep("homestead", wanted, false);
+    this.captureHideCottages = phase === "before";
+    for (const sprite of this.workerCottageSprites) sprite.setVisible(phase === "after");
+    this.cullProps();
+    return {
+      zoom: framed.zoom,
+      visible: this.workerCottageSprites.filter((sprite) => sprite.visible).length,
+      houses: this.state.features.filter((feature) => feature.kind === "worker_house").length,
+    };
+  }
+
+  /** Centre the homestead or the herd at a chosen zoom, dry or with rain falling. */
+  private frameZoomSweep(
+    focus: "homestead" | "herd",
+    zoom: number,
+    rain: boolean,
+  ): { ok: boolean; zoom: number; camp: string; focus: string } {
+    this.captureLockZoom = true;
+    this.captureFreezeClock = true;
+    this.scaleWaterGear(false);
+    this.capturePin = null;
+    this.captureHideCattle = false;
+    this.captureHideHerdLabel = false;
+    this.setSpeed("pause");
+    this.hud.hideEventCard();
+    const hide = (id: string) => document.getElementById(id)?.setAttribute("hidden", "true");
+    hide("event-card");
+    hide("reading-card");
+    hide("rain-book");
+    hide("flow-tutorial");
+    hide("player-prompt");
+    this.state.todayRainMm = rain ? 18 : 0;
+    if (!rain) {
+      for (const camp of this.state.camps) camp.soilMoistureMm = 0;
+    }
+    this.openingRefits = 0;
+    const camera = this.cameras.main;
+    this.refreshZoomLimits();
+    const house = this.state.features.find((feature) => feature.kind === "house");
+    const home = house
+      ? tileCenter(house.x, house.y, this.layout, this.groundTileW, this.groundTileH)
+      : { x: this.layout.width / 2, y: this.layout.height / 2 };
+    const herdTile = herdWorldTile(this.state);
+    const herd = tileCenter(herdTile.x, herdTile.y, this.layout, this.groundTileW, this.groundTileH);
+    const point = focus === "herd" ? herd : home;
+    const host = house
+      ? this.state.camps.find((camp) => {
+          const rect = camp.rect;
+          return rect ? house.x >= rect.x && house.y >= rect.y && house.x < rect.x + rect.w && house.y < rect.y + rect.h : false;
+        })
+      : undefined;
+    camera.setZoom(clampZoom(zoom, this.minZoom, this.maxZoom));
+    camera.centerOn(point.x, point.y);
+    this.clampScroll();
+    this.placeHerd(0);
+    this.redrawFences();
+    this.syncMetreFrame();
+    this.drawRain(0);
+    this.cullProps();
+    this.syncHud();
+    this.quietCaptureChrome();
+    return { ok: true, zoom: camera.zoom, camp: host?.name ?? "", focus };
+  }
+
+  /** Furthest zoom with someone already out on the water round. */
+  private frameFarWorker(): { zoom: number; mode: string; x: number; y: number } {
+    this.captureLockZoom = true;
+    this.state.todayRainMm = 0;
+    for (const camp of this.state.camps) camp.soilMoistureMm = 0;
+    this.sampleJobTravel(0);
+    const sample = this.sampleJobTravel(3);
+    this.captureLockZoom = true;
+    this.refreshZoomLimits();
+    const camera = this.cameras.main;
+    camera.setZoom(this.minZoom);
+    const presence = this.state.story?.farmerPresence ?? this.state.story?.farmhandPresence;
+    const at = presence
+      ? tileCenter(presence.tileX, presence.tileY, this.layout, this.groundTileW, this.groundTileH)
+      : { x: this.layout.width / 2, y: this.layout.height / 2 };
+    camera.centerOn(at.x, at.y);
+    this.clampScroll();
+    this.placeFarmer();
+    this.placeFarmhand();
+    this.syncBakkieVisual();
+    this.placeHerd(0);
+    this.syncMetreFrame();
+    this.cullProps();
+    this.quietCaptureChrome();
+    return { zoom: camera.zoom, mode: sample.mode, x: sample.x, y: sample.y };
+  }
+
+  /** Still frames should show the land, not the water letter or the prompt. */
+  private quietCaptureChrome(): void {
+    if (!this.captureFreezeClock) return;
+    for (const id of ["player-prompt", "letter-stack", "alert-strip", "news-log", "toast", "event-card", "reading-card", "daily-goal-strip"]) {
+      const el = document.getElementById(id);
+      if (!el) continue;
+      el.hidden = true;
+      el.classList.remove("is-visible");
+    }
   }
 
   /**
@@ -6001,47 +6408,26 @@ export class FarmScene extends Phaser.Scene {
     graphics.setPosition((camera.width / 2) * (1 - 1 / zoom), (camera.height / 2) * (1 - 1 / zoom));
   }
 
-  /** World point to a screen pixel. Matches the Phaser 4 scroll (centre is scroll + half the screen). */
-  private worldOnScreen(worldX: number, worldY: number): { x: number; y: number } {
-    const camera = this.cameras.main;
-    const zoom = camera.zoom || 1;
-    return {
-      x: (worldX - camera.scrollX) * zoom + (camera.width * (1 - zoom)) / 2,
-      y: (worldY - camera.scrollY) * zoom + (camera.height * (1 - zoom)) / 2,
-    };
-  }
-
   /**
-   * Soft wet sand on the homestead yard. Stays while any camp soil is still wet.
-   * Drawn in screen space so the shade sits on the sand the close camera is showing.
+   * Wet sand on the homestead yard only. One world-space disc under the sprites.
+   * The old screen-space stack was a set of huge rings centred on the house.
    */
   private drawWetShade(): void {
     const shade = this.wetShade;
     if (!shade) return;
     shade.clear();
+    shade.setScrollFactor(1);
+    shade.setDepth(0.16);
     const raining = (this.state.todayRainMm ?? 0) > 0;
     const wet = this.state.camps.some((camp) => camp.soilMoistureMm >= CONFIG.rain.wetGroundMoistureMm);
     if (!this.metre || (!raining && !wet)) return;
     const house = this.state.features.find((feature) => feature.kind === "house");
     if (!house) return;
     const at = tileCenter(house.x, house.y, this.layout, this.groundTileW, this.groundTileH);
-    const screen = this.worldOnScreen(at.x, at.y + 8 * PIXELS_PER_METRE);
-    const zoom = this.cameras.main.zoom || 1;
-    this.fitScreenGraphics(shade);
-    // assumption, tune by eye, not sourced. A few soft discs, so the yard reads as wet sand and the rim fades out.
-    const rx = 170 * PIXELS_PER_METRE * zoom;
-    const ry = rx * 0.92;
-    const boost = raining ? 1.12 : 1;
-    const layers = [
-      { scale: 1, alpha: 0.26 },
-      { scale: 0.72, alpha: 0.18 },
-      { scale: 0.46, alpha: 0.14 },
-      { scale: 0.24, alpha: 0.08 },
-    ];
-    for (const layer of layers) {
-      shade.fillStyle(0x2a1a0e, layer.alpha * boost);
-      shade.fillEllipse(screen.x, screen.y, rx * 2 * layer.scale, ry * 2 * layer.scale);
-    }
+    const rx = CONFIG.view.wetYardRadiusM * PIXELS_PER_METRE;
+    const ry = rx * 0.55;
+    shade.fillStyle(0x2a1a0e, CONFIG.view.wetYardAlpha);
+    shade.fillEllipse(at.x, at.y + 6 * PIXELS_PER_METRE, rx * 2, ry * 2);
   }
 
   /** Soft cloud with no hard rim. Outer rings are nearly clear. */
@@ -6064,14 +6450,13 @@ export class FarmScene extends Phaser.Scene {
     const width = camera.width;
     const height = camera.height;
     this.fitScreenGraphics(this.rain);
-    this.rain.fillStyle(0x121820, 0.18);
+    this.rain.fillStyle(0x121820, 0.08);
     this.rain.fillRect(0, 0, width, height);
     const drift = this.reduceMotion ? 0 : time;
     const blobs = [
-      { x: 0.46, y: 0.2, rx: 0.5, ry: 0.26, a: 0.9, phase: 0.4 },
-      { x: 0.68, y: 0.14, rx: 0.36, ry: 0.2, a: 0.7, phase: 1.7 },
-      { x: 0.28, y: 0.24, rx: 0.32, ry: 0.18, a: 0.62, phase: 2.8 },
-      { x: 0.54, y: 0.08, rx: 0.28, ry: 0.14, a: 0.5, phase: 4.1 },
+      { x: 0.46, y: 0.12, rx: 0.42, ry: 0.16, a: 0.35, phase: 0.4 },
+      { x: 0.68, y: 0.08, rx: 0.28, ry: 0.12, a: 0.28, phase: 1.7 },
+      { x: 0.28, y: 0.14, rx: 0.24, ry: 0.1, a: 0.22, phase: 2.8 },
     ];
     for (const blob of blobs) {
       const ox = Math.sin(drift * 0.00012 + blob.phase) * width * 0.035;
@@ -6132,20 +6517,134 @@ export class FarmScene extends Phaser.Scene {
   }
 
   private pumpWaterRound(delta: number): void {
+    if (this.captureHoldTravel) return;
     const before = this.state.story?.playerLoop?.waterStatus;
     pumpWaterRound(this.state, delta);
     const after = this.state.story?.playerLoop?.waterStatus;
     if (before === "walking" && after === "done") this.syncHud();
   }
 
+  /** Stay on the traveller until the trough is close enough to share the view. */
+  private followSprite(sprite: { x: number; y: number }): void {
+    const camera = this.cameras.main;
+    this.refreshZoomLimits();
+    const span = Math.min(camera.width, camera.height);
+    const zoom = clampZoom(span / (70 * PIXELS_PER_METRE), this.minZoom, this.maxZoom);
+    if (zoom !== camera.zoom) camera.setZoom(zoom);
+    const insets = viewportCameraInsets();
+    const next = scrollToWorldPointInClearBand(
+      sprite.x,
+      sprite.y,
+      this.layout.width,
+      this.layout.height,
+      camera.width,
+      camera.height,
+      camera.zoom,
+      insets,
+    );
+    camera.scrollX = next.scrollX;
+    camera.scrollY = next.scrollY;
+    this.panVel = null;
+  }
+
+  private followRepairCamera(): void {
+    if (this.captureLockZoom) return;
+    const trip = this.state.story?.jobTravel;
+    if (!trip || trip.job !== "repair" || trip.travelledM >= trip.lengthM) {
+      this.followRepairId = "";
+      return;
+    }
+    if (trip.repairId && trip.repairId !== this.followRepairId) {
+      this.followRepairId = trip.repairId;
+      this.playerNudgedCamera = false;
+    }
+    if (this.playerNudgedCamera) return;
+    const sprite = trip.who === "farmhand" ? this.farmhandSprite : this.farmerSprite;
+    if (sprite?.visible) {
+      this.followSprite(sprite);
+      return;
+    }
+    const presence = trip.who === "farmhand" ? this.state.story?.farmhandPresence : this.state.story?.farmerPresence;
+    if (!presence) return;
+    const at = tileCenter(presence.tileX, presence.tileY, this.layout, this.groundTileW, this.groundTileH);
+    this.followSprite(at);
+  }
+
+  /**
+   * Still frames along one water trip. mark 0 starts at the house.
+   * Marks 1 to 8 are eighths of the route, and 8 is the arrival.
+   */
+  private sampleJobTravel(mark: number): {
+    progress: number;
+    x: number;
+    y: number;
+    mode: string;
+    lengthM: number;
+    zoom: number;
+  } {
+    this.captureFreezeClock = true;
+    this.captureHoldTravel = true;
+    this.playerNudgedCamera = false;
+    this.quietCaptureChrome();
+    if (mark === 0 && this.state.story) {
+      this.state.date.hour = 10;
+      if (this.state.clock) {
+        this.state.clock.speed = 0;
+        this.state.clock.bankMs = 0;
+      }
+      this.state.story.farmhand.hired = false;
+      if (this.state.story.playerLoop) this.state.story.playerLoop.waterStatus = "due";
+      startWaterRound(this.state);
+    }
+    const loop = this.state.story?.playerLoop;
+    const target = Math.max(0, Math.min(1, mark / 8));
+    let guard = 0;
+    while (
+      loop &&
+      loop.waterStatus === "walking" &&
+      (loop.waterLengthM ?? 1) > 0 &&
+      (loop.waterTravelledM ?? 0) / (loop.waterLengthM ?? 1) < target - 0.001 &&
+      guard < 80
+    ) {
+      pumpWaterRound(this.state, 120);
+      guard += 1;
+    }
+    this.placeFarmer();
+    this.placeFarmhand();
+    this.syncBakkieVisual();
+    const timeEl = document.getElementById("stat-time");
+    if (timeEl && this.state.clock) {
+      timeEl.textContent = formatClockTime(
+        this.state.date,
+        this.state.clock.bankMs,
+        this.state.clock.settings.dayLengthSeconds,
+      );
+    }
+    this.playerNudgedCamera = false;
+    this.travelCameraLatched = true;
+    this.frameWaterRound();
+    const presence = loop?.waterActor === "farmhand" ? this.state.story?.farmhandPresence : this.state.story?.farmerPresence;
+    const lengthM = loop?.waterLengthM ?? 0;
+    return {
+      progress: lengthM > 0 ? (loop?.waterTravelledM ?? 0) / lengthM : 0,
+      x: presence?.tileX ?? 0,
+      y: presence?.tileY ?? 0,
+      mode: loop?.waterMode ?? "foot",
+      lengthM,
+      zoom: this.cameras.main.zoom,
+    };
+  }
+
   /** Keep the farmer and the trough in one readable view, with a done mark at the water. */
   private frameWaterRound(): void {
+    if (this.captureLockZoom) return;
     const loop = this.state.story?.playerLoop;
     const walking = loop?.waterStatus === "walking";
     const showingDone = Boolean(loop && (loop.waterJustFinished || loop.waterStatus === "done"));
     const mark = this.waterDoneMark;
     const ring = this.waterRing;
     if (!walking && !showingDone) {
+      this.travelCameraLatched = false;
       mark?.setVisible(false);
       ring?.clear();
       this.scaleWaterGear(false);
@@ -6153,14 +6652,33 @@ export class FarmScene extends Phaser.Scene {
       return;
     }
     const farmer = this.farmerSprite;
-    if (!farmer?.visible || !loop) {
+    const actor = loop?.waterActor === "farmhand" && this.farmhandSprite?.visible ? this.farmhandSprite : farmer;
+    if (!actor?.visible || !loop) {
       mark?.setVisible(false);
       ring?.clear();
       this.scaleWaterGear(false);
       return;
     }
+    if (walking && !this.travelCameraLatched) {
+      this.travelCameraLatched = true;
+      this.playerNudgedCamera = false;
+    }
     const markX = loop.waterMarkX || loop.waterToX;
     const markY = loop.waterMarkY || loop.waterToY;
+    const presence = loop.waterActor === "farmhand" ? this.state.story?.farmhandPresence : this.state.story?.farmerPresence;
+    const distM = presence ? Math.hypot(presence.tileX - markX, presence.tileY - markY) : 0;
+    if (walking && distM > 80 && !this.playerNudgedCamera) {
+      this.followSprite(actor);
+      if (ring) {
+        const troughFar = tileCenter(markX, markY, this.layout, this.groundTileW, this.groundTileH);
+        ring.clear();
+        const radius = (CONFIG.play.waterTroughMinScreenPx * 0.34) / Math.max(0.05, this.cameras.main.zoom);
+        ring.lineStyle(3 / Math.max(0.05, this.cameras.main.zoom), 0xd8f3c4, 1);
+        ring.strokeCircle(troughFar.x, troughFar.y, radius);
+      }
+      mark?.setVisible(false);
+      return;
+    }
     const trough = tileCenter(markX, markY, this.layout, this.groundTileW, this.groundTileH);
     const pump = this.waterFramePoints();
     const camera = this.cameras.main;
@@ -6170,14 +6688,14 @@ export class FarmScene extends Phaser.Scene {
     const viewW = Math.max(1, camera.width - insets.left - insets.right);
     const viewH = Math.max(1, camera.height - insets.top - extraTop - insets.bottom);
     const framed = frameWaterCheck({
-      farmerX: farmer.x,
-      farmerY: farmer.y,
+      farmerX: actor.x,
+      farmerY: actor.y,
       troughX: trough.x,
       troughY: trough.y,
       also: pump,
       viewW,
       viewH,
-      farmerWorldPx: Math.max(8, farmer.displayHeight),
+      farmerWorldPx: Math.max(8, actor.displayHeight),
       minFarmerScreenPx: CONFIG.play.waterFarmerMinPx,
       marginPx: 28,
       minZoom: this.minZoom,
@@ -6289,7 +6807,11 @@ export class FarmScene extends Phaser.Scene {
     const body = document.getElementById("player-prompt-body");
     const actions = document.getElementById("player-prompt-actions");
     if (!card || !title || !body || !actions) return;
-    settleHiredWaterRound(this.state);
+    if (this.captureFreezeClock) {
+      card.hidden = true;
+      return;
+    }
+    ensureHiredWaterWalk(this.state);
     const prompt = activePrompt(this.state);
     const herdSheet = document.getElementById("herd-sheet");
     const herdSheetOpen = Boolean(herdSheet && !herdSheet.hidden && herdSheet.dataset.expanded === "true");
@@ -6351,10 +6873,9 @@ export class FarmScene extends Phaser.Scene {
     }
     if (prompt.kind === "water") return [];
     if (prompt.kind === "lick") {
-      return [
-        { act: "lick-winter", label: "Winter protein lick" },
-        { act: "lick-summer", label: "Summer phosphate lick" },
-      ];
+      const summer = { act: "lick-summer", label: "Summer phosphate lick" };
+      const winter = { act: "lick-winter", label: "Winter protein lick" };
+      return prompt.recommended.startsWith("summer") ? [summer, winter] : [winter, summer];
     }
     const buttons: { act: string; label: string }[] = [];
     if (prompt.sale) buttons.push({ act: "warn-sell", label: `Sell ${prompt.sale.count} ${prompt.sale.label}` });
@@ -6626,17 +7147,19 @@ export class FarmScene extends Phaser.Scene {
       CONFIG.view.herdPickMinScreenPx / this.cameras.main.zoom,
     );
     const animalId = this.animalAt(world.x, world.y, radius);
-    if (animalId) {
-      this.toggleAnimal(animalId);
-      return;
-    }
-    if (this.pointerHitsHerd(world.x, world.y, radius)) {
+    const onHerd = Boolean(animalId) || this.pointerHitsHerd(world.x, world.y, radius);
+    if (onHerd) {
+      if (this.selected && animalId) {
+        this.toggleAnimal(animalId);
+        return;
+      }
       const action = resolveHerdTap(this.selected);
       if (action === "deselect") {
         this.deselectHerd();
         return;
       }
       this.selected = true;
+      if (this.state.story) this.state.story.focusedAnimalId = null;
       this.pendingCampId = null;
       this.pendingCampName = "";
       this.hud.setHint(COPY.hintSelected);

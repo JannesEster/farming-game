@@ -254,7 +254,10 @@ describe("drive polish", () => {
       const now = presence();
       if (!now) break;
       const step = Math.hypot(now.tileX - previous.x, now.tileY - previous.y);
-      expect(step).toBeLessThan(0.5);
+      // The herder stands on the route sample. One tick of the slowed drive
+      // clock, and the join onto the herd, is a few dozen metres. A hop from
+      // the yard to the herd would be hundreds.
+      expect(step).toBeLessThan(40);
       const driving = (state.herd.transit?.progress ?? 0) > 0.02 || (state.herd.transit?.approachProgress ?? 0) > 0.05;
       if (driving && step < 0.01) stillMs += 16;
       else stillMs = 0;

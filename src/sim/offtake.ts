@@ -70,6 +70,7 @@ export function yearlyOfftake(state: GameState, config: GameConfig = CONFIG): Ye
 
 export function offtakeSentence(head: number): string {
   const n = Math.max(0, Math.round(head));
-  if (n <= 0) return "Sell this year's weaners and culls to cover the year.";
-  return `Sell this year's weaners and culls, about ${n} head, to cover the year.`;
+  const who = "the young cattle you will not keep, and the old cows";
+  if (n <= 0) return `Sell this year's weaners and culls, ${who}, to cover the year.`;
+  return `Sell this year's weaners and culls, about ${n} head (${who}), to cover the year.`;
 }

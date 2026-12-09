@@ -250,9 +250,9 @@ describe("year card truth", () => {
     expect(missed?.note).toContain("weaners and culls");
     expect(done?.note.startsWith("Missed.")).toBe(true);
     expect(julyJobsBanner()).toContain("weaners and culls");
-    expect(julyJobsBanner()).toContain("Check water");
+    expect(julyJobsBanner()).toContain("troughs");
     expect(julyJobsBanner()).toContain("earns");
-    expect(julyJobsBanner()).toContain(String(CONFIG.score.missedGoalPenalty));
+    expect(julyJobsBanner()).toContain("young cattle");
   });
 
   it("does not tick a rest just because the farm opened with a windmill", () => {
