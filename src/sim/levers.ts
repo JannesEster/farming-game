@@ -157,7 +157,32 @@ export function payForSolarUpgrade(state: GameState): { ok: boolean; message: st
   levers.solarPaid = true;
   levers.pump = "solar";
   story.ledger.expenseNad += STEP2.solarPumpUpfrontNad;
+  markMainBoreholeSolar(state);
   return { ok: true, message: "Solar pump installed on the main borehole." };
+}
+
+/** The paid solar pump replaces the windmill nearest the farmhouse, on the map and in the water point. */
+export function markMainBoreholeSolar(state: GameState): void {
+  const house = state.features.find((feature) => feature.kind === "house");
+  const mills = state.features.filter((feature) => feature.kind === "windmill");
+  if (mills.length === 0) return;
+  const origin = house ?? mills[0];
+  mills.sort(
+    (a, b) =>
+      Math.hypot(a.x - origin.x, a.y - origin.y) - Math.hypot(b.x - origin.x, b.y - origin.y),
+  );
+  const mill = mills[0];
+  mill.kind = "solar_pump";
+  let nearest = state.farmWaterPoints?.[0];
+  let best = Number.POSITIVE_INFINITY;
+  for (const point of state.farmWaterPoints ?? []) {
+    const dist = Math.hypot(point.tile.x - mill.x, point.tile.y - mill.y);
+    if (dist < best) {
+      best = dist;
+      nearest = point;
+    }
+  }
+  if (nearest && best < 80) nearest.pump = "solar";
 }
 
 export function seasonAppropriateLick(month: number): CostLevers["lick"] {

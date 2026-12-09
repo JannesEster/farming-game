@@ -251,6 +251,8 @@ describe("storm wording", () => {
     expect(isStormFall(1)).toBe(false);
     const light = formatRainStatus(state);
     expect(light.startsWith("Rain today, 1 mm")).toBe(true);
+    state.todayRainMm = 0.2;
+    expect(formatRainStatus(state).startsWith("Rain today, under 1 mm")).toBe(true);
     expect(light).not.toContain("Storm");
     state.todayRainMm = CONFIG.rain.usefulRainMm;
     const storm = formatRainStatus(state);

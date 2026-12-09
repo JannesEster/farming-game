@@ -2474,6 +2474,11 @@ export class FarmScene extends Phaser.Scene {
       dismissLabel: text(this.state, "later"),
       onRepair: () => {
         const res = repairBreak(this.state, breakId);
+        this.playerNudgedCamera = false;
+        this.followRepairId = "";
+        this.placeFarmer();
+        this.placeFarmhand();
+        this.followRepairCamera();
         this.syncDepth2Art();
         this.hud.setHint(res.message);
         this.syncHud();
@@ -2535,7 +2540,6 @@ export class FarmScene extends Phaser.Scene {
 
   private setSpeed(mode: SpeedMode): void {
     this.mode = mode;
-    if (mode === "pause") this.bank = 0;
     this.hud.setSpeed(mode);
     if (mode === "x3") getGameFlow().notifySim("speedFast");
     if (this.state.clock) this.state.clock.speed = speedMultiplier(mode);
@@ -4909,6 +4913,15 @@ export class FarmScene extends Phaser.Scene {
     return false;
   }
 
+  private applySolarLook(sprite: Phaser.GameObjects.Image): void {
+    const pose = referencePose("prop-solar-pump.png");
+    if (!pose || !this.textures.exists(pose.key)) return;
+    sprite.setTexture(pose.key).setOrigin(pose.originX, pose.originY).setScale(pose.scale);
+    sprite.setData("baseScale", pose.scale);
+    sprite.setData("featureKind", "solar_pump");
+    sprite.setData("waterRole", "solar");
+  }
+
   private applyWindmillLook(sprite: Phaser.GameObjects.Image, broken: boolean): void {
     const file = broken ? "prop-windmill-broken.png" : "prop-windmill-reservoir.png";
     const key = v2Key(file);
@@ -4965,6 +4978,16 @@ export class FarmScene extends Phaser.Scene {
       const tileX = sprite.getData("tileX");
       const tileY = sprite.getData("tileY");
       const pointId = sprite.getData("waterPointId") as string | undefined;
+      const solarHere =
+        typeof tileX === "number" &&
+        typeof tileY === "number" &&
+        this.state.features.some(
+          (feature) => feature.kind === "solar_pump" && Math.hypot(feature.x - tileX, feature.y - tileY) < 3,
+        );
+      if (solarHere) {
+        this.applySolarLook(sprite);
+        continue;
+      }
       const broken =
         typeof tileX === "number" && typeof tileY === "number"
           ? this.windmillBrokenNear(tileX, tileY, pointId)
@@ -6227,8 +6250,14 @@ export class FarmScene extends Phaser.Scene {
     }
     if (this.playerNudgedCamera) return;
     const sprite = trip.who === "farmhand" ? this.farmhandSprite : this.farmerSprite;
-    if (!sprite?.visible) return;
-    this.followSprite(sprite);
+    if (sprite?.visible) {
+      this.followSprite(sprite);
+      return;
+    }
+    const presence = trip.who === "farmhand" ? this.state.story?.farmhandPresence : this.state.story?.farmerPresence;
+    if (!presence) return;
+    const at = tileCenter(presence.tileX, presence.tileY, this.layout, this.groundTileW, this.groundTileH);
+    this.followSprite(at);
   }
 
   /**

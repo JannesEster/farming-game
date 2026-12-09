@@ -14,6 +14,7 @@ import type { LickChoice, StockClass } from "./storyTypes";
 import type { GameState, TilePoint } from "./types";
 import {
   noteBakkieTrip,
+  parkBesideWater,
   pathLengthMetres,
   placeTraveller,
   pointAtMetres,
@@ -210,7 +211,7 @@ function finishWaterTravel(state: GameState): void {
   const loop = state.story?.playerLoop;
   if (!loop || (loop.waterStatus !== "walking" && loop.waterStatus !== "due")) return;
   const end = loop.waterPath && loop.waterPath.length > 0
-    ? loop.waterPath[loop.waterPath.length - 1]
+    ? pointAtMetres(loop.waterPath, loop.waterLengthM ?? 0)
     : { x: loop.waterToX, y: loop.waterToY };
   loop.waterTravelledM = loop.waterLengthM ?? 0;
   loop.waterProgress = 1;
@@ -407,13 +408,14 @@ function beginWaterTravel(state: GameState, who: "farmer" | "farmhand", config: 
   if (loop.waterStatus !== "due" && loop.waterStatus !== "walking") return false;
   const from = personTile(state, who);
   const stops = waterCheckStops(state, from);
-  const path = routeThrough(state, from, stops);
-  const last = path[path.length - 1] ?? from;
+  const last = stops[stops.length - 1] ?? from;
+  const park = parkBesideWater(state, last);
+  const path = routeThrough(state, from, [...stops, park]);
   const mode = travelModeFor(state);
   loop.waterFromX = from.x;
   loop.waterFromY = from.y;
-  loop.waterToX = last.x;
-  loop.waterToY = last.y;
+  loop.waterToX = park.x;
+  loop.waterToY = park.y;
   loop.waterMarkX = last.x;
   loop.waterMarkY = last.y;
   loop.waterPath = path;
@@ -669,7 +671,7 @@ export function seasonAimLine(state: GameState, config: GameConfig = CONFIG): st
     const target = Math.round(loop.aims.rains.costTargetNad || yearRunningBillNad(state, config));
     const head = Math.max(0, Math.round(loop.aims.rains.offtakeHead || yearlyOfftake(state, config).head));
     const mark = loop.aims.rains.locked ? (loop.aims.rains.met ? "Aim met." : "Aim missed.") : "Aim:";
-    aim = `${mark} ${offtakeSentence(head)} Sold ${formatNad(sales)} of ${formatNad(target)}.`;
+    aim = `${mark} ${offtakeSentence(head)} Sold ${formatNad(sales)} toward the ${formatNad(target)} year bill.`;
   } else {
     const now = Math.round(state.herd.condition);
     const low = Math.round(record.lowCondition);
@@ -802,7 +804,7 @@ export function yearAimLines(state: GameState, config: GameConfig = CONFIG): Aim
       id: "saleBeforeMay",
       met: loop.aims.rains.met === true,
       label: offtakeSentence(head).replace(/\.$/, ""),
-      detail: `Sold ${formatNad(sales)} of ${formatNad(target)}.`,
+      detail: `Sold ${formatNad(sales)} toward the ${formatNad(target)} year bill.`,
     },
     dry("early_dry", "earlyDry", `Keep condition at ${line} or better through the early dry`),
     {

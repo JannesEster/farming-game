@@ -1,0 +1,678 @@
+{
+  "shots": [
+    "01-start",
+    "02-zoom-closest",
+    "03-zoom-furthest",
+    "04-zoom-mid",
+    "05-pan-a",
+    "06-pan-b",
+    "07-pan-c",
+    "08-pan-d",
+    "09-water-missing",
+    "10-ops",
+    "11-after-buys",
+    "16-stuck-0",
+    "16-stuck-1",
+    "16-stuck-2",
+    "15-day-03",
+    "16-stuck-3",
+    "16-stuck-4",
+    "16-stuck-5",
+    "15-day-06",
+    "16-stuck-6",
+    "16-stuck-7",
+    "16-stuck-8",
+    "15-day-09",
+    "16-stuck-9",
+    "12-break-9",
+    "13-repair-9-0",
+    "13-repair-9-1",
+    "13-repair-9-2",
+    "13-repair-9-3",
+    "13-repair-9-4",
+    "13-repair-9-5",
+    "16-stuck-10",
+    "16-stuck-11",
+    "15-day-12",
+    "16-stuck-12",
+    "16-stuck-13",
+    "17-two-weeks",
+    "18-reloaded"
+  ],
+  "log": [
+    {
+      "where": "start",
+      "date": "1 Aug",
+      "time": "06:00",
+      "cash": "N$425k",
+      "rain": "No rain",
+      "aim": "Aim: Keep condition at 55 or better through the dry. Now 76.",
+      "promptTitle": "Water round",
+      "promptBody": "The troughs need a look. Send someone, then the round can be marked done.",
+      "eventTitle": "",
+      "eventBody": "",
+      "tutorial": "",
+      "toast": "",
+      "hint": "",
+      "save": {
+        "date": {
+          "year": 2026,
+          "month": 8,
+          "day": 1,
+          "hour": 6
+        },
+        "cash": 425170,
+        "condition": 76,
+        "head": 120,
+        "campId": 5,
+        "houses": 2,
+        "windmills": 1,
+        "solar": 0,
+        "troughs": 8,
+        "horses": [],
+        "crew": [],
+        "breaks": [],
+        "water": "due",
+        "waterDone": 0,
+        "waterMissed": 0,
+        "farmer": {
+          "x": 517,
+          "y": 4962,
+          "label": "At the main house"
+        },
+        "farmhand": {
+          "x": 2873,
+          "y": 2873,
+          "label": "At the yard"
+        },
+        "houseTiles": [
+          {
+            "x": 489,
+            "y": 4980
+          },
+          {
+            "x": 507,
+            "y": 4990
+          }
+        ]
+      }
+    },
+    {
+      "where": "after-water",
+      "date": "1 Aug",
+      "time": "06:00",
+      "cash": "N$425k",
+      "rain": "No rain",
+      "aim": "Aim: Keep condition at 55 or better through the dry. Now 76.",
+      "promptTitle": "Water round",
+      "promptBody": "Someone is driving out to the windmill and the trough.",
+      "eventTitle": "",
+      "eventBody": "",
+      "tutorial": "",
+      "toast": "",
+      "hint": "",
+      "save": {
+        "date": {
+          "year": 2026,
+          "month": 8,
+          "day": 1,
+          "hour": 6
+        },
+        "cash": 425170,
+        "condition": 76,
+        "head": 120,
+        "campId": 5,
+        "houses": 2,
+        "windmills": 1,
+        "solar": 0,
+        "troughs": 8,
+        "horses": [],
+        "crew": [],
+        "breaks": [],
+        "water": "due",
+        "waterDone": 0,
+        "waterMissed": 0,
+        "farmer": {
+          "x": 517,
+          "y": 4962,
+          "label": "At the main house"
+        },
+        "farmhand": {
+          "x": 2873,
+          "y": 2873,
+          "label": "At the yard"
+        },
+        "houseTiles": [
+          {
+            "x": 489,
+            "y": 4980
+          },
+          {
+            "x": 507,
+            "y": 4990
+          }
+        ]
+      }
+    },
+    {
+      "where": "bought",
+      "buys": [
+        "house",
+        "hire",
+        "horse",
+        "solar"
+      ],
+      "hud": {
+        "date": "1 Aug",
+        "time": "06:29",
+        "cash": "N$320k",
+        "rain": "No rain",
+        "aim": "Aim: Keep condition at 55 or better through the dry. Now 76. Water round: done.",
+        "promptTitle": "",
+        "promptBody": "",
+        "eventTitle": "",
+        "eventBody": "",
+        "tutorial": "",
+        "toast": "Solar pump installed on the main borehole.",
+        "hint": ""
+      },
+      "save": {
+        "date": {
+          "year": 2026,
+          "month": 8,
+          "day": 1,
+          "hour": 6
+        },
+        "cash": 319670,
+        "condition": 76,
+        "head": 120,
+        "campId": 5,
+        "houses": 3,
+        "windmills": 1,
+        "solar": 0,
+        "troughs": 8,
+        "horses": [
+          "Rooibok"
+        ],
+        "crew": [
+          "Piet"
+        ],
+        "breaks": [],
+        "water": "done",
+        "waterDone": 1,
+        "waterMissed": 0,
+        "farmer": {
+          "x": 604,
+          "y": 4195,
+          "label": "Drove the troughs. Done."
+        },
+        "farmhand": {
+          "x": 2873,
+          "y": 2873,
+          "label": "At the yard"
+        },
+        "houseTiles": [
+          {
+            "x": 489,
+            "y": 4980
+          },
+          {
+            "x": 507,
+            "y": 4990
+          },
+          {
+            "x": 481,
+            "y": 4956
+          }
+        ]
+      }
+    },
+    {
+      "where": "day-3",
+      "date": "1 Sep",
+      "time": "06:47",
+      "cash": "N$299k",
+      "rain": "0 mm",
+      "aim": "Aim: Keep condition at 55 or better through the dry. Now 78. Grass in Camp 6: about 2 days.",
+      "promptTitle": "",
+      "promptBody": "",
+      "eventTitle": "",
+      "eventBody": "",
+      "tutorial": "",
+      "toast": "",
+      "hint": "",
+      "save": {
+        "date": {
+          "year": 2026,
+          "month": 9,
+          "day": 1,
+          "hour": 6
+        },
+        "cash": 299037,
+        "condition": 77.8,
+        "head": 120,
+        "campId": 5,
+        "houses": 3,
+        "windmills": 1,
+        "solar": 0,
+        "troughs": 8,
+        "horses": [
+          "Rooibok"
+        ],
+        "crew": [
+          "Piet"
+        ],
+        "breaks": [],
+        "water": "idle",
+        "waterDone": 1,
+        "waterMissed": 0,
+        "farmer": {
+          "x": 517,
+          "y": 4962,
+          "label": "Up at first light"
+        },
+        "farmhand": {
+          "x": 604,
+          "y": 4195,
+          "label": "Driving done"
+        },
+        "houseTiles": [
+          {
+            "x": 489,
+            "y": 4980
+          },
+          {
+            "x": 507,
+            "y": 4990
+          },
+          {
+            "x": 481,
+            "y": 4956
+          }
+        ]
+      }
+    },
+    {
+      "where": "day-6",
+      "date": "1 Oct",
+      "time": "06:14",
+      "cash": "N$277k",
+      "rain": "1 mm",
+      "aim": "Aim: Keep condition at 55 or better through the dry. Now 78. Grass in Camp 6: about 0 days.",
+      "promptTitle": "",
+      "promptBody": "",
+      "eventTitle": "",
+      "eventBody": "",
+      "tutorial": "",
+      "toast": "",
+      "hint": "",
+      "save": {
+        "date": {
+          "year": 2026,
+          "month": 10,
+          "day": 1,
+          "hour": 6
+        },
+        "cash": 276550,
+        "condition": 77.7,
+        "head": 150,
+        "campId": 5,
+        "houses": 3,
+        "windmills": 1,
+        "solar": 0,
+        "troughs": 8,
+        "horses": [
+          "Rooibok"
+        ],
+        "crew": [
+          "Piet"
+        ],
+        "breaks": [
+          "windmill"
+        ],
+        "water": "idle",
+        "waterDone": 1,
+        "waterMissed": 0,
+        "farmer": {
+          "x": 517,
+          "y": 4962,
+          "label": "Up at first light"
+        },
+        "farmhand": {
+          "x": 3550,
+          "y": 4962,
+          "label": "Driving to check water"
+        },
+        "houseTiles": [
+          {
+            "x": 489,
+            "y": 4980
+          },
+          {
+            "x": 507,
+            "y": 4990
+          },
+          {
+            "x": 481,
+            "y": 4956
+          }
+        ]
+      }
+    },
+    {
+      "where": "day-9",
+      "date": "1 Nov",
+      "time": "06:15",
+      "cash": "N$252k",
+      "rain": "3 mm",
+      "aim": "Aim: Sell this year's weaners and culls, about 22 head, to cover the year. Sold N$0 of N$293,108. Grass in Camp 6: about 0 days.",
+      "promptTitle": "Season lick",
+      "promptBody": "The season turned. This season wants the summer phosphate lick. Choose what goes in the trough.",
+      "eventTitle": "",
+      "eventBody": "",
+      "tutorial": "",
+      "toast": "",
+      "hint": "",
+      "save": {
+        "date": {
+          "year": 2026,
+          "month": 11,
+          "day": 1,
+          "hour": 6
+        },
+        "cash": 252124,
+        "condition": 72.6,
+        "head": 178,
+        "campId": 5,
+        "houses": 3,
+        "windmills": 1,
+        "solar": 0,
+        "troughs": 8,
+        "horses": [
+          "Rooibok"
+        ],
+        "crew": [
+          "Piet"
+        ],
+        "breaks": [
+          "windmill"
+        ],
+        "water": "idle",
+        "waterDone": 2,
+        "waterMissed": 0,
+        "farmer": {
+          "x": 517,
+          "y": 4962,
+          "label": "Up at first light"
+        },
+        "farmhand": {
+          "x": 4293,
+          "y": 2338,
+          "label": "Driving to check water"
+        },
+        "houseTiles": [
+          {
+            "x": 489,
+            "y": 4980
+          },
+          {
+            "x": 507,
+            "y": 4990
+          },
+          {
+            "x": 481,
+            "y": 4956
+          }
+        ]
+      }
+    },
+    {
+      "where": "day-12",
+      "date": "1 Dec",
+      "time": "06:55",
+      "cash": "N$228k",
+      "rain": "12 mm",
+      "aim": "Aim: Sell this year's weaners and culls, about 22 head, to cover the year. Sold N$0 of N$281,936. Grass in Camp 6: about 0 days.",
+      "promptTitle": "",
+      "promptBody": "",
+      "eventTitle": "",
+      "eventBody": "",
+      "tutorial": "",
+      "toast": "",
+      "hint": "",
+      "save": {
+        "date": {
+          "year": 2026,
+          "month": 12,
+          "day": 1,
+          "hour": 7
+        },
+        "cash": 227729,
+        "condition": 65.9,
+        "head": 178,
+        "campId": 5,
+        "houses": 3,
+        "windmills": 1,
+        "solar": 0,
+        "troughs": 8,
+        "horses": [
+          "Rooibok"
+        ],
+        "crew": [
+          "Piet"
+        ],
+        "breaks": [
+          "windmill"
+        ],
+        "water": "idle",
+        "waterDone": 2,
+        "waterMissed": 0,
+        "farmer": {
+          "x": 517,
+          "y": 4962,
+          "label": "Up at first light"
+        },
+        "farmhand": {
+          "x": 604,
+          "y": 4195,
+          "label": "Driving done"
+        },
+        "houseTiles": [
+          {
+            "x": 489,
+            "y": 4980
+          },
+          {
+            "x": 507,
+            "y": 4990
+          },
+          {
+            "x": 481,
+            "y": 4956
+          }
+        ]
+      }
+    },
+    {
+      "where": "before-reload",
+      "hud": {
+        "date": "3 Dec",
+        "time": "06:29",
+        "cash": "N$228k",
+        "rain": "17 mm",
+        "aim": "Aim: Sell this year's weaners and culls, about 22 head, to cover the year. Sold N$0 of N$292,496. Water round: done. Grass in Camp 6: about 0 days.",
+        "promptTitle": "Water round",
+        "promptBody": "Done. The troughs were checked.",
+        "eventTitle": "",
+        "eventBody": "",
+        "tutorial": "",
+        "toast": "",
+        "hint": ""
+      },
+      "save": {
+        "date": {
+          "year": 2026,
+          "month": 12,
+          "day": 3,
+          "hour": 6
+        },
+        "cash": 227729,
+        "condition": 61.5,
+        "head": 178,
+        "campId": 5,
+        "houses": 3,
+        "windmills": 1,
+        "solar": 0,
+        "troughs": 8,
+        "horses": [
+          "Rooibok"
+        ],
+        "crew": [
+          "Piet"
+        ],
+        "breaks": [
+          "windmill"
+        ],
+        "water": "walking",
+        "waterDone": 2,
+        "waterMissed": 0,
+        "farmer": {
+          "x": 517,
+          "y": 4962,
+          "label": "Up at first light"
+        },
+        "farmhand": {
+          "x": 3807,
+          "y": 4820,
+          "label": "Driving to the trough"
+        },
+        "houseTiles": [
+          {
+            "x": 489,
+            "y": 4980
+          },
+          {
+            "x": 507,
+            "y": 4990
+          },
+          {
+            "x": 481,
+            "y": 4956
+          }
+        ]
+      },
+      "daysSeen": [
+        "1 Aug",
+        "2 Aug",
+        "3 Aug",
+        "1 Sep",
+        "2 Sep",
+        "3 Sep",
+        "1 Oct",
+        "2 Oct",
+        "3 Oct",
+        "1 Nov",
+        "2 Nov",
+        "3 Nov",
+        "1 Dec",
+        "2 Dec",
+        "3 Dec"
+      ],
+      "advanced": 14
+    },
+    {
+      "where": "after-reload",
+      "hud": {
+        "date": "3 Dec",
+        "time": "06:39",
+        "cash": "N$228k",
+        "rain": "17 mm",
+        "aim": "Aim: Sell this year's weaners and culls, about 22 head, to cover the year. Sold N$0 of N$292,496. Grass in Camp 6: about 0 days.",
+        "promptTitle": "",
+        "promptBody": "",
+        "eventTitle": "",
+        "eventBody": "",
+        "tutorial": "",
+        "toast": "Tap the herd, then tap a camp to move it.",
+        "hint": ""
+      },
+      "save": {
+        "date": {
+          "year": 2026,
+          "month": 12,
+          "day": 3,
+          "hour": 6
+        },
+        "cash": 227729,
+        "condition": 61.5,
+        "head": 178,
+        "campId": 5,
+        "houses": 3,
+        "windmills": 1,
+        "solar": 0,
+        "troughs": 8,
+        "horses": [
+          "Rooibok"
+        ],
+        "crew": [
+          "Piet"
+        ],
+        "breaks": [
+          "windmill"
+        ],
+        "water": "done",
+        "waterDone": 3,
+        "waterMissed": 0,
+        "farmer": {
+          "x": 517,
+          "y": 4962,
+          "label": "Up at first light"
+        },
+        "farmhand": {
+          "x": 604,
+          "y": 4195,
+          "label": "Drove the troughs. Done."
+        },
+        "houseTiles": [
+          {
+            "x": 489,
+            "y": 4980
+          },
+          {
+            "x": 507,
+            "y": 4990
+          },
+          {
+            "x": 481,
+            "y": 4956
+          }
+        ]
+      }
+    },
+    {
+      "startDay": {
+        "day": 1,
+        "month": 8,
+        "index": 218
+      }
+    }
+  ],
+  "console": [],
+  "issues": [
+    "Water check button was not on screen at the start.",
+    "Clock looked stuck on 1 Aug 13:41. Prompt: . Event: . Tutorial: .",
+    "Clock looked stuck on 2 Aug 14:58. Prompt: . Event: . Tutorial: .",
+    "Clock looked stuck on 3 Aug 14:19. Prompt: . Event: . Tutorial: .",
+    "Clock looked stuck on 1 Sep 15:13. Prompt: . Event: . Tutorial: .",
+    "Clock looked stuck on 2 Sep 14:09. Prompt: . Event: . Tutorial: .",
+    "Clock looked stuck on 3 Sep 14:49. Prompt: . Event: . Tutorial: .",
+    "Clock looked stuck on 1 Oct 14:40. Prompt: . Event: . Tutorial: .",
+    "Clock looked stuck on 2 Oct 14:32. Prompt: . Event: . Tutorial: .",
+    "Clock looked stuck on 3 Oct 14:16. Prompt: . Event: . Tutorial: .",
+    "Clock looked stuck on 1 Nov 14:31. Prompt: . Event: . Tutorial: .",
+    "Clock looked stuck on 2 Nov 17:11. Prompt: . Event: . Tutorial: .",
+    "Clock looked stuck on 3 Nov 15:12. Prompt: . Event: . Tutorial: .",
+    "Clock looked stuck on 1 Dec 15:34. Prompt: . Event: . Tutorial: .",
+    "Clock looked stuck on 2 Dec 14:43. Prompt: . Event: . Tutorial: ."
+  ]
+}

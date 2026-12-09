@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { realMsPerGameHour } from "./clock";
 import { CONFIG, MOVEMENT_KMH } from "./config";
 import { forceBreak, repairBreak } from "./depth2";
+import { payForSolarUpgrade } from "./levers";
 import { formatNad } from "./format";
 import {
   advanceJobTravel,
@@ -20,6 +21,17 @@ afterEach(() => {
 });
 
 describe("job travel", () => {
+  it("puts a paid solar pump on the windmill nearest the house", () => {
+    const state = createGame(80);
+    const mills = state.features.filter((feature) => feature.kind === "windmill");
+    expect(mills.length).toBeGreaterThan(0);
+    const paid = payForSolarUpgrade(state);
+    expect(paid.ok).toBe(true);
+    expect(state.features.some((feature) => feature.kind === "solar_pump")).toBe(true);
+    expect(state.features.filter((feature) => feature.kind === "windmill")).toHaveLength(mills.length - 1);
+    expect(state.farmWaterPoints?.some((point) => point.pump === "solar")).toBe(true);
+  });
+
   it("samples a route at the start, the middle, and the end", () => {
     const path = [
       { x: 0, y: 0 },

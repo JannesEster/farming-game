@@ -190,6 +190,26 @@ export function travelMetres(state: GameState, deltaMs: number, mode: TravelMode
   return (hours * speedKmh(mode)) / config.transit.kmPerTile;
 }
 
+const PARK_CLEAR_KINDS = new Set(["windmill", "solar_pump", "reservoir", "trough", "lick_feeder"]);
+
+/** A spot 16 m from the trough that is not on the tank, the mill, or the reservoir. */
+export function parkBesideWater(state: GameState, trough: TilePoint): TilePoint {
+  const blocks = state.features.filter((feature) => PARK_CLEAR_KINDS.has(feature.kind));
+  let best = { x: trough.x + 16, y: trough.y + 10 };
+  let bestClear = -1;
+  for (let step = 0; step < 8; step += 1) {
+    const angle = (step / 8) * Math.PI * 2;
+    const spot = { x: trough.x + Math.cos(angle) * 16, y: trough.y + Math.sin(angle) * 16 };
+    let clear = Math.hypot(trough.x - spot.x, trough.y - spot.y);
+    for (const block of blocks) clear = Math.min(clear, Math.hypot(block.x - spot.x, block.y - spot.y));
+    if (clear > bestClear) {
+      bestClear = clear;
+      best = spot;
+    }
+  }
+  return best;
+}
+
 export function personTile(state: GameState, who: "farmer" | "farmhand"): TilePoint {
   const presence = who === "farmhand" ? state.story?.farmhandPresence : state.story?.farmerPresence;
   if (presence) return { x: presence.tileX, y: presence.tileY };
