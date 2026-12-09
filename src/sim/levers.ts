@@ -1,6 +1,7 @@
 import { CONFIG, type GameConfig } from "./config";
 import { isRainyMonth } from "./calendar";
 import { STEP2, isSummerLickMonth } from "./step2Config";
+import { workerStandTile } from "./housing";
 import { defaultWorkGrid, freshDailyPlay } from "./workGrid";
 import type { CostLevers, InfrastructureWear } from "./storyTypes";
 import type { GameState } from "./types";
@@ -29,13 +30,14 @@ export function ensureStep2State(state: GameState): void {
   if (!state.story.infrastructure) state.story.infrastructure = defaultInfrastructureWear();
   if (!state.story.workGrid) state.story.workGrid = defaultWorkGrid();
   if (!state.story.farmhandPresence) {
+    const stand = workerStandTile(state);
     state.story.farmhandPresence = {
-      tileX: state.width / 2,
-      tileY: state.height / 2,
-      targetTileX: state.width / 2,
-      targetTileY: state.height / 2,
+      tileX: stand.x,
+      tileY: stand.y,
+      targetTileX: stand.x,
+      targetTileY: stand.y,
       activeJob: null,
-      activityLabel: "At the yard",
+      activityLabel: "At the worker house",
       walkProgress: 1,
     };
   }

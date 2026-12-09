@@ -46,6 +46,11 @@ export function workerHouseForFarmhand(state: GameState): TilePoint | null {
   return workerHouseDoorTile(state, houses[0]);
 }
 
+/** Where a hired hand stands before a job: the cottage door, or the farmhouse. */
+export function workerStandTile(state: GameState): TilePoint {
+  return workerHouseForFarmhand(state) ?? mainHouseTile(state);
+}
+
 /** Tile just outside the cottage door, facing the main homestead yard. */
 export function workerHouseDoorTile(state: GameState, house: Feature): TilePoint {
   const main = state.features.find((f) => f.kind === "house");

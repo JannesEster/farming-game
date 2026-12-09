@@ -560,7 +560,8 @@ export function failureOutlook(state: GameState, config: GameConfig = CONFIG): F
     bits.push(`Cash covers ${shown} ${shown === 1 ? "month" : "months"} at ${formatNad(cash.bill)} a month.`);
   }
   if (grass && state.herd.headCount > 0 && Number.isFinite(grass.days)) {
-    bits.push(`Grass in ${grass.name}: about ${Math.max(0, Math.round(grass.days))} days.`);
+    const grassDaysShown = Math.max(0, Math.round(grass.days));
+    bits.push(`Grass in ${grass.name}: about ${grassDaysShown} ${grassDaysShown === 1 ? "day" : "days"}.`);
   }
   if (conditionWarn) bits.push(`Condition is ${Math.round(state.herd.condition)}.`);
   return {
@@ -768,7 +769,7 @@ export function gameOverText(state: GameState, reason: "bankrupt" | "herdLost", 
   const grass =
     days === null || !Number.isFinite(days)
       ? ""
-      : ` Grass in ${outlook.grassName} was about ${Math.max(0, Math.round(days))} days.`;
+      : ` Grass in ${outlook.grassName} was about ${Math.max(0, Math.round(days))} ${Math.round(days) === 1 ? "day" : "days"}.`;
   return `The herd failed. Condition is ${condition} and ${head} head are left.${grass}`;
 }
 

@@ -6013,8 +6013,9 @@ export class FarmScene extends Phaser.Scene {
     zoom: number,
     rain: boolean,
   ): { ok: boolean; zoom: number; camp: string; focus: string } {
-    this.captureLockZoom = false;
+    this.captureLockZoom = true;
     this.captureFreezeClock = true;
+    this.scaleWaterGear(false);
     this.capturePin = null;
     this.captureHideCattle = false;
     this.captureHideHerdLabel = false;
@@ -6733,10 +6734,9 @@ export class FarmScene extends Phaser.Scene {
     }
     if (prompt.kind === "water") return [];
     if (prompt.kind === "lick") {
-      return [
-        { act: "lick-winter", label: "Winter protein lick" },
-        { act: "lick-summer", label: "Summer phosphate lick" },
-      ];
+      const summer = { act: "lick-summer", label: "Summer phosphate lick" };
+      const winter = { act: "lick-winter", label: "Winter protein lick" };
+      return prompt.recommended.startsWith("summer") ? [summer, winter] : [winter, summer];
     }
     const buttons: { act: string; label: string }[] = [];
     if (prompt.sale) buttons.push({ act: "warn-sell", label: `Sell ${prompt.sale.count} ${prompt.sale.label}` });

@@ -156,7 +156,7 @@ function mountPickerUi(): void {
         <div class="picker-screen picker-flow" data-test="farm-picker">
           <header class="picker-top">
             <button type="button" class="picker-btn ghost" data-action="back">← Menu</button>
-            <span class="picker-step">${pickerIndex + 1} / ${pickerOffers.length}</span>
+            <span class="picker-step">Farm ${pickerIndex + 1} of ${pickerOffers.length}</span>
             <span class="picker-purse">Purse ${formatMoney(PURCHASE_BUDGET_NAD)}</span>
           </header>
           <article class="picker-card" data-offer-id="${offer.id}">

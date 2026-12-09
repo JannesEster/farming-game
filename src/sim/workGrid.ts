@@ -15,6 +15,7 @@ import {
   travelVerb,
   waterCheckStops,
 } from "./jobTravel";
+import { workerStandTile } from "./housing";
 import { findCamp } from "./simulation";
 import type {
   DailyPlayState,
@@ -158,13 +159,14 @@ export function tickFarmhandWorld(state: GameState, config: GameConfig = CONFIG)
   const water = story.playerLoop;
   if (water?.waterStatus === "walking" && water.waterActor === "farmhand") return;
   if (!story.farmhandPresence) {
+    const stand = workerStandTile(state);
     story.farmhandPresence = {
-      tileX: state.width / 2,
-      tileY: state.height / 2,
-      targetTileX: state.width / 2,
-      targetTileY: state.height / 2,
+      tileX: stand.x,
+      tileY: stand.y,
+      targetTileX: stand.x,
+      targetTileY: stand.y,
       activeJob: null,
-      activityLabel: "At the yard",
+      activityLabel: "At the worker house",
       walkProgress: 1,
     };
   }

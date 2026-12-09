@@ -67,7 +67,7 @@ describe("grass bar and the year line", () => {
     const days = campDaysRemaining(state.herd, camp, state.date, CONFIG, dayScaleFor(state));
     const line = formatCampDuty(state);
     expect(line).toContain(`${Math.round(days)} days of grass`);
-    expect(line).toContain(days < 2 ? "due to move" : "none due to move");
+    expect(line).toContain(days < 2 ? "A move is due" : "No move needed");
     expect(herdGrassDays(state)).toBeCloseTo(days, 5);
     noBadNumber(line);
   });

@@ -208,7 +208,7 @@ function propFile(kind: string, x: number, y: number): string | null {
     case "windmill":
       return "prop-windmill-reservoir.png";
     case "reservoir":
-      return "prop-windmill-reservoir.png";
+      return "prop-water-tank.png";
     case "solar_pump":
       return "prop-solar-pump.png";
     case "trough":
@@ -481,7 +481,9 @@ export function placeV2Props(scene: Phaser.Scene, state: GameState, layout: IsoL
   let homesteadLight: { x: number; y: number } | undefined;
 
   const skipReservoir = (feature: Feature) =>
-    feature.kind === "reservoir" && near(state.features, "windmill", feature.x, feature.y, 6);
+    feature.kind === "reservoir" &&
+    (near(state.features, "windmill", feature.x, feature.y, 18) ||
+      near(state.features, "solar_pump", feature.x, feature.y, 18));
 
   for (const feature of state.features) {
     if (feature.kind === "track" || feature.kind === "holding_pen" || feature.kind === "race" || feature.kind === "crush" || feature.kind === "handling_roof" || feature.kind === "loading_ramp" || feature.kind === "kraal") {

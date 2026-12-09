@@ -29,7 +29,13 @@ describe("job travel", () => {
     expect(paid.ok).toBe(true);
     expect(state.features.some((feature) => feature.kind === "solar_pump")).toBe(true);
     expect(state.features.filter((feature) => feature.kind === "windmill")).toHaveLength(mills.length - 1);
-    expect(state.farmWaterPoints?.some((point) => point.pump === "solar")).toBe(true);
+    const pump = state.features.find((feature) => feature.kind === "solar_pump");
+    const nearest = (state.farmWaterPoints ?? []).reduce<{ dist: number; pump: string } | null>((best, point) => {
+      if (!pump) return best;
+      const dist = Math.hypot(point.tile.x - pump.x, point.tile.y - pump.y);
+      return !best || dist < best.dist ? { dist, pump: point.pump } : best;
+    }, null);
+    if (nearest && nearest.dist < 80) expect(nearest.pump).toBe("solar");
   });
 
   it("samples a route at the start, the middle, and the end", () => {

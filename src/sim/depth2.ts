@@ -2,6 +2,7 @@ import { unitFromHash } from "./animals";
 import { CONFIG, type GameConfig } from "./config";
 import { crewText, type UiLang } from "./crewCopy";
 import { formatNad } from "./format";
+import { workerStandTile } from "./housing";
 import { ensureStep2State } from "./levers";
 import { buildRepairTrip, finishRepairNow, simSkipsTravel } from "./jobTravel";
 import type { HerderId, GameState } from "./types";
@@ -150,6 +151,18 @@ export function hireWorker(state: GameState, config: GameConfig = CONFIG): { ok:
   };
   story.crew = [...crew, worker];
   syncHiredFlag(state);
+  const stand = workerStandTile(state);
+  story.farmhandPresence = {
+    tileX: stand.x,
+    tileY: stand.y,
+    targetTileX: stand.x,
+    targetTileY: stand.y,
+    activeJob: null,
+    activityLabel: "At the worker house",
+    walkProgress: 1,
+    atHome: true,
+    onHerdingDuty: false,
+  };
   story.workGrid = story.workGrid ?? {
     check_water: 2,
     fix_fences: 1,

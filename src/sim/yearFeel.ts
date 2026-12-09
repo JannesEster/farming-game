@@ -139,7 +139,7 @@ export function greenerCampLines(state: GameState, config: GameConfig = CONFIG, 
     .slice(0, limit)
     .map(({ camp, days }) => {
       const rounded = Number.isFinite(days) ? Math.max(0, Math.round(days)) : 0;
-      return `${camp.name} about ${rounded} days of grass`;
+      return `${camp.name} about ${rounded} ${rounded === 1 ? "day" : "days"} of grass`;
     });
 }
 
@@ -187,8 +187,9 @@ export function formatCampDuty(state: GameState, config: GameConfig = CONFIG): s
   if (state.herd.headCount <= 0) return `${restLabel}, no herd.`;
   const shown = Math.max(0, Math.round(herdGrassDays(state, config)));
   const dayWord = shown === 1 ? "day" : "days";
-  const dueLabel = due === 0 ? "none due to move" : due === 1 ? "1 due to move" : `${due} due to move`;
-  return `${shown} ${dayWord} of grass left in this camp, ${dueLabel}. ${restLabel}.`;
+  const dueLabel = due === 0 ? "No move needed" : due === 1 ? "A move is due" : `${due} moves are due`;
+  const restWord = resting === 0 ? "No camps resting" : restLabel;
+  return `${shown} ${dayWord} of grass left in this camp. ${dueLabel}. ${restWord}.`;
 }
 
 function uiLangCode(state: GameState): "en" | "af" {
