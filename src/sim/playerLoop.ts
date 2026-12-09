@@ -681,7 +681,7 @@ export function seasonAimLine(state: GameState, config: GameConfig = CONFIG): st
     } else if (record.locked && record.met) {
       aim = `Aim met: condition stayed at ${low} or better ${where}. The line is ${line}.`;
     } else {
-      aim = `Aim: Keep condition at ${line} or better ${where}. Now ${now}.`;
+      aim = `Aim: Herd condition is ${now}. Keep it at ${line} or better ${where}.`;
     }
   }
   const outlook = failureOutlook(state, config);

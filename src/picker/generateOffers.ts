@@ -160,7 +160,7 @@ export function generateFarmOffers(bundleSeed = 88001): FarmOfferCard[] {
       "Sheep & small stock coming soon",
       { species: "sheep", head: 820, classLabel: "Dorper & Damara sheep" },
       0,
-      "Dry south //Karas. Dorper country, jackal pressure.",
+      "Dry south, the Karas region. Dorper country, jackal pressure.",
     ),
     buildOffer(
       "khomas-mixed",

@@ -46,7 +46,7 @@ const OTJO_RAIN = Math.round((548 + 287 + 503) / 3);
 export const REGIONS: Record<RegionTemplate["key"], RegionTemplate> = {
   karas: {
     key: "karas",
-    label: "//Karas",
+    label: "Karas",
     listingHectares: 4_800,
     censusAvgHectares: 6_091,
     rainThreeSeasonMm: Math.round((130 + 91 + 100) / 3),

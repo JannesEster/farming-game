@@ -188,7 +188,7 @@ export function formatCampDuty(state: GameState, config: GameConfig = CONFIG): s
   const shown = Math.max(0, Math.round(herdGrassDays(state, config)));
   const dayWord = shown === 1 ? "day" : "days";
   const dueLabel = due === 0 ? "none due to move" : due === 1 ? "1 due to move" : `${due} due to move`;
-  return `${restLabel}, ${shown} ${dayWord} of grass, ${dueLabel}.`;
+  return `${shown} ${dayWord} of grass left in this camp, ${dueLabel}. ${restLabel}.`;
 }
 
 function uiLangCode(state: GameState): "en" | "af" {

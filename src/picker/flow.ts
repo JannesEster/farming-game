@@ -20,6 +20,11 @@ let pickerShowStart: (() => void) | null = null;
 let pickerShowOffers: (() => void) | null = null;
 let pickerResolve: ((result: PickerResult) => void) | null = null;
 
+function gearLine(count: number, one: string, many: string): string {
+  const n = Math.max(0, Math.round(count));
+  return `${n} ${n === 1 ? one : many}`;
+}
+
 export type PickerSlotSummary = {
   id: number;
   occupied: boolean;
@@ -162,19 +167,19 @@ function mountPickerUi(): void {
             </div>
             <div class="picker-preview">
               <canvas class="picker-minimap" width="160" height="120" aria-label="Farm layout preview"></canvas>
-              <p class="picker-preview-cap">Isometric camps · seed ${offer.seed}</p>
+              <p class="picker-preview-cap">Camp layout</p>
             </div>
             <dl class="picker-stats">
               <div><dt>Region</dt><dd>${offer.regionKey}</dd></div>
               <div><dt>Size</dt><dd>${offer.hectares.toLocaleString()} ha</dd></div>
               <div><dt>Rain (3-season avg)</dt><dd>${offer.rainfallMm} mm</dd></div>
               <div><dt>Camps</dt><dd>${offer.campCount}</dd></div>
-              <div><dt>Water</dt><dd>${offer.water.boreholes} borehole(s), ${offer.water.windmills} windmill(s), ${offer.water.solar} solar</dd></div>
+              <div class="picker-stat-wide"><dt>Water</dt><dd>${gearLine(offer.water.boreholes, "borehole", "boreholes")}, ${gearLine(offer.water.windmills, "windmill", "windmills")}, ${gearLine(offer.water.solar, "solar pump", "solar pumps")}</dd></div>
               <div><dt>Yard</dt><dd>${yardWorkerHouseLine(countWorkerHouses(offer.previewState))}</dd></div>
-              <div><dt>Fences</dt><dd>${fenceLabel(offer.fenceCondition)}</dd></div>
+              <div class="picker-stat-wide"><dt>Fences</dt><dd>${fenceLabel(offer.fenceCondition)}</dd></div>
               <div><dt>Livestock</dt><dd>${offer.livestock.head > 0 ? `${offer.livestock.head} ${offer.livestock.classLabel}` : offer.livestock.classLabel}</dd></div>
               <div><dt>Asking</dt><dd>${formatMoney(offer.askingPriceNad)}</dd></div>
-              <div><dt>Left in purse</dt><dd class="${remaining < 0 ? "picker-warn" : ""}">${formatMoney(remaining)}</dd></div>
+              <div><dt>Cash left to run it</dt><dd class="${remaining < 0 ? "picker-warn" : ""}">${formatMoney(remaining)}</dd></div>
             </dl>
           </article>
           <div class="picker-nav">
@@ -194,7 +199,7 @@ function mountPickerUi(): void {
       `;
 
     const regionLabels: Record<string, string> = {
-      karas: "//Karas",
+      karas: "Karas",
       khomas: "Khomas",
       otjozondjupa: "Otjozondjupa",
       omaheke: "Omaheke",
@@ -325,9 +330,9 @@ function destroyRoot(): void {
 }
 
 function fenceLabel(condition: string): string {
-  if (condition === "good") return "Good. Jackal netting intact.";
-  if (condition === "fair") return "Fair. Some re-tensioning due.";
-  return "Poor. Breaks after stock pressure.";
+  if (condition === "good") return "Good. The jackal wire is intact.";
+  if (condition === "fair") return "Fair. Some fence wire needs tightening.";
+  return "Poor. The fence breaks when cattle push it.";
 }
 
 export function runStartFlow(options: {

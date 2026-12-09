@@ -6837,17 +6837,19 @@ export class FarmScene extends Phaser.Scene {
       CONFIG.view.herdPickMinScreenPx / this.cameras.main.zoom,
     );
     const animalId = this.animalAt(world.x, world.y, radius);
-    if (animalId) {
-      this.toggleAnimal(animalId);
-      return;
-    }
-    if (this.pointerHitsHerd(world.x, world.y, radius)) {
+    const onHerd = Boolean(animalId) || this.pointerHitsHerd(world.x, world.y, radius);
+    if (onHerd) {
+      if (this.selected && animalId) {
+        this.toggleAnimal(animalId);
+        return;
+      }
       const action = resolveHerdTap(this.selected);
       if (action === "deselect") {
         this.deselectHerd();
         return;
       }
       this.selected = true;
+      if (this.state.story) this.state.story.focusedAnimalId = null;
       this.pendingCampId = null;
       this.pendingCampName = "";
       this.hud.setHint(COPY.hintSelected);

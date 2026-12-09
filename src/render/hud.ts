@@ -370,13 +370,13 @@ export function mountHud(options: {
       title.textContent = item.title;
       const body = document.createElement("p");
       body.className = "letter-body";
-      body.hidden = true;
+      body.hidden = inbox.length !== 1;
       body.textContent = item.body;
       const dismiss = document.createElement("button");
       dismiss.type = "button";
       dismiss.className = "letter-dismiss";
       dismiss.textContent = "Dismiss";
-      title.setAttribute("aria-expanded", "false");
+      title.setAttribute("aria-expanded", inbox.length === 1 ? "true" : "false");
       title.addEventListener("click", () => {
         body.hidden = !body.hidden;
         title.setAttribute("aria-expanded", body.hidden ? "false" : "true");

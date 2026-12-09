@@ -209,7 +209,7 @@ export function mountOpsSheet(options: {
           ? text(state, "noHouse")
           : state.story?.uiLang === "af"
             ? "Geen plaaswerker nie. Jy doen elke taak self, en die dag raak vol."
-            : "No farmhand yet. You do every job, and the day fills up."
+            : "No farmhand yet. You do every job yourself until you hire someone."
         : presence
           ? `${crew[0]?.name ?? "Piet"}: ${presence.activityLabel}`
           : crew.map((worker) => worker.name).join(", ");
